@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Brightleaf Academy Online</title>
+  <meta name="description" content="A tiny 8-bit school MMO. Explore the campus with friends.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%231c4a24' d='M9 1h5v1h1v5h-1v2h-1v2h-2v1H9v1H6v1H4v1H2v-1h1v-1h1v-1H3v-3h1V7h1V5h1V4h1V3h1V2h1z'/%3E%3Cpath fill='%235eb24a' d='M9 2h5v5h-1v2h-1v2h-2v1H6v-1H4V8h1V6h1V5h1V4h1V3h1z'/%3E%3Cpath fill='%23b4ea8c' d='M10 3h2v1h-1v1h-1v1H9v1H8V5h1V4h1z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="loading">LOADING CAMPUS...</div>
+
+  <!-- HUD -->
+  <div id="hud" class="ui-play">
+    <div id="hud-loc-wrap" class="panel small"><span id="hud-loc">Brightleaf Campus</span></div>
+    <div id="hud-right">
+      <div class="panel small stat" title="Players online"><span class="dot"></span><span id="hud-online">0</span> ONLINE</div>
+      <div class="hud-btns">
+        <button type="button" id="btn-sound" class="panel small btn">SOUND ON</button>
+        <button type="button" id="btn-help" class="panel small btn">HELP</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="banner"></div>
+  <div id="toast"></div>
+
+  <!-- chat -->
+  <div id="chat" class="ui-play">
+    <div id="chat-log"></div>
+    <input id="chat-input" class="hidden" maxlength="120" autocomplete="off" placeholder="Say something... (Enter to send, Esc to cancel)">
+  </div>
+
+  <!-- help -->
+  <div id="help" class="hidden">
+    <div class="panel help-box">
+      <h2>HOW TO PLAY</h2>
+      <div class="keys">
+        <div><kbd>ARROWS</kbd> / <kbd>WASD</kbd><span>Walk (tap to turn)</span></div>
+        <div><kbd>SHIFT</kbd><span>Run</span></div>
+        <div><kbd>X</kbd> / <kbd>ESC</kbd><span>Close this help</span></div>
+        <div><kbd>ENTER</kbd> / <kbd>T</kbd><span>Chat with everyone</span></div>
+        <div><kbd>1</kbd>-<kbd>5</kbd><span>Emotes ! ? &#9829; &#9834; drop</span></div>
+        <div><kbd>P</kbd><span>Phone: play mini games from anywhere</span></div>
+        <div><kbd>I</kbd><span>Backpack</span></div>
+        <div><kbd>M</kbd><span>Sound on / off</span></div>
+      </div>
+      <p>Explore the campus with your friends and step inside <b class="gold">Lequn Hall</b>, the <b class="gold">Library</b>, the <b class="gold">Student Cafeteria</b> and the <b class="gold">Gym</b>!</p>
+      <p>Play <b class="gold">LUNCH RUSH</b> from your phone (P &gt; Tasks), alone or against a friend with a room code, or stand on the yellow mat behind the cafeteria counter.</p>
+      <p class="dim">Press any key or tap to close.</p>
+    </div>
+  </div>
+
+  <!-- bottom-right dock: backpack and phone -->
+  <div id="dock" class="ui-play">
+    <button type="button" id="btn-bag" class="dock-btn" aria-label="Backpack (I)">
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1c28" d="M5 1h6v1h1v1h1v12H3V3h1V2h1z"/><path fill="#b8703a" d="M4 4h8v10H4z"/><path fill="#1c1c28" d="M6 2h4v2H6z"/><path fill="#d8925a" d="M5 8h6v5H5z"/><path fill="#8a4e24" d="M5 8h6v1H5z"/><path fill="#ffe066" d="M7 9h2v1H7z"/><path fill="#e8a878" d="M4 4h1v4H4z"/></svg>
+      <span>BAG</span><kbd>I</kbd>
+    </button>
+    <button type="button" id="btn-phone" class="dock-btn" aria-label="Phone (P)">
+      <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1c28" d="M4 0h8v1h1v14h-1v1H4v-1H3V1h1z"/><path fill="#3a3a55" d="M4 1h8v14H4z"/><path fill="#7ec8f0" d="M5 3h6v9H5z"/><path fill="#b8e4f8" d="M5 3h6v2H5z"/><path fill="#9aa2ae" d="M7 13h2v1H7zM7 1h2v1H7z"/></svg>
+      <span>PHONE</span><kbd>P</kbd>
+    </button>
+  </div>
+
+  <!-- the phone -->
+  <div id="phone" class="ui-play" aria-hidden="true">
+    <div class="ph-body">
+      <div class="ph-speaker"></div>
+      <div class="ph-screen-wrap">
+        <div class="ph-status"><span id="ph-clock">12:00</span><span>NTNU 5G</span><span class="ph-batt"></span></div>
+        <div id="ph-screen"></div>
+      </div>
+      <button type="button" id="ph-home" class="ph-home" aria-label="Home"></button>
+    </div>
+  </div>
+
+  <!-- the backpack -->
+  <div id="bag" class="hidden">
+    <div class="bag-box">
+      <div class="bag-top"><span>BACKPACK</span><button type="button" id="bag-x" class="lr-x" aria-label="Close">X</button></div>
+      <div id="bag-grid"></div>
+      <p id="bag-empty">Your backpack is empty. Things you collect will show up here.</p>
+    </div>
+  </div>
+
+  <!-- Lunch Rush: the canteen mini game -->
+  <div id="lunch" class="hidden">
+    <div class="lr-box panel">
+      <div class="lr-top">
+        <span class="lr-title">LUNCH RUSH</span>
+        <span>TIME <b id="lr-time">60</b></span>
+        <span><i id="lr-score-label">SERVED</i> <b id="lr-score">0</b></span>
+        <span id="lr-opp-wrap" class="hidden"><i id="lr-opp-name">FRIEND</i> <b id="lr-opp">0</b></span>
+        <button type="button" id="lr-x" class="lr-x" aria-label="Stop playing">X</button>
+      </div>
+      <canvas id="lr-scene" width="264" height="120"></canvas>
+      <div class="lr-label">MAIN DISH <span>KEYS A-E</span></div>
+      <div id="lr-mains" class="lr-row"></div>
+      <div class="lr-label">SIDE DISHES <span>KEYS 1-9, 0 = 10</span></div>
+      <div id="lr-sides" class="lr-row"></div>
+      <div id="lr-card" class="lr-card hidden">
+        <div class="lr-card-in panel">
+          <h2 id="lr-card-title">LUNCH RUSH</h2>
+          <div id="lr-card-body"></div>
+          <div class="lr-card-btns">
+            <button type="button" id="lr-go" class="lr-btn">START</button>
+            <button type="button" id="lr-no" class="lr-btn alt">NOT NOW</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- opened in another tab -->
+  <div id="kicked" class="hidden">
+    <div class="panel help-box">
+      <h2>OPENED ELSEWHERE</h2>
+      <p>You are playing as this student in another window or tab, so this one paused.</p>
+      <button type="button" id="btn-playhere">PLAY HERE INSTEAD</button>
+    </div>
+  </div>
+
+  <!-- touch -->
+  <div id="touch" class="ui-play">
+    <div class="dpad">
+      <button type="button" data-dir="up" class="d up" aria-label="Up"></button>
+      <button type="button" data-dir="left" class="d left" aria-label="Left"></button>
+      <button type="button" data-dir="right" class="d right" aria-label="Right"></button>
+      <button type="button" data-dir="down" class="d down" aria-label="Down"></button>
+    </div>
+    <div class="ab">
+      <button type="button" id="btn-chat" class="round small-round" aria-label="Chat">...</button>
+      <button type="button" id="btn-b" class="round" aria-label="B: run or back">B</button>
+    </div>
+  </div>
+
+  <!-- title screen -->
+  <div id="login">
+    <div class="title-card">
+      <div class="logo">
+        <div class="logo-top">BRIGHTLEAF</div>
+        <div class="logo-mid">ACADEMY</div>
+        <div class="logo-sub">&#9733; ONLINE &#9733;</div>
+      </div>
+      <form id="login-form" class="panel creator" autocomplete="off">
+        <div class="creator-row">
+          <div class="preview-box"><canvas id="preview" width="96" height="96"></canvas></div>
+          <div id="opts"></div>
+        </div>
+        <button type="button" id="btn-random" class="mini">RANDOM LOOK</button>
+        <label class="name-label" for="name-input">YOUR NAME</label>
+        <input id="name-input" maxlength="12" placeholder="Type a name" spellcheck="false">
+        <button type="submit" id="enter-btn">ENTER CAMPUS</button>
+        <div id="status">Connecting to server...</div>
+      </form>
+      <div class="foot">Explore the campus - chat - play with friends</div>
+    </div>
+  </div>
+
+  <script src="js/world.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/lunchrush.js"></script>
+  <script src="js/phone.js"></script>
+  <script src="js/bag.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

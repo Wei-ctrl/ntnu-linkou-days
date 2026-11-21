@@ -1,0 +1,7 @@
+# Player saves (names, looks and each browser's login token) stay on the machine that runs the server.
+data/
+
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
