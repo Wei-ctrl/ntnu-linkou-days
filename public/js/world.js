@@ -9,7 +9,7 @@
     FIELD: 9, TRACK: 10, COURT: 11, PARKING: 12, FLOWERS: 13, SOIL: 14,
     FOREST: 15, ROADV: 16, GCOURT: 17, POOL: 18,
     WOOD: 20, TILE: 21, CHECK: 22, CARPET: 23, GYM: 24, LAB: 25,
-    WALLFACE: 30, WALLTOP: 31, VOID: 32, MAT: 33
+    WALLFACE: 30, WALLTOP: 31, VOID: 32, MAT: 33, STAIRUP: 34, STAIRDN: 35
   };
   const SOLID_T = {};
   [T.WATER, T.POOL, T.FOREST, T.WALLFACE, T.WALLTOP, T.VOID].forEach(t => { SOLID_T[t] = true; });
@@ -45,7 +45,9 @@
     skeleton: { ext: 1 }, aquarium: { w: 2 }, rtable: { w: 3, h: 2 }, computers: {},
     counter: {}, servecounter: {}, stove: { w: 2 }, fridge: { ext: 1 },
     lunchtable: { w: 6, h: 3 }, bins: { w: 2 }, gbleachers: { h: 2 }, ballrack: { w: 2 },
-    mats: { w: 2 }, gymlines: { decal: true }
+    mats: { w: 2 }, gymlines: { decal: true },
+    bed: { h: 2 }, wardrobe: { ext: 1 }, washer: {}, sofa: { w: 3 }, tv: { w: 2, h: 2, decal: true },
+    seats: {}, curtain: { h: 2, decal: true }, podium: {}, stagefront: { decal: true }
   };
 
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -60,7 +62,7 @@
   // ---------- map building helpers ----------
   function makeMap(id, name, w, h, fillT) {
     return {
-      id, name, w, h, ground: new Array(w * h).fill(fillT), objects: [], warps: [], games: [],
+      id, name, w, h, ground: new Array(w * h).fill(fillT), objects: [], warps: [], games: [], mats: [],
       regions: [], spawn: { x: 1, y: 1, dir: 'down' }, theme: null, indoor: false
     };
   }
@@ -96,12 +98,20 @@
     for (const w of m.warps) m.warpAt[w.x + ',' + w.y] = w;
     m.gameAt = {};
     for (const g of m.games) m.gameAt[g.x + ',' + g.y] = g.game;
+    // buildings that are locked: bumping into them says the door is closed
+    m.closed = {};
+    for (const o of m.objects) {
+      if (!o.closed) continue;
+      const { w, h } = dims(o);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) m.closed[(o.x + i) + ',' + (o.y + j)] = o.closed;
+    }
     return m;
   }
 
   function inBounds(m, x, y) { return x >= 0 && y >= 0 && x < m.w && y < m.h; }
   function isSolid(m, x, y) { return !inBounds(m, x, y) || m.solid[y * m.w + x] === 1; }
   function gameAt(m, x, y) { return m.gameAt[x + ',' + y] || null; }
+  function closedAt(m, x, y) { return (m.closed && m.closed[x + ',' + y]) || null; }
   function warpAt(m, x, y) { return m.warpAt[x + ',' + y] || null; }
   function regionAt(m, x, y) {
     for (const r of m.regions) if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return r.name;
@@ -188,50 +198,50 @@
     fill(m, 94, 43, 9, 7, T.TILE); fill(m, 95, 44, 7, 5, T.POOL);         // swimming pool
 
     // ================================================================ buildings
-    const DORM = { roof: 'flat', rc: '#7e8592', wc: '#efe9dc', floors: 2 };
-    const HALL = { roof: 'flat', rc: '#727987', wc: '#ebe7df', floors: 2, win: 'band' };
+    const DORM = { roof: 'flat', rc: '#7e8592', wc: '#efe9dc', floors: 4, fl: 11 };      // the dorms have 4 floors
+    const HALL = { roof: 'flat', rc: '#727987', wc: '#ebe7df', floors: 3, fl: 12, win: 'band' };   // Lequn and Jingye have 3
 
     // west: gate, auditorium, clock tower
-    B(16, 43, 2, 2, { roof: 'flat', rc: '#9aa2ac', floors: 1, wc: '#f2efe8', doorCols: [0] });
-    B(32, 52, 8, 8, { roof: 'hip', rc: '#b8503c', floors: 3, wc: '#f2e8d6', win: 'arch', label: 'AUDITORIUM', doorCols: [3, 4] });
+    B(16, 43, 2, 2, { roof: 'flat', rc: '#9aa2ac', floors: 1, wc: '#f2efe8', doorCols: [0], go: 'booth' });
+    B(32, 52, 8, 8, { roof: 'hip', rc: '#b8503c', floors: 3, wc: '#f2e8d6', win: 'arch', label: 'AUDITORIUM', doorCols: [3, 4], go: 'auditorium' });
     put(m, 'clocktower', 36, 47);
-    B(22, 68, 7, 4, { roof: 'hip', rc: '#6e8092', floors: 2, wc: '#f2eee4', label: "PARENTS' DORM", doorCols: [3] });
+    B(22, 68, 7, 4, { roof: 'hip', rc: '#6e8092', floors: 2, wc: '#f2eee4', label: "PARENTS' DORM", doorCols: [3], closed: 'The door is closed.' });
 
     // central: science hall, overseas education, the two teaching halls, admin, gym
-    B(43, 36, 7, 4, { roof: 'hip', rc: '#c0503c', floors: 2, wc: '#f4ead8', label: 'SCIENCE HALL', doorCols: [3] });
-    B(53, 36, 6, 5, Object.assign({}, DORM, { floors: 3, label: 'OVERSEAS EDUCATION', doorCols: [2, 3] }));
+    B(43, 36, 7, 4, { roof: 'hip', rc: '#c0503c', floors: 2, wc: '#f4ead8', label: 'SCIENCE HALL', doorCols: [3], go: 'science' });
+    B(53, 36, 6, 5, Object.assign({}, DORM, { floors: 2, fl: 13, label: 'FULISHE', doorCols: [2, 3], go: 'fulishe' }));
     // three wings joined by a spine on the west side, like the satellite view
     B(43, 45, 8, 3, HALL);
     B(43, 48, 3, 2, Object.assign({}, HALL, { fh: 0 }));
     B(43, 50, 8, 3, HALL);
     B(43, 53, 3, 2, Object.assign({}, HALL, { fh: 0 }));
-    B(43, 55, 8, 3, Object.assign({}, HALL, { label: 'LEQUN HALL', doors: [[3, 2], [4, 2]] }));
+    B(43, 55, 8, 3, Object.assign({}, HALL, { label: 'LEQUN HALL', doors: [[3, 2], [4, 2]], go: 'mainhall' }));
     // the mirror image, with its spine on the east side
     B(58, 45, 8, 3, HALL);
     B(63, 48, 3, 2, Object.assign({}, HALL, { fh: 0 }));
     B(58, 50, 8, 3, HALL);
     B(63, 53, 3, 2, Object.assign({}, HALL, { fh: 0 }));
-    B(58, 55, 8, 3, Object.assign({}, HALL, { label: 'JINGYE HALL', doorCols: [3, 4] }));
-    B(68, 45, 6, 4, Object.assign({}, HALL, { rc: '#868c98', win: 'grid', label: 'TEACHER CENTER', doorCols: [2, 3] }));
-    B(68, 51, 7, 9, { roof: 'barrel', floors: 3, wc: '#e4e8ee', win: 'band', label: 'GYMNASIUM', doors: [[3, 8]] });
-    B(51, 60, 7, 3, { roof: 'flat', rc: '#a2a6ae', floors: 2, wc: '#f2ece0', label: 'ADMINISTRATION', doorCols: [3] });
-    B(55, 66, 18, 6, { roof: 'flat', rc: '#565c68', floors: 3, wc: '#d6dbe2', win: 'band', label: 'SCTOP', doorCols: [8, 9] });
+    B(58, 55, 8, 3, Object.assign({}, HALL, { label: 'JINGYE HALL', doorCols: [3, 4], go: 'jingye1' }));
+    B(68, 45, 6, 4, Object.assign({}, HALL, { rc: '#868c98', win: 'grid', label: 'TEACHER CENTER', doorCols: [2, 3], closed: 'The door is closed.' }));
+    B(68, 51, 7, 9, { roof: 'barrel', floors: 3, wc: '#e4e8ee', win: 'band', label: 'GYMNASIUM', doors: [[3, 8]], go: 'gym' });
+    B(51, 60, 7, 3, { roof: 'flat', rc: '#a2a6ae', floors: 3, fl: 12, wc: '#f2ece0', label: 'ADMINISTRATION', doorCols: [3], go: 'admin1' });
+    B(55, 66, 18, 6, { roof: 'flat', rc: '#565c68', floors: 3, wc: '#d6dbe2', win: 'band', label: 'SCTOP', doorCols: [8, 9], closed: 'The door is closed.' });
 
     // dormitories, cafeteria, library and health center
-    B(53, 15, 5, 4, { roof: 'hip', rc: '#b85a40', floors: 2, wc: '#f6f0e4', label: 'HEALTH CENTER', doorCols: [2] });
-    B(53, 24, 6, 5, Object.assign({}, DORM, { roof: 'solar', floors: 3, label: 'PU HALL', doorCols: [2, 3] }));
-    B(53, 31, 6, 3, Object.assign({}, DORM, { label: "GIRLS' DORM 1", doorCols: [2] }));
-    B(60, 25, 7, 7, { roof: 'pyramid', rc: '#8c7a68', floors: 2, wc: '#f2e6d0', label: 'STUDENT CAFETERIA', doors: [[3, 6]] });
-    B(68, 25, 6, 3, Object.assign({}, DORM, { roof: 'solar', label: 'CHENG HALL', doorCols: [2] }));
-    B(68, 30, 6, 3, Object.assign({}, DORM, { label: "BOYS' DORM 1", doorCols: [3] }));
-    B(68, 35, 6, 6, { roof: 'hip', rc: '#a85a48', floors: 3, wc: '#efe4cf', win: 'arch', label: 'LIBRARY', doors: [[2, 5], [3, 5]] });
-    B(77, 20, 7, 3, Object.assign({}, DORM, { roof: 'solar', label: "BOYS' DORM 2", doorCols: [3] }));
-    B(77, 25, 6, 3, Object.assign({}, DORM, { label: 'ZHENG HALL', doorCols: [2] }));
-    B(77, 6, 6, 4, { roof: 'hip', rc: '#6a7c90', floors: 2, wc: '#f4f0e6', label: 'GUEST HOUSE', doorCols: [2, 3] });
+    B(53, 15, 5, 4, { roof: 'hip', rc: '#b85a40', floors: 2, wc: '#f6f0e4', label: 'HEALTH CENTER', doorCols: [2], go: 'health' });
+    B(53, 24, 6, 5, Object.assign({}, DORM, { roof: 'solar', label: 'PU HALL', doorCols: [2, 3], go: 'pu_f1' }));
+    B(53, 31, 6, 3, Object.assign({}, DORM, { label: "GIRLS' DORM 1", doorCols: [2], go: 'girls1_f1' }));
+    B(60, 25, 7, 7, { roof: 'pyramid', rc: '#8c7a68', floors: 2, wc: '#f2e6d0', label: 'STUDENT CAFETERIA', doors: [[3, 6]], go: 'cafe' });
+    B(68, 25, 6, 3, Object.assign({}, DORM, { roof: 'solar', label: 'CHENG HALL', doorCols: [2], go: 'cheng_f1' }));
+    B(68, 30, 6, 3, Object.assign({}, DORM, { label: "BOYS' DORM 1", doorCols: [3], go: 'boys1_f1' }));
+    B(68, 35, 6, 6, { roof: 'hip', rc: '#a85a48', floors: 3, wc: '#efe4cf', win: 'arch', label: 'LIBRARY', doors: [[2, 5], [3, 5]], go: 'library' });
+    B(77, 20, 7, 3, Object.assign({}, DORM, { roof: 'solar', label: "BOYS' DORM 2", doorCols: [3], go: 'boys2_f1' }));
+    B(77, 25, 6, 3, Object.assign({}, DORM, { label: 'ZHENG HALL', doorCols: [2], go: 'zheng_f1' }));
+    B(77, 6, 6, 4, { roof: 'hip', rc: '#6a7c90', floors: 2, wc: '#f4f0e6', label: 'GUEST HOUSE', doorCols: [2, 3], go: 'guesthouse' });
 
     // east: lake pavilion, pool, reviewing stand
     B(79, 40, 3, 3, { roof: 'pyramid', rc: '#3c8a6a', fh: 16, style: 'open', pc: '#c8402e' });
-    B(94, 40, 9, 3, { roof: 'flat', rc: '#c4c8d0', floors: 2, wc: '#f4f6f8', win: 'band', label: 'SWIMMING POOL', doorCols: [4] });
+    B(94, 40, 9, 3, { roof: 'flat', rc: '#c4c8d0', floors: 2, wc: '#f4f6f8', win: 'band', label: 'SWIMMING POOL', doorCols: [4], go: 'pool' });
     B(120, 28, 3, 4, { roof: 'hip', rc: '#b8503c', fh: 24, style: 'open', podium: true, pc: '#e8e2d4' });
 
     // ================================================================ details
@@ -318,10 +328,6 @@
     put(m, 'bench', 121, 33);
 
     // ---- doors
-    warp(m, 46, 57, 'mainhall', 15, 18, 'up'); warp(m, 47, 57, 'mainhall', 16, 18, 'up');
-    warp(m, 70, 40, 'library', 11, 14, 'up'); warp(m, 71, 40, 'library', 12, 14, 'up');
-    warp(m, 63, 31, 'cafe', 10, 13, 'up');
-    warp(m, 71, 59, 'gym', 12, 15, 'up');
 
     // ---- named areas (first match wins, so small areas come first)
     region(m, 0, 38, 12, 7, "Ren'ai Road");
@@ -342,7 +348,7 @@
     region(m, 68, 50, 7, 13, 'Gymnasium');
     region(m, 34, 65, 43, 7, 'SCTOP Building');
     region(m, 14, 63, 63, 2, 'South Road');
-    region(m, 53, 34, 6, 8, 'Overseas Education Building');
+    region(m, 53, 34, 6, 8, 'Fulishe');
     region(m, 59, 34, 8, 8, 'Courtyard Garden');
     region(m, 67, 34, 8, 8, 'Library');
     region(m, 59, 23, 9, 11, 'Student Cafeteria');
@@ -367,7 +373,7 @@
 
   // ---------- interiors ----------
   function buildMainHall() {
-    const m = makeMap('mainhall', 'Lequn Hall', 32, 20, T.VOID);
+    const m = makeMap('mainhall', 'Lequn Hall 1F', 32, 20, T.VOID);
     m.indoor = true; m.spawn = { x: 15, y: 18, dir: 'up' };
     m.theme = { top: '#4a3a5a', wall: '#f2e8c8', wall2: '#e8dab4', trim: '#fff8e8', wains: '#b07a48', wains2: '#9c6a3c', wainsD: '#7a5030', base: '#5a3a24' };
     fill(m, 1, 0, 14, 2, T.WALLFACE); fill(m, 1, 2, 14, 9, T.WOOD);   // classroom 1-A
@@ -405,12 +411,14 @@
     put(m, 'waterfountain', 17, 12);
     put(m, 'lockers', 18, 12, { w: 5 });
     put(m, 'lockers', 25, 12, { w: 6 });
-    put(m, 'plant', 1, 14); put(m, 'plant', 30, 14);
-
-    warp(m, 15, 19, 'campus', 46, 58, 'down'); warp(m, 16, 19, 'campus', 47, 58, 'down');
+    put(m, 'plant', 1, 14);
+    // stairs up to the second floor at the east end of the hallway
+    fill(m, 30, 14, 1, 2, T.STAIRUP);
+    warp(m, 30, 14, 'lequn2', 25, 14, 'left'); warp(m, 30, 15, 'lequn2', 25, 14, 'left');
+    m.mats = [{ x: 15, y: 19 }, { x: 16, y: 19 }];
     region(m, 1, 0, 14, 11, 'Classroom 1-A');
     region(m, 17, 0, 14, 11, 'Science Lab');
-    region(m, 0, 11, 32, 9, 'Lequn Hallway');
+    region(m, 0, 11, 32, 9, 'Lequn Hall 1F');
     return m;
   }
 
@@ -437,7 +445,7 @@
     put(m, 'globe', 21, 12);
     put(m, 'plant', 22, 14); put(m, 'plant', 1, 14);
 
-    warp(m, 11, 15, 'campus', 70, 41, 'down'); warp(m, 12, 15, 'campus', 71, 41, 'down');
+    m.mats = [{ x: 11, y: 15 }, { x: 12, y: 15 }];
     return m;
   }
 
@@ -466,7 +474,7 @@
     put(m, 'bins', 19, 13);
     put(m, 'plant', 1, 13);
 
-    warp(m, 10, 14, 'campus', 63, 32, 'down'); warp(m, 11, 14, 'campus', 63, 32, 'down');
+    m.mats = [{ x: 10, y: 14 }, { x: 11, y: 14 }];
     region(m, 1, 2, 13, 2, 'Kitchen');
     return m;
   }
@@ -488,8 +496,277 @@
     put(m, 'ballrack', 21, 15);
     put(m, 'mats', 3, 15);
 
-    warp(m, 12, 16, 'campus', 71, 60, 'down'); warp(m, 13, 16, 'campus', 71, 60, 'down');
+    m.mats = [{ x: 12, y: 16 }, { x: 13, y: 16 }];
     return m;
+  }
+
+  // ---------- buildings with floors ----------
+  // Every generated floor has the same shape: a row of rooms along the top, each opening onto a
+  // hallway along the bottom. Stairs sit at the right end of the hallway (up on top, down below),
+  // and the ground floor has the exit mats in the middle of the bottom wall.
+  const RW = 8;                                   // inside width of one room
+  const ROOM_TILE = {
+    class: T.WOOD, lecture: T.WOOD, lab: T.LAB, computer: T.LAB, office: T.CARPET, meeting: T.CARPET,
+    principal: T.CARPET, archive: T.TILE, dorm: T.WOOD, lounge: T.CARPET, laundry: T.TILE, lobby: T.CHECK,
+    nurse: T.LAB, waiting: T.TILE, changing: T.TILE, prep: T.LAB, guest: T.WOOD, study: T.WOOD
+  };
+  function shadeHex(hex, f) {
+    const n = parseInt(hex.slice(1), 16), c = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f)));
+    return '#' + ((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1);
+  }
+  function theme(top, wall, wains) {
+    return { top, wall, wall2: shadeHex(wall, 0.94), trim: '#fffaf2', wains, wains2: shadeHex(wains, 0.9), wainsD: shadeHex(wains, 0.72), base: shadeHex(wains, 0.45) };
+  }
+  const THEMES = {
+    lequn: { top: '#4a3a5a', wall: '#f2e8c8', wall2: '#e8dab4', trim: '#fff8e8', wains: '#b07a48', wains2: '#9c6a3c', wainsD: '#7a5030', base: '#5a3a24' },
+    jingye: theme('#34405a', '#dfe8f4', '#5a7ab0'),
+    admin: theme('#3a3a44', '#ece6da', '#7a6a5a'),
+    science: theme('#2e4a3e', '#e2f0e6', '#4a9a7a'),
+    health: theme('#3a4a52', '#f4f8f8', '#78c0b8'),
+    guest: theme('#4a3e34', '#f4ecdc', '#a07850'),
+    pool: theme('#2a4a5a', '#e0f2f8', '#3a9ac8')
+  };
+
+  function furnish(m, kind, x, i) {
+    const P = (type, dx, dy, props) => put(m, type, x + dx, dy, props);
+    switch (kind) {
+      case 'class':
+        P('window', 0, 0); P('chalkboard', 2, 0); P('tdesk', 3, 3, { v: i });
+        [0, 2, 5, 7].forEach((dx, k) => { P('desk', dx, 5, { v: k + i }); P('desk', dx, 7, { v: k + i + 4 }); });
+        break;
+      case 'lecture':
+        P('whiteboard', 1, 0, { v: 'chart' }); P('clock', 7, 0); P('tdesk', 3, 2, { v: i });
+        [0, 1, 2, 5, 6, 7].forEach((dx, k) => { P('desk', dx, 4, { v: k }); P('desk', dx, 6, { v: k + 3 }); });
+        break;
+      case 'lab':
+        P('whiteboard', 0, 0); P('window', 6, 0); P('skeleton', 7, 2);
+        [[0, 3], [5, 3], [0, 6], [5, 6]].forEach(([dx, dy], k) => P('labtable', dx, dy, { v: k + i }));
+        break;
+      case 'computer':
+        P('whiteboard', 1, 0, { v: 'chart' }); P('clock', 7, 0);
+        [[0, 3], [5, 3], [0, 6], [5, 6]].forEach(([dx, dy]) => P('computers', dx, dy, { w: 3 }));
+        break;
+      case 'office':
+        P('window', 0, 0); P('clock', 4, 0); P('window', 6, 0); P('shelf', 3, 2, { w: 2 });
+        [[0, 3], [6, 3], [0, 6], [6, 6]].forEach(([dx, dy], k) => P('tdesk', dx, dy, { v: k }));
+        P('plant', 7, 8);
+        break;
+      case 'meeting':
+        P('whiteboard', 1, 0, { v: 'chart' }); P('plant', 0, 2); P('plant', 7, 2); P('rtable', 2, 4);
+        break;
+      case 'principal':
+        P('window', 0, 0); P('trophycase', 2, 0); P('window', 6, 0);
+        P('shelf', 0, 2, { w: 2 }); P('tdesk', 3, 3, { v: 1 }); P('globe', 7, 3); P('plant', 7, 8);
+        break;
+      case 'archive':
+        P('clock', 3, 0);
+        [[0, 3], [5, 3], [0, 6], [5, 6]].forEach(([dx, dy]) => P('shelf', dx, dy, { w: 3 }));
+        break;
+      case 'dorm':
+        P('poster', 1, 0, { v: i % 2 ? 'abc' : 'veggies' }); P('window', 3, 0); P('clock', 6, 0);
+        [0, 2, 5, 7].forEach((dx, k) => P('bed', dx, 2, { v: k + i }));
+        P('wardrobe', 0, 5); P('wardrobe', 7, 5); P('desk', 1, 6, { v: i }); P('desk', 6, 6, { v: i + 1 });
+        break;
+      case 'lounge':
+        P('window', 0, 0); P('tv', 3, 0); P('window', 6, 0);
+        P('sofa', 0, 4, { v: i }); P('sofa', 5, 4, { v: i + 1 }); P('vending', 7, 7, { v: 'red' }); P('plant', 0, 8);
+        break;
+      case 'laundry':
+        P('clock', 3, 0);
+        for (let dx = 0; dx < RW; dx++) P('washer', dx, 2, { v: dx });
+        P('bins', 0, 6); P('bench', 6, 6);
+        break;
+      case 'lobby':
+        P('bulletin', 0, 0); P('clock', 3, 0); P('lockers', 5, 0, { w: 3 });
+        P('counter', 0, 4, { w: 3 }); P('plant', 7, 2); P('bench', 6, 6);
+        break;
+      case 'nurse':
+        P('window', 0, 0); P('poster', 3, 0, { v: 'veggies' });
+        P('bed', 0, 2, { v: 'white' }); P('bed', 2, 2, { v: 'white' }); P('bed', 5, 2, { v: 'white' });
+        P('shelf', 7, 2, { v: 'meds' }); P('tdesk', 0, 6, { v: 2 }); P('plant', 7, 8);
+        break;
+      case 'waiting':
+        P('poster', 1, 0, { v: 'abc' }); P('waterfountain', 6, 0); P('plant', 3, 2);
+        P('bench', 0, 4); P('bench', 6, 4); P('bench', 0, 7); P('bench', 6, 7);
+        break;
+      case 'changing':
+        P('lockers', 0, 0, { w: RW });
+        P('bench', 0, 4); P('bench', 6, 4); P('bench', 0, 7); P('bench', 6, 7);
+        break;
+      case 'prep':
+        P('whiteboard', 1, 0); P('shelf', 0, 3, { w: 2 }); P('shelf', 6, 3, { w: 2 }); P('bins', 0, 6); P('labtable', 5, 6);
+        break;
+      case 'guest':
+        P('window', 3, 0); P('bed', 0, 2, { v: i }); P('bed', 2, 2, { v: i + 1 }); P('wardrobe', 7, 2);
+        P('desk', 6, 6, { v: i }); P('plant', 0, 8);
+        break;
+      case 'study':
+        P('window', 0, 0); P('window', 6, 0); P('shelf', 0, 2); P('shelf', 7, 2); P('rtable', 2, 3); P('rtable', 2, 6);
+        break;
+    }
+  }
+
+  // o: { rooms: [{ kind, name }], theme, exit (ground floor), up / down (map ids), downAt / upAt (arrival override) }
+  function floorMap(id, name, o) {
+    const n = o.rooms.length, w = 1 + n * (RW + 1), h = 17, mid = w >> 1;
+    const m = makeMap(id, name, w, h, T.VOID);
+    m.indoor = true; m.theme = o.theme; m.spawn = { x: mid, y: 15, dir: 'up' };
+    fill(m, 0, 0, w, 12, T.WALLTOP);
+    fill(m, 0, 12, 1, 5, T.WALLTOP); fill(m, w - 1, 12, 1, 5, T.WALLTOP);
+    fill(m, 1, 10, w - 2, 2, T.WALLFACE);                  // the hallway's back wall
+    fill(m, 1, 12, w - 2, 4, T.TILE);                      // the hallway
+    o.rooms.forEach((r, i) => {
+      const x0 = 1 + i * (RW + 1), t = ROOM_TILE[r.kind] || T.WOOD;
+      fill(m, x0, 0, RW, 2, T.WALLFACE);
+      fill(m, x0, 2, RW, 7, t);
+      fill(m, x0 + 3, 9, 2, 3, t);                         // doorway down to the hallway
+      furnish(m, r.kind, x0, i);
+      if (r.sign) put(m, 'wallsign', x0 + 5, 10, { w: 2, label: r.sign, color: '#3a4a6a' });
+      put(m, 'bulletin', x0, 10);
+      region(m, x0, 0, RW, 9, r.name);
+    });
+    put(m, 'plant', 1, 12); put(m, 'plant', 1, 15);
+    if (o.up) {
+      fill(m, w - 2, 12, 1, 2, T.STAIRUP);
+      const a = o.upAt || { x: w - 3, y: 14 };
+      warp(m, w - 2, 12, o.up, a.x, a.y, 'left'); warp(m, w - 2, 13, o.up, a.x, a.y, 'left');
+    }
+    if (o.down) {
+      fill(m, w - 2, 14, 1, 2, T.STAIRDN);
+      const a = o.downAt || { x: w - 3, y: 12 };
+      warp(m, w - 2, 14, o.down, a.x, a.y, 'left'); warp(m, w - 2, 15, o.down, a.x, a.y, 'left');
+    }
+    if (o.exit) { fill(m, mid - 1, 16, 2, 1, T.MAT); m.mats = [{ x: mid - 1, y: 16 }, { x: mid, y: 16 }]; }
+    region(m, 0, 9, w, 8, o.hall || 'Hallway');
+    return m;
+  }
+  // a building with several floors; floors[0] is the ground floor
+  function building(prefix, name, th, floors, opts) {
+    return floors.map((rooms, f) => floorMap(prefix + (f + 1), name + ' ' + (f + 1) + 'F', Object.assign({
+      rooms, theme: th, exit: f === 0,
+      up: f < floors.length - 1 ? prefix + (f + 2) : null,
+      down: f > 0 ? prefix + f : null
+    }, (opts && opts[f]) || {})));
+  }
+  const R = (kind, name, sign) => ({ kind, name, sign });
+
+  function buildFloors() {
+    const out = [];
+    // Lequn Hall: the ground floor is the hand-made 'mainhall' map (classroom 1-A and the science lab)
+    const lq2 = floorMap('lequn2', 'Lequn Hall 2F', { rooms: [R('class', 'Classroom 2-A', '2A'), R('class', 'Classroom 2-B', '2B'), R('computer', 'Computer Room', 'PC')], theme: THEMES.lequn, up: 'lequn3', down: 'mainhall', downAt: { x: 29, y: 14 } });
+    const lq3 = floorMap('lequn3', 'Lequn Hall 3F', { rooms: [R('class', 'Classroom 3-A', '3A'), R('lab', 'Biology Lab', 'LAB'), R('study', 'Study Room', 'STUDY')], theme: THEMES.lequn, down: 'lequn2' });
+    out.push(lq2, lq3);
+    out.push(...building('jingye', 'Jingye Hall', THEMES.jingye, [
+      [R('lecture', 'Lecture Room 101', '101'), R('lecture', 'Lecture Room 102', '102'), R('lecture', 'Lecture Room 103', '103')],
+      [R('lecture', 'Lecture Room 201', '201'), R('computer', 'Language Lab', 'LANG'), R('lecture', 'Lecture Room 203', '203')],
+      [R('lecture', 'Lecture Room 301', '301'), R('study', 'Seminar Room', 'SEM'), R('lecture', 'Lecture Room 303', '303')]
+    ]));
+    out.push(...building('admin', 'Administration', THEMES.admin, [
+      [R('lobby', 'Front Desk', 'INFO'), R('office', 'Student Affairs', 'OFFICE'), R('office', 'Academic Affairs', 'OFFICE')],
+      [R('office', 'General Affairs', 'OFFICE'), R('meeting', 'Meeting Room', 'MEET'), R('office', 'Accounting', 'OFFICE')],
+      [R('principal', "Director's Office", 'DIR'), R('meeting', 'Conference Room', 'CONF'), R('archive', 'Archives', 'FILES')]
+    ]));
+    for (const d of DORMS) {
+      const th = theme('#3a3a4a', d.wall, d.wains);
+      const floors = [[R('lobby', 'Dorm Lobby', 'DESK'), R('lounge', 'Lounge', 'TV'), R('laundry', 'Laundry Room', 'WASH')]];
+      for (let f = 2; f <= 4; f++) floors.push([1, 2, 3].map(k => R('dorm', 'Room ' + f + '0' + k, f + '0' + k)));
+      out.push(...building(d.key + '_f', d.name, th, floors));
+    }
+    out.push(floorMap('science', 'Science Hall', { rooms: [R('lab', 'Chemistry Lab', 'CHEM'), R('lab', 'Physics Lab', 'PHYS'), R('prep', 'Prep Room', 'PREP')], theme: THEMES.science, exit: true }));
+    out.push(floorMap('health', 'Health Center', { rooms: [R('nurse', 'Nurse Room', 'NURSE'), R('waiting', 'Waiting Room', 'WAIT')], theme: THEMES.health, exit: true }));
+    out.push(floorMap('guesthouse', 'Guest House', { rooms: [R('lobby', 'Front Desk', 'DESK'), R('guest', 'Guest Room A', 'A'), R('guest', 'Guest Room B', 'B')], theme: THEMES.guest, exit: true }));
+    out.push(floorMap('pool', 'Swimming Pool', { rooms: [R('changing', "Boys' Changing Room", 'BOYS'), R('changing', "Girls' Changing Room", 'GIRLS'), R('waiting', 'First Aid', 'AID')], theme: THEMES.pool, exit: true }));
+    out.push(buildFulishe(), buildAuditorium(), buildBooth());
+    return out;
+  }
+  const DORMS = [
+    { key: 'pu', name: 'Pu Hall', wall: '#e0f0e4', wains: '#5aa878' },
+    { key: 'girls1', name: "Girls' Dorm 1", wall: '#f8e4ec', wains: '#d87aa0' },
+    { key: 'boys1', name: "Boys' Dorm 1", wall: '#e2ecf8', wains: '#5a86c8' },
+    { key: 'cheng', name: 'Cheng Hall', wall: '#f8ead8', wains: '#d0905a' },
+    { key: 'boys2', name: "Boys' Dorm 2", wall: '#dff2f6', wains: '#4aa0b8' },
+    { key: 'zheng', name: 'Zheng Hall', wall: '#ece4f6', wains: '#9a7ac8' }
+  ];
+
+  // Fulishe: a mini convenience store on the left, a small canteen on the right
+  function buildFulishe() {
+    const m = makeMap('fulishe', 'Fulishe', 24, 14, T.VOID);
+    m.indoor = true; m.spawn = { x: 11, y: 12, dir: 'up' };
+    m.theme = theme('#3a3a4a', '#fbf4e4', '#e08a3a');
+    fill(m, 0, 0, 1, 13, T.WALLTOP); fill(m, 23, 0, 1, 13, T.WALLTOP);
+    fill(m, 1, 0, 22, 2, T.WALLFACE);
+    fill(m, 1, 2, 11, 11, T.TILE);                         // the store
+    fill(m, 12, 2, 11, 11, T.CHECK);                       // the canteen
+    fill(m, 12, 0, 1, 7, T.WALLTOP);                       // half wall between them
+    fill(m, 13, 2, 10, 2, T.TILE);                         // the canteen kitchen
+    fill(m, 11, 13, 2, 1, T.MAT); m.mats = [{ x: 11, y: 13 }, { x: 12, y: 13 }];
+    // mini mart
+    put(m, 'wallsign', 4, 0, { w: 5, label: 'MINI MART', color: '#2f7a4a' });
+    for (let x = 1; x <= 3; x++) put(m, 'fridge', x, 2, { v: 'drinks' });
+    put(m, 'fridge', 10, 2, { v: 'drinks' }); put(m, 'fridge', 11, 2, { v: 'drinks' });
+    put(m, 'shelf', 1, 5, { w: 3, v: 'snacks' }); put(m, 'shelf', 7, 5, { w: 3, v: 'snacks' });
+    put(m, 'shelf', 1, 8, { w: 3, v: 'snacks' }); put(m, 'shelf', 7, 8, { w: 3, v: 'snacks' });
+    put(m, 'counter', 7, 11, { w: 3, v: 'register' });
+    put(m, 'plant', 1, 12);
+    // canteen
+    put(m, 'menuboard', 14, 0, { v: 'bento' }); put(m, 'window', 20, 0);
+    put(m, 'stove', 20, 2); put(m, 'servecounter', 13, 4, { w: 6 });
+    put(m, 'rtable', 13, 7); put(m, 'rtable', 18, 7); put(m, 'rtable', 13, 10); put(m, 'rtable', 18, 10);
+    put(m, 'bins', 21, 12);
+    region(m, 1, 0, 11, 14, 'Mini Mart');
+    region(m, 12, 0, 11, 14, 'Fulishe Canteen');
+    return m;
+  }
+  // the auditorium: a stage at the front and rows of seats (phones have no signal in here)
+  function buildAuditorium() {
+    const m = makeMap('auditorium', 'Auditorium', 28, 20, T.VOID);
+    m.indoor = true; m.spawn = { x: 13, y: 18, dir: 'up' };
+    m.theme = theme('#2a1e2a', '#e8d8c8', '#8a2a2a');
+    fill(m, 0, 0, 1, 19, T.WALLTOP); fill(m, 27, 0, 1, 19, T.WALLTOP);
+    fill(m, 1, 0, 26, 2, T.WALLFACE);
+    fill(m, 1, 2, 26, 5, T.WOOD);                          // the stage
+    fill(m, 1, 7, 26, 12, T.CARPET);                       // the hall
+    fill(m, 13, 19, 2, 1, T.MAT); m.mats = [{ x: 13, y: 19 }, { x: 14, y: 19 }];
+    put(m, 'curtain', 1, 0, { w: 9 }); put(m, 'curtain', 18, 0, { w: 9 });
+    put(m, 'wallsign', 10, 0, { w: 8, label: 'PLEASE SILENCE PHONES', color: '#5a2a3a' });
+    put(m, 'stagefront', 1, 6, { w: 26 });
+    put(m, 'podium', 13, 3); put(m, 'plant', 2, 4); put(m, 'plant', 25, 4);
+    for (const y of [9, 11, 13, 15]) { put(m, 'seats', 2, y, { w: 10 }); put(m, 'seats', 16, y, { w: 10 }); }
+    region(m, 1, 0, 26, 7, 'Stage');
+    region(m, 1, 7, 26, 13, 'Auditorium Seats');
+    return m;
+  }
+  // the guard booth by the main gate: one small room
+  function buildBooth() {
+    const m = makeMap('booth', 'Guard Booth', 6, 6, T.VOID);
+    m.indoor = true; m.spawn = { x: 2, y: 4, dir: 'up' };
+    m.theme = theme('#3a3a44', '#e8ecf0', '#5a6a80');
+    fill(m, 0, 0, 1, 5, T.WALLTOP); fill(m, 5, 0, 1, 5, T.WALLTOP);
+    fill(m, 1, 0, 4, 2, T.WALLFACE); fill(m, 1, 2, 4, 3, T.TILE);
+    fill(m, 2, 5, 1, 1, T.MAT); m.mats = [{ x: 2, y: 5 }];
+    put(m, 'window', 1, 0); put(m, 'clock', 4, 0);
+    put(m, 'computers', 1, 2, { w: 2 }); put(m, 'plant', 4, 2);
+    return m;
+  }
+
+  // ---------- doors between the campus and the buildings ----------
+  // Buildings on the campus name the map they lead to (go). Their door columns become walkable door
+  // tiles, each linked to one of that map's exit mats and back.
+  function linkDoors(maps) {
+    const c = maps.campus;
+    for (const o of c.objects) {
+      if (o.type !== 'bldg' || !o.go || !maps[o.go]) continue;
+      const room = maps[o.go], h = o.h, cols = o.doors ? o.doors.map(d => d[0]) : (o.doorCols || []);
+      o.doors = cols.map(col => [col, h - 1]);
+      cols.forEach((col, i) => {
+        const mat = room.mats[Math.min(i, room.mats.length - 1)];
+        warp(c, o.x + col, o.y + h - 1, room.id, mat.x, mat.y - 1, 'up');
+      });
+      room.mats.forEach((mt, i) => {
+        const col = cols[Math.min(i, cols.length - 1)];
+        warp(room, mt.x, mt.y, 'campus', o.x + col, o.y + h, 'down');
+      });
+    }
   }
 
   // ---------- NPCs ----------
@@ -514,6 +791,22 @@
     { id: 'mochi', map: 'campus', x: 62, y: 35, wander: 5, kind: 'cat', name: 'Mochi',
       look: { fur: '#f0a050' } },
 
+{ id: 'cashier', map: 'fulishe', x: 8, y: 10, dir: 'down', name: 'Fulishe Cashier',
+      look: { skin: '#f0c8a0', hair: '#202028', hs: 'cap', cap: '#2f7a4a', shirt: '#3a9a5a', pants: '#3a3a4a' } },
+    { id: 'cook', map: 'fulishe', x: 16, y: 3, dir: 'down', name: 'Canteen Cook',
+      look: { skin: '#c88858', hair: '#f4f4f4', hs: 'cap', cap: '#f4f4f4', shirt: '#f0e8d8', pants: '#4a4a5a' } },
+    { id: 'nurse', map: 'health', x: 4, y: 6, dir: 'down', name: 'Nurse Lin',
+      look: { skin: '#f8d0b0', hair: '#583828', hs: 'long', shirt: '#f4f4f4', pants: '#a8c8e8' } },
+    { id: 'guard', map: 'booth', x: 3, y: 3, dir: 'down', name: 'Gate Guard',
+      look: { skin: '#e8b088', hair: '#202028', hs: 'cap', cap: '#2a3a5a', shirt: '#3a4a6a', pants: '#2a2a3a' } },
+    { id: 'clerk', map: 'admin1', x: 2, y: 3, dir: 'down', name: 'Front Desk Clerk',
+      look: { skin: '#f0c8a0', hair: '#7a4a2a', hs: 'long', shirt: '#6a8ac8', pants: '#3a3a4a', glasses: true } },
+    { id: 'dormmgr', map: 'pu_f1', x: 2, y: 3, dir: 'down', name: 'Dorm Manager',
+      look: { skin: '#c88858', hair: '#909090', hs: 'short', shirt: '#8a6ab0', pants: '#3a3a4a' } },
+    { id: 'jiwen', map: 'jingye1', x: 8, y: 13, wander: 3, name: 'Jiwen',
+      look: { skin: '#f8d0b0', hair: '#202028', hs: 'short', shirt: '#e07a3a', pants: STUDENT_PANTS, bag: '#3878e0' } },
+    { id: 'yuting', map: 'pu_f2', x: 10, y: 13, wander: 3, name: 'Yuting',
+      look: { skin: '#e8b088', hair: '#583828', hs: 'long', shirt: '#e868a8', pants: STUDENT_PANTS } },
     { id: 'daisy', map: 'mainhall', x: 7, y: 2, dir: 'down', name: 'Ms. Daisy',
       look: { skin: '#f8d0b0', hair: '#e8c050', hs: 'long', shirt: '#f080a0', pants: '#5a3a6a', glasses: true } },
     { id: 'ito', map: 'mainhall', x: 24, y: 3, dir: 'down', name: 'Mr. Ito',
@@ -545,11 +838,13 @@
 
   function buildAll() {
     const maps = {};
-    [buildCampus(), buildMainHall(), buildLibrary(), buildCafe(), buildGym()].forEach(m => { maps[m.id] = finalize(m); });
+    [buildCampus(), buildMainHall(), buildLibrary(), buildCafe(), buildGym(), ...buildFloors()].forEach(m => { maps[m.id] = m; });
+    linkDoors(maps);
+    for (const id in maps) finalize(maps[id]);
     return maps;
   }
 
-  const API = { VERSION, T, OBJ, DIRS, NPCS, LOOK_OPTS, buildAll, dims, def, isSolid, inBounds, warpAt, gameAt, regionAt };
+  const API = { VERSION, T, OBJ, DIRS, NPCS, LOOK_OPTS, buildAll, dims, def, isSolid, inBounds, warpAt, gameAt, closedAt, regionAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.WORLD = API;
 })(typeof self !== 'undefined' ? self : this);

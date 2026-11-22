@@ -416,6 +416,19 @@
         if (open(at(1, 0))) R(g, ox + 15, oy, 1, 16, '#6a6080');
         break;
       }
+      case T.STAIRUP: case T.STAIRDN: {
+        const up = t === T.STAIRUP;
+        R(g, ox, oy, 16, 16, '#4a3a2c');
+        for (let i = 0; i < 4; i++) {                       // four steps per tile; going up they get lighter
+          const yy = oy + i * 4, c = shade('#c8a070', up ? 1.12 - i * 0.07 : 0.98 - i * 0.12);
+          R(g, ox + 1, yy, 14, 3, c); R(g, ox + 1, yy, 14, 1, shade(c, 1.15)); R(g, ox + 1, yy + 3, 14, 1, '#3a2c20');
+        }
+        R(g, ox, oy, 1, 16, '#2e241a'); R(g, ox + 15, oy, 1, 16, '#2e241a');
+        const ax = ox + 7, ay = oy + 5;                     // arrow
+        for (let k = 0; k < 4; k++) R(g, ax - k + (up ? 0 : 0), up ? ay + k : ay + 5 - k, 2 + k * 2, 1, up ? '#ffffff' : '#ffe066');
+        R(g, ax, up ? ay + 4 : ay - 1, 2, 3, up ? '#ffffff' : '#ffe066');
+        break;
+      }
       case T.MAT: {
         R(g, ox, oy, 16, 16, '#101018');
         R(g, ox, oy, 16, 3, '#2a2436');
@@ -555,12 +568,13 @@
     for (let yy = Y + 12; yy < Y + Hh - 6; yy += 8) R(g, cx - 3, yy, 6, 1, '#3a5a78');
     R(g, X + 1, Y + 1, Wp - 2, 1, '#ffffff'); R(g, X + 1, Y + Hh - 3, Wp - 2, 2, '#8a929e');
   }
-  function bWindow(g, o, x, y, c, i) {
+  function bWindow(g, o, x, y, c, i, wh) {
     const st = o.win || 'grid', fr = o.fc || '#f6f4ee', h = H(o.x * 13 + c, o.y * 7 + i, 9);
+    wh = wh || 9;
     if (st === 'band') {
-      R(g, x - 3, y, 16, 9, '#4a5260'); R(g, x - 3, y + 1, 16, 7, C.gl2); R(g, x - 3, y + 1, 16, 3, C.gl1);
-      R(g, x + 5, y + 1, 1, 7, '#4a5260'); R(g, x - 3, y + 1, 1, 7, '#4a5260');
-      if (h < 0.25) R(g, x - 1, y + 4, 5, 4, '#f4e8b0');
+      R(g, x - 3, y, 16, wh, '#4a5260'); R(g, x - 3, y + 1, 16, wh - 2, C.gl2); R(g, x - 3, y + 1, 16, 3, C.gl1);
+      R(g, x + 5, y + 1, 1, wh - 2, '#4a5260'); R(g, x - 3, y + 1, 1, wh - 2, '#4a5260');
+      if (h < 0.25) R(g, x - 1, y + 4, 5, wh - 5, '#f4e8b0');
       P(g, x, y + 2, C.glHi); P(g, x + 1, y + 1, C.glHi);
       return;
     }
@@ -571,12 +585,12 @@
       R(g, x + 5, y + 2, 1, 7, fr); P(g, x + 3, y + 4, C.glHi);
       return;
     }
-    box(g, x, y, 10, 9, fr);
-    R(g, x + 1, y + 1, 8, 7, C.gl2); R(g, x + 1, y + 1, 8, 3, C.gl1); R(g, x + 5, y + 1, 1, 7, fr);
-    if (h < 0.16) { R(g, x + 1, y + 1, 2, 7, '#e8a0a0'); R(g, x + 7, y + 1, 2, 7, '#e8a0a0'); }
-    else if (h < 0.28) R(g, x + 1, y + 1, 4, 7, '#f4e8b0');
+    box(g, x, y, 10, wh, fr);
+    R(g, x + 1, y + 1, 8, wh - 2, C.gl2); R(g, x + 1, y + 1, 8, 3, C.gl1); R(g, x + 5, y + 1, 1, wh - 2, fr);
+    if (h < 0.16) { R(g, x + 1, y + 1, 2, wh - 2, '#e8a0a0'); R(g, x + 7, y + 1, 2, wh - 2, '#e8a0a0'); }
+    else if (h < 0.28) R(g, x + 1, y + 1, 4, wh - 2, '#f4e8b0');
     P(g, x + 2, y + 2, C.glHi); P(g, x + 3, y + 2, C.glHi);
-    if (H(o.x + c, o.y + i, 10) < 0.22) { box(g, x + 5, y + 7, 6, 4, '#e6eaee', '#5a6270'); R(g, x + 6, y + 8, 4, 1, '#9aa2ae'); }  // window air-con
+    if (H(o.x + c, o.y + i, 10) < 0.22) { box(g, x + 5, y + wh - 2, 6, 4, '#e6eaee', '#5a6270'); R(g, x + 6, y + wh - 1, 4, 1, '#9aa2ae'); }  // window air-con
   }
   function bDoor(g, x, bottom, wpx) {
     const dw = wpx - 4, dh = 12, dx = x + 2, dy = bottom - 3 - dh;
@@ -606,6 +620,7 @@
   }
   function bFacade(g, o, X, Y, Wp, Hh, floors) {
     const wc = o.wc || '#ece6d8', wd = shade(wc, 0.84), wl = shade(wc, 1.12), cols = Wp >> 4;
+    const fl = o.fl || 13, wh = Math.min(9, fl - 3);                                // floor height, window height
     R(g, X, Y, Wp, Hh, C.out);
     R(g, X + 1, Y, Wp - 2, Hh - 1, wc);
     if (o.style === 'open') { openFront(g, o, X, Y, Wp, Hh); return; }
@@ -614,13 +629,13 @@
     let sign = null;
     if (o.label) { const sw = TW(o.label) + 8; sign = { x: X + ((Wp - sw) >> 1), y: Y + 3, w: sw, h: 9 }; }
     for (let i = 0; i < floors; i++) {
-      const fy = Y + 4 + i * 13, ground = i === floors - 1;
+      const fy = Y + 4 + i * fl, ground = i === floors - 1;
       if (i > 0) { R(g, X + 1, fy - 2, Wp - 2, 1, wd); R(g, X + 1, fy - 1, Wp - 2, 1, wl); }
       for (let c = 0; c < cols; c++) {
         if (ground && doorCols.includes(c)) continue;
         const wx = X + c * 16 + 3, wy = fy + 1;
         if (sign && wx - 3 < sign.x + sign.w && wx + 13 > sign.x && wy < sign.y + sign.h && wy + 9 > sign.y) continue;
-        bWindow(g, o, wx, wy, c, i);
+        bWindow(g, o, wx, wy, c, i, wh);
       }
     }
     R(g, X + 1, Y + 2, 2, Hh - 3, wd); R(g, X + Wp - 3, Y + 2, 2, Hh - 3, wd);        // corner piers
@@ -727,7 +742,7 @@
     bldg(g, o, X, Y, f, w, h) {
       const ext = W.dims(o).ext, Wp = w * 16, Hp = h * 16, top = Y - ext * 16;
       const floors = o.floors == null ? 2 : o.floors;
-      const fh = o.fh != null ? o.fh : 9 + floors * 13;
+      const fh = o.fh != null ? o.fh : 9 + floors * (o.fl || 13);
       const fy = Y + Hp - fh;
       R(g, X + Wp, Y, 3, Hp - 2, 'rgba(16,40,16,0.2)');            // shadow on the ground to the east
       const roof = o.roof || 'flat';
@@ -1196,6 +1211,13 @@
     },
     whiteboard(g, o, X, Y) {
       box(g, X + 2, Y + 3, 76, 24, '#f8fafc', C.mt3); R(g, X + 3, Y + 4, 74, 1, '#ffffff');
+      if (o.v === 'chart') {                                   // a bar chart and some notes, for offices and lecture rooms
+        R(g, X + 8, Y + 8, 1, 15, '#3a3a44'); R(g, X + 8, Y + 22, 30, 1, '#3a3a44');
+        [[6, '#3878e0'], [10, '#48a858'], [4, '#e04848'], [12, '#f0a020']].forEach(([hh, c], k) => R(g, X + 11 + k * 7, Y + 22 - hh, 5, hh, c));
+        for (let k = 0; k < 3; k++) R(g, X + 44, Y + 9 + k * 5, 26 - k * 6, 1, '#6a7290');
+        R(g, X + 6, Y + 27, 68, 2, C.mt2); R(g, X + 30, Y + 26, 4, 1, '#3878e0');
+        return;
+      }
       OE(g, X + 16, Y + 15, 2, 2, '#e04848'); ring(g, X + 16, Y + 15, 9, 4, '#3878e0'); ring(g, X + 16, Y + 15, 4, 9, '#3878e0');
       TX(g, 'H2O', X + 32, Y + 8, '#3878e0'); TX(g, 'LAB SAFETY', X + 32, Y + 17, '#e04848');
       R(g, X + 6, Y + 27, 68, 2, C.mt2); R(g, X + 30, Y + 26, 4, 1, '#3878e0'); R(g, X + 36, Y + 26, 4, 1, '#e04848');
@@ -1247,6 +1269,13 @@
     menuboard(g, o, X, Y) {
       box(g, X + 2, Y + 2, 76, 26, '#2a2a30', C.wd2);
       TX(g, 'MENU', X + 32, Y + 4, '#f8d030');
+      if (o.v === 'bento') {                                   // the Fulishe canteen: lunch boxes and noodles
+        TX(g, 'BENTO', X + 6, Y + 11, '#ffffff'); TX(g, '80', X + 30, Y + 11, '#a8e080');
+        TX(g, 'NOODLE', X + 6, Y + 19, '#ffffff'); TX(g, '60', X + 30, Y + 19, '#a8e080');
+        TX(g, 'TEA', X + 42, Y + 11, '#ffffff'); TX(g, '25', X + 66, Y + 11, '#a8e080');
+        TX(g, 'BUN', X + 42, Y + 19, '#ffffff'); TX(g, '20', X + 66, Y + 19, '#a8e080');
+        return;
+      }
       TX(g, 'PIZZA', X + 6, Y + 11, '#ffffff'); TX(g, '$3', X + 30, Y + 11, '#a8e080');
       TX(g, 'SALAD', X + 6, Y + 19, '#ffffff'); TX(g, '$2', X + 30, Y + 19, '#a8e080');
       TX(g, 'FRUIT', X + 42, Y + 11, '#ffffff'); TX(g, '$1', X + 66, Y + 11, '#a8e080');
@@ -1297,6 +1326,22 @@
     },
     shelf(g, o, X, Y, f, w) {
       const Wp = w * 16;
+      if (o.v === 'snacks' || o.v === 'meds') {               // a shop shelf (snacks) or a medicine cabinet
+        const snacks = o.v === 'snacks';
+        const cols = snacks ? ['#e04848', '#f0c030', '#3878e0', '#48a858', '#f08030', '#e868a8'] : ['#f4f4f4', '#a8d8f0', '#f8b0c8', '#c8f0c8'];
+        box(g, X, Y - 15, Wp, 31, snacks ? '#aeb6c2' : '#e8ecf0'); R(g, X + 1, Y - 14, Wp - 2, 1, '#ffffff');
+        for (let r = 0; r < 3; r++) {
+          const sy = Y - 12 + r * 9;
+          R(g, X + 2, sy, Wp - 4, 7, snacks ? '#e8e2d4' : '#f8f8f4');
+          for (let bx = X + 3; bx < X + Wp - 5; bx += 5) {
+            const col = cols[(H(bx, sy, 3) * cols.length) | 0], bh = 4 + (H(bx, sy, 2) * 3 | 0);
+            R(g, bx, sy + 7 - bh, 4, bh, col); R(g, bx, sy + 7 - bh, 4, 1, shade(col, 1.3)); P(g, bx + 1, sy + 9 - bh, '#ffffff');
+          }
+          R(g, X + 1, sy + 7, Wp - 2, 2, snacks ? '#c8ccd4' : '#d8dce2');
+        }
+        if (!snacks) { R(g, X + (Wp >> 1) - 1, Y - 13, 2, 6, '#e04848'); R(g, X + (Wp >> 1) - 3, Y - 11, 6, 2, '#e04848'); }
+        return;
+      }
       box(g, X, Y - 15, Wp, 31, C.wd2); R(g, X + 1, Y - 14, Wp - 2, 1, C.wdHi);
       for (let s = 0; s < 3; s++) {
         const sy = Y - 12 + s * 9;
@@ -1374,6 +1419,11 @@
       const Wp = w * 16;
       box(g, X, Y + 2, Wp, 14, C.wd1); R(g, X + 1, Y + 3, Wp - 2, 4, '#d8a868'); R(g, X + 1, Y + 3, Wp - 2, 1, '#ecc488'); R(g, X + 1, Y + 7, Wp - 2, 1, C.wd3);
       for (let xx = 8; xx < Wp; xx += 16) R(g, X + xx, Y + 8, 1, 7, C.wd2);
+      if (o.v === 'register') {
+        box(g, X + Wp - 20, Y - 6, 15, 11, '#3a4050'); R(g, X + Wp - 18, Y - 4, 11, 3, '#80f0a0'); R(g, X + Wp - 18, Y + 1, 11, 2, '#9aa2ae');
+        for (let i = 0; i < 4; i++) { box(g, X + 4 + i * 5, Y - 2, 4, 5, ['#e04848', '#f0c030', '#3878e0', '#48a858'][i]); }   // candy by the till
+        return;
+      }
       OE(g, X + 8, Y + 4, 2, 1, C.gold); P(g, X + 8, Y + 2, C.goldD);
       R(g, X + 18, Y + 1, 10, 2, '#3878e0'); R(g, X + 19, Y - 1, 8, 2, '#e04848');
       box(g, X + Wp - 16, Y - 4, 12, 9, '#e8e0d0'); R(g, X + Wp - 14, Y - 2, 8, 5, '#2a5aa0'); R(g, X + Wp - 13, Y - 1, 4, 1, '#80f0a0');
@@ -1402,6 +1452,15 @@
       P(g, X + 22, Y - 4 - f, '#ffffff'); P(g, X + 25, Y - 5 + f, '#ffffff'); P(g, X + 23, Y - 7 + f, '#f0f0f0');
     },
     fridge(g, o, X, Y) {
+      if (o.v === 'drinks') {
+        box(g, X + 1, Y - 14, 14, 29, '#d8dce2'); R(g, X + 2, Y - 13, 12, 2, '#2f7a4a');
+        R(g, X + 3, Y - 10, 10, 22, '#bfe4f4');
+        const cols = ['#e04848', '#f0c030', '#3878e0', '#48a858', '#f08030', '#f4f4f4'];
+        for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) { const c = cols[(r * 3 + k + (o.x | 0)) % cols.length]; R(g, X + 4 + k * 3, Y - 9 + r * 5, 2, 4, c); P(g, X + 4 + k * 3, Y - 9 + r * 5, '#ffffff'); }
+        for (let r = 1; r < 4; r++) R(g, X + 3, Y - 10 + r * 5, 10, 1, '#9aa2ae');
+        R(g, X + 12, Y - 4, 1, 6, C.mt3);
+        return;
+      }
       box(g, X + 1, Y - 14, 14, 29, '#e8ecf0'); R(g, X + 2, Y - 13, 2, 27, '#ffffff'); R(g, X + 1, Y - 3, 14, 1, C.mt3);
       R(g, X + 12, Y - 11, 1, 6, C.mt3); R(g, X + 12, Y, 1, 8, C.mt3);
       P(g, X + 6, Y - 10, '#e04848'); P(g, X + 9, Y - 8, '#3878e0'); R(g, X + 5, Y + 2, 4, 5, '#f8f8a0');
@@ -1443,6 +1502,71 @@
     },
     mats(g, o, X, Y) {
       for (let i = 0; i < 3; i++) { const y = Y + 9 - i * 3; box(g, X + 1 + i, y, 30 - i * 2, 6, i === 2 ? '#5a8ae0' : '#3a6ac0'); R(g, X + 2 + i, y + 1, 28 - i * 2, 1, '#8ab0f0'); }
+    },
+    bed(g, o, X, Y) {                                       // 1x2, pillow at the top
+      const cols = ['#5a8ad0', '#e06a6a', '#58b878', '#f0b840', '#9a6ac8', '#40b0b0'];
+      const c = o.v === 'white' ? '#e4ecf2' : cols[(o.v | 0) % cols.length];
+      R(g, X + 2, Y + 30, 13, 2, 'rgba(0,0,0,0.2)');
+      box(g, X + 1, Y + 1, 14, 30, C.wd2);
+      R(g, X + 2, Y + 2, 12, 27, '#f4f0e6');
+      box(g, X + 3, Y + 3, 10, 6, '#ffffff', '#c8c4bc');
+      R(g, X + 2, Y + 11, 12, 18, c); R(g, X + 2, Y + 11, 12, 2, shade(c, 1.25)); R(g, X + 2, Y + 19, 12, 1, shade(c, 0.85));
+      R(g, X + 1, Y + 29, 14, 2, C.wd3);
+    },
+    wardrobe(g, o, X, Y) {
+      R(g, X + 2, Y + 14, 13, 2, 'rgba(0,0,0,0.2)');
+      box(g, X + 1, Y - 14, 14, 29, C.wd1); R(g, X + 2, Y - 13, 12, 1, C.wdHi);
+      R(g, X + 8, Y - 12, 1, 25, C.wd3); P(g, X + 6, Y - 1, C.gold); P(g, X + 10, Y - 1, C.gold);
+      R(g, X + 2, Y + 12, 12, 2, C.wd2);
+    },
+    washer(g, o, X, Y) {
+      box(g, X + 1, Y - 2, 14, 17, '#f0f2f4', '#5a6270'); R(g, X + 2, Y - 1, 12, 3, '#d8dce2');
+      P(g, X + 3, Y, '#58c878'); R(g, X + 9, Y, 4, 1, '#9aa2ae');
+      OE(g, X + 8, Y + 8, 4, 4, '#8ac4e8', '#5a6270'); E(g, X + 7, Y + 7, 2, 2, '#c8e8f8');
+      if ((o.v | 0) % 3 === 0) { P(g, X + 9, Y + 9, '#e06a6a'); P(g, X + 7, Y + 10, '#5a8ad0'); }
+    },
+    sofa(g, o, X, Y, f, w) {
+      const c = ['#c85a5a', '#5a7ac8', '#58a878', '#d8a040'][(o.v | 0) % 4], Wp = w * 16;
+      R(g, X + 2, Y + 14, Wp - 4, 2, 'rgba(0,0,0,0.2)');
+      box(g, X + 1, Y + 1, Wp - 2, 8, shade(c, 0.8));
+      box(g, X + 1, Y + 7, Wp - 2, 8, c); R(g, X + 2, Y + 8, Wp - 4, 1, shade(c, 1.3));
+      for (let xx = 16; xx < Wp - 2; xx += 16) R(g, X + xx, Y + 8, 1, 6, shade(c, 0.75));
+      box(g, X, Y + 3, 4, 12, shade(c, 0.85)); box(g, X + Wp - 4, Y + 3, 4, 12, shade(c, 0.85));
+    },
+    tv(g, o, X, Y) {                                         // on the wall
+      box(g, X + 3, Y + 6, 26, 17, '#1c1c28'); R(g, X + 5, Y + 8, 22, 13, '#3a6ab0'); R(g, X + 5, Y + 8, 22, 4, '#6a9ae0');
+      R(g, X + 8, Y + 16, 6, 3, '#f0c838'); R(g, X + 16, Y + 14, 8, 5, '#58c878'); R(g, X + 14, Y + 23, 4, 3, '#3a3a44');
+    },
+    seats(g, o, X, Y, f, w) {                               // a row of folding seats
+      const Wp = w * 16;
+      R(g, X, Y + 13, Wp, 2, 'rgba(0,0,0,0.25)');
+      for (let i = 0; i < w * 2; i++) {
+        const sx = X + i * 8;
+        box(g, sx + 1, Y + 1, 7, 6, '#a83a3a'); R(g, sx + 2, Y + 2, 5, 1, '#d06060');
+        box(g, sx + 1, Y + 6, 7, 7, '#c84848'); R(g, sx + 2, Y + 7, 5, 1, '#e87878');
+        R(g, sx, Y + 2, 1, 11, '#5a5a66');
+      }
+      R(g, X + Wp - 1, Y + 2, 1, 11, '#5a5a66');
+    },
+    curtain(g, o, X, Y, f, w) {                             // red stage curtains on the wall
+      const Wp = w * 16;
+      R(g, X, Y, Wp, 32, '#8a1e2a');
+      for (let xx = 0; xx < Wp; xx += 6) { R(g, X + xx, Y, 3, 32, '#a8283a'); R(g, X + xx + 3, Y, 1, 32, '#6a1420'); }
+      R(g, X, Y, Wp, 4, '#c8a040'); R(g, X, Y + 4, Wp, 1, '#8a6a20');
+      for (let xx = 2; xx < Wp; xx += 4) P(g, X + xx, Y + 5, '#e8c860');
+      R(g, X, Y + 29, Wp, 3, '#6a1420');
+    },
+    podium(g, o, X, Y) {
+      R(g, X + 3, Y + 14, 10, 2, 'rgba(0,0,0,0.25)');
+      box(g, X + 2, Y + 2, 12, 13, C.wd1); R(g, X + 3, Y + 3, 10, 2, C.wdHi); R(g, X + 3, Y + 7, 10, 1, C.wd3);
+      box(g, X + 5, Y + 8, 6, 4, '#2f5a8a'); P(g, X + 7, Y + 9, C.gold);
+      R(g, X + 7, Y - 5, 1, 7, '#3a3a44'); OE(g, X + 7, Y - 6, 1, 1, '#2a2a30');
+    },
+    stagefront(g, o, X, Y, f, w) {                          // the front edge of the stage, with footlights
+      const Wp = w * 16;
+      R(g, X, Y + 10, Wp, 6, '#6a4422'); R(g, X, Y + 10, Wp, 1, '#d8a868');
+      for (let xx = 8; xx < Wp; xx += 16) R(g, X + xx, Y + 11, 1, 5, '#4a2e16');
+      for (let xx = 4; xx < Wp; xx += 32) R(g, X + xx, Y + 12, 2, 2, '#fff2a8');
     },
     gymlines(g, o, X, Y, f, w, h) {
       const Wp = w * 16, Hp = h * 16, c = '#2a4a8a', cx = X + (Wp >> 1), cy = Y + (Hp >> 1);

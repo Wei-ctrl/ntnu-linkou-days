@@ -11,8 +11,6 @@ const WORLD = require('./public/js/world.js');
 
 const PORT = Number(process.argv[2] || process.env.PORT || 3000);
 const PUBLIC = path.join(__dirname, 'public');
-const DATA_DIR = path.join(__dirname, 'data');
-const DATA_FILE = path.join(DATA_DIR, 'players.json');
 
 // ------------------------------------------------------------------ static files
 const MIME = {
@@ -113,20 +111,8 @@ server.on('upgrade', (req, socket) => {
   onConnection(new Conn(socket));
 });
 
-// ------------------------------------------------------------------ persistence
-let saved = {};
-try { saved = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) { saved = {}; }
-let saveTimer = null;
-function scheduleSave() {
-  if (saveTimer) return;
-  saveTimer = setTimeout(() => {
-    saveTimer = null;
-    try {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-      fs.writeFileSync(DATA_FILE, JSON.stringify(saved, null, 1));
-    } catch (e) { console.error('save failed', e.message); }
-  }, 2000);
-}
+// Players' progress (coins, best scores, backpack, position) is saved in their own browser,
+// so the server only keeps who is online right now.
 
 // ------------------------------------------------------------------ world state
 const maps = WORLD.buildAll();
@@ -137,9 +123,25 @@ const npcs = WORLD.NPCS.map(n => ({
   wander: n.wander || 0
 }));
 
-const GAMES = ['lunchrush'];
-
 function occupiedByNpc(map, x, y) { return npcs.some(n => n.map === map && n.x === x && n.y === y); }
+function playerAtTile(map, x, y, except) {
+  for (const q of players.values()) if (q !== except && q.joined && q.map === map && q.x === x && q.y === y) return q;
+  return null;
+}
+// the closest open tile to (x, y) that no player or NPC is standing on
+function freeTileNear(map, x, y, except) {
+  const m = maps[map], seen = new Set([x + ',' + y]), q = [[x, y]];
+  while (q.length && seen.size < 600) {
+    const [cx, cy] = q.shift();
+    if (!WORLD.warpAt(m, cx, cy) && !playerAtTile(map, cx, cy, except) && !occupiedByNpc(map, cx, cy)) return [cx, cy];
+    for (const [dx, dy] of Object.values(WORLD.DIRS)) {
+      const nx = cx + dx, ny = cy + dy, k = nx + ',' + ny;
+      if (seen.has(k) || WORLD.isSolid(m, nx, ny)) continue;
+      seen.add(k); q.push([nx, ny]);
+    }
+  }
+  return [x, y];
+}
 function occupiedByPlayer(map, x, y) {
   for (const p of players.values()) if (p.map === map && p.x === x && p.y === y) return true;
   return false;
@@ -164,17 +166,14 @@ function cleanLook(l) {
   return out;
 }
 function onlineCount() { let n = 0; for (const p of players.values()) if (p.joined) n++; return n; }
-function persist(p) {
-  saved[p.key] = { name: p.name, token: p.token, look: p.look, best: p.best, bag: p.bag, v: WORLD.VERSION, map: p.map, x: p.x, y: p.y, dir: p.dir };
-  scheduleSave();
-}
 function validDir(d) { return d === 'up' || d === 'down' || d === 'left' || d === 'right'; }
 
-// ------------------------------------------------------------------ Lunch Rush multiplayer rooms
-// One player creates a room and gets a 4-letter code; a friend joins with it. The server makes the
-// orders, checks every served lunch box, keeps score and ends the match.
-//   lines:  two counters, two lines. Both players get the same orders in the same sequence.
-//   shared: two counters, one line. The first correct box takes that student.
+// ------------------------------------------------------------------ multiplayer rooms
+// One player creates a room and gets a 4-letter code; a friend joins with it. A room plays one game:
+//   lunch:  Lunch Rush. The server makes the orders, checks every served lunch box and keeps score.
+//           mode lines:  two counters, two lines. Both players get the same orders in the same sequence.
+//           mode shared: two counters, one line. The first correct box takes that student.
+//   patrol: Night Patrol. Both players hunt the same smokers; whoever catches more wins.
 const rooms = new Map();                      // code -> room
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LR_COUNT_MS = 3000, LR_ROUND_MS = 60000, LR_ORDERS = 300;
@@ -195,19 +194,22 @@ function boxMatches(order, box) {
 }
 function roomSend(room, msg) { for (const q of room.players) q.conn.send(msg); }
 function roomInfo(room) {
-  return { t: 'lr_room', code: room.code, mode: room.mode, state: room.state, names: room.players.map(q => q.name) };
+  return { t: 'lr_room', code: room.code, game: room.game, mode: room.mode, bet: room.bet, state: room.state, names: room.players.map(q => q.name) };
 }
+// coins live in each browser, so the server goes by what the player reports
+const reportedCoins = msg => Math.max(0, Math.floor(Number(msg.coins)) || 0);
 function startMatch(room) {
   clearTimeout(room.timer);
   const now = Date.now();
   room.state = 'playing';
+  if (room.game === 'patrol') { room.rematch = new Set(); startPatrol(room); return; }
   room.orders = makeOrders();
   room.scores = [0, 0]; room.next = [0, 0]; room.index = 0;
   room.playAt = now + LR_COUNT_MS; room.endAt = room.playAt + LR_ROUND_MS;
   room.rematch = new Set();
   room.players.forEach((q, i) => q.conn.send({
-    t: 'lr_start', code: room.code, mode: room.mode, you: i, names: room.players.map(o => o.name),
-    looks: room.players.map(o => o.look), orders: room.orders, startIn: LR_COUNT_MS, duration: LR_ROUND_MS
+    t: 'lr_start', game: 'lunch', code: room.code, mode: room.mode, you: i, names: room.players.map(o => o.name),
+    looks: room.players.map(o => o.look), orders: room.orders, startIn: LR_COUNT_MS, duration: LR_ROUND_MS, bet: room.bet
   }));
   room.timer = setTimeout(() => endMatch(room), room.endAt - now + 400);
 }
@@ -215,18 +217,19 @@ function endMatch(room) {
   if (room.state !== 'playing') return;
   room.state = 'done';
   const [a, b] = room.scores;
-  roomSend(room, { t: 'lr_end', scores: room.scores, winner: a === b ? -1 : (a > b ? 0 : 1) });
+  roomSend(room, { t: 'lr_end', game: room.game, scores: room.scores, winner: a === b ? -1 : (a > b ? 0 : 1), bet: room.bet });
 }
 function leaveRoom(p) {
   const room = rooms.get(p.room);
   p.room = null;
   if (!room) return;
   clearTimeout(room.timer);
+  if (room.game === 'patrol') stopPatrol(room);
   rooms.delete(room.code);
   for (const q of room.players) {
     if (q === p) continue;
     q.room = null;
-    q.conn.send({ t: 'lr_left', name: p.name, during: room.state === 'playing' });
+    q.conn.send({ t: 'lr_left', game: room.game, name: p.name, during: room.state === 'playing', bet: room.bet });
   }
 }
 // rooms nobody joined are dropped after 10 minutes
@@ -234,24 +237,206 @@ setInterval(() => {
   const now = Date.now();
   for (const room of rooms.values()) {
     if (room.state === 'waiting' && now - room.created > 10 * 60000) {
-      room.players.forEach(q => { q.room = null; q.conn.send({ t: 'lr_left', name: '', expired: true }); });
+      room.players.forEach(q => { q.room = null; q.conn.send({ t: 'lr_left', game: room.game, name: '', expired: true }); });
       rooms.delete(room.code);
     }
   }
 }, 30000);
 
+// ------------------------------------------------------------------ Night Patrol
+// Night falls over the campus and students sneak off to smoke in quiet corners. Get right next to one
+// to catch them. Walk up from behind and they won't notice you; from the front or side they spot you a
+// few tiles away, and running can be heard from far off. A spooked smoker sprints off (faster than you
+// can run), then tires (slower than you run, faster than you walk). If they get far enough ahead, or
+// duck out of your sight behind a building or a tree, they slip off to another hiding spot and light
+// up again a few seconds later. The server moves the smokers, so in multiplayer both players hunt the
+// same ones; a solo patrol is the same thing with one player.
+const NP_COUNT_MS = 3000, NP_ROUND_MS = 180000, NP_SMOKERS = 8;
+// how far away a smoker notices you: walking up in front of them, from the side, from behind; running is noisy
+const NP_SEE_FRONT = 4, NP_SEE_SIDE = 2.5, NP_SEE_BACK = 1.5, NP_SEE_RUN = 6;
+const NP_SPRINT = 5, NP_SPRINT_MS = 115, NP_FLEE_MS = 150;   // ms per tile; you walk at 230 and run at 125
+const NP_HIDE_DIST = 4, NP_LOSE_DIST = 8, NP_SETTLE_MS = 4000;
+const NP_START = { x: 54, y: 47 };            // everyone starts a patrol on the Pedestrian Plaza
+const patrols = new Set();                     // patrols being played right now (solo sessions and rooms)
+const campusMap = maps.campus;
+// hiding spots: open ground tucked against walls, trees or the hillside, away from lamps and outside roads
+const NP_SPOTS = (() => {
+  const T = WORLD.T, lamps = campusMap.objects.filter(o => o.type === 'lamppost');
+  const ground = new Set([T.GRASS, T.PATH, T.FLOWERS, T.SAND, T.PLAZA, T.TILE]);
+  const seen = new Set([campusMap.spawn.x + ',' + campusMap.spawn.y]), q = [[campusMap.spawn.x, campusMap.spawn.y]];
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [dx, dy] of Object.values(WORLD.DIRS)) {
+      const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+      if (seen.has(k) || WORLD.isSolid(campusMap, nx, ny)) continue;
+      seen.add(k); q.push([nx, ny]);
+    }
+  }
+  // not right behind a roof or a treetop, where the smoker would be drawn under it
+  const covered = new Set();
+  for (const o of campusMap.objects) {
+    const { w, ext } = WORLD.dims(o);
+    for (let j = 1; j <= ext; j++) for (let i = 0; i < w; i++) covered.add((o.x + i) + ',' + (o.y - j));
+  }
+  const out = [];
+  for (let y = 1; y < campusMap.h - 1; y++) for (let x = 10; x < 123; x++) {
+    if (!seen.has(x + ',' + y) || covered.has(x + ',' + y) || WORLD.warpAt(campusMap, x, y) || !ground.has(campusMap.ground[y * campusMap.w + x])) continue;
+    let walls = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && WORLD.isSolid(campusMap, x + i, y + j)) walls++;
+    if (walls < 3 || lamps.some(l => Math.abs(l.x - x) + Math.abs(l.y - y) < 4)) continue;
+    out.push([x, y]);
+  }
+  return out;
+})();
+const npRand = n => (Math.random() * n) | 0;
+const npPub = s => ({ id: s.id, x: s.x, y: s.y, dir: s.dir, state: s.caught ? 'caught' : s.state, look: s.look, ms: s.ms });
+const npHunters = pt => pt.players.filter(q => !q.gone && q.map === 'campus');
+function npFarSpot(pt, self) {
+  for (let tries = 0; tries < 300; tries++) {
+    const [x, y] = NP_SPOTS[npRand(NP_SPOTS.length)];
+    if (npHunters(pt).some(q => Math.abs(q.x - x) + Math.abs(q.y - y) < 14)) continue;
+    if (pt.smokers.some(s => s !== self && !s.caught && Math.abs(s.x - x) + Math.abs(s.y - y) < 8)) continue;
+    if (occupiedByNpc('campus', x, y) || playerAtTile('campus', x, y)) continue;
+    return [x, y];
+  }
+  return NP_SPOTS[npRand(NP_SPOTS.length)];
+}
+function startPatrol(pt) {
+  const now = Date.now();
+  npGather(pt);
+  pt.smokers = [];
+  for (let i = 0; i < NP_SMOKERS; i++) {
+    const s = { id: i + 1, x: 0, y: 0, dir: 'down', state: 'smoke', caught: false, nextMove: 0, steps: 0, ms: NP_FLEE_MS, settleUntil: 0,
+      look: { skin: npRand(4), hair: npRand(8), hs: npRand(3), shirt: npRand(8), bag: npRand(6) } };
+    pt.smokers.push(s);
+    [s.x, s.y] = npFarSpot(pt, s);
+    s.dir = ['down', 'left', 'right', 'up'][npRand(4)];
+  }
+  pt.scores = pt.players.map(() => 0);
+  pt.playAt = now + NP_COUNT_MS; pt.endAt = pt.playAt + NP_ROUND_MS;
+  patrols.add(pt);
+  const names = pt.players.map(q => q.name), looks = pt.players.map(q => q.look), ids = pt.players.map(q => q.id);
+  pt.players.forEach((q, i) => {
+    q.patrol = pt;
+    q.conn.send({ t: pt.solo ? 'np_start' : 'lr_start', game: 'patrol', code: pt.code, you: i, names, looks, ids, bet: pt.bet || 0,
+      startIn: NP_COUNT_MS, duration: NP_ROUND_MS, total: NP_SMOKERS, smokers: pt.smokers.map(npPub) });
+  });
+}
+function npSend(pt, msg) { for (const q of pt.players) if (!q.gone) q.conn.send(msg); }
+function npCatch(pt) {
+  if (Date.now() < pt.playAt) return;
+  for (const s of pt.smokers) {
+    if (s.caught) continue;
+    const i = pt.players.findIndex(q => !q.gone && q.map === 'campus' && Math.abs(q.x - s.x) + Math.abs(q.y - s.y) <= 1);
+    if (i < 0) continue;
+    s.caught = true; pt.scores[i]++;
+    npSend(pt, { t: 'np_caught', id: s.id, by: i, scores: pt.scores });
+  }
+  if (pt.smokers.every(s => s.caught)) finishPatrol(pt);
+}
+function npSight(s, q, d, now) {
+  if (q.runUntil > now) return NP_SEE_RUN;
+  const [fx, fy] = WORLD.DIRS[s.dir], facing = ((q.x - s.x) * fx + (q.y - s.y) * fy) / (d || 1);
+  return facing > 0.3 ? NP_SEE_FRONT : facing < -0.3 ? NP_SEE_BACK : NP_SEE_SIDE;
+}
+// can hunter q see the tile the smoker is on? (nothing solid on the line between them)
+function npSees(q, s) {
+  let x = q.x, y = q.y;
+  const dx = Math.abs(s.x - x), dy = -Math.abs(s.y - y), sx = x < s.x ? 1 : -1, sy = y < s.y ? 1 : -1;
+  let err = dx + dy;
+  for (;;) {
+    if (x === s.x && y === s.y) return true;
+    if (!(x === q.x && y === q.y) && WORLD.isSolid(campusMap, x, y)) return false;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x += sx; }
+    if (e2 <= dx) { err += dx; y += sy; }
+  }
+}
+function npHide(pt, s, now) {                      // slip away to a new hiding spot and light up again later
+  [s.x, s.y] = npFarSpot(pt, s);
+  s.state = 'settle'; s.settleUntil = now + NP_SETTLE_MS;
+}
+// everyone in the patrol goes to the start, outside on the campus
+function npGather(pt) {
+  for (const q of pt.players) {
+    if (q.gone) continue;
+    q.map = 'campus'; q.x = -1; q.y = -1;
+    [q.x, q.y] = freeTileNear('campus', NP_START.x, NP_START.y, q);
+    q.dir = 'down';
+    q.conn.send({ t: 'pos', map: q.map, x: q.x, y: q.y, dir: q.dir });
+    broadcast({ t: 'move', id: q.id, map: q.map, x: q.x, y: q.y, dir: q.dir, warp: true }, q);
+  }
+}
+// one step away from the nearest hunter; false if every step would bring them closer (cornered)
+function npFlee(pt, s, hunters) {
+  const dist = (x, y) => hunters.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), 99);
+  let best = null, bestD = -1;
+  for (const [dir, [dx, dy]] of Object.entries(WORLD.DIRS)) {
+    const x = s.x + dx, y = s.y + dy;
+    if (x < 10 || x > 122 || WORLD.isSolid(campusMap, x, y) || WORLD.warpAt(campusMap, x, y)) continue;
+    if (playerAtTile('campus', x, y) || occupiedByNpc('campus', x, y) || pt.smokers.some(o => o !== s && !o.caught && o.x === x && o.y === y)) continue;
+    const d = dist(x, y) + Math.random() * 0.3;
+    if (d > bestD) { bestD = d; best = [x, y, dir]; }
+  }
+  if (!best || bestD < dist(s.x, s.y) - 0.6) return false;
+  [s.x, s.y, s.dir] = best;
+  return true;
+}
+function finishPatrol(pt) {
+  if (!patrols.has(pt)) return;
+  patrols.delete(pt);
+  for (const q of pt.players) if (q.patrol === pt) q.patrol = null;
+  if (pt.solo) {
+    const q = pt.players[0];
+    if (!q.gone) q.conn.send({ t: 'np_end', caught: pt.scores[0], total: NP_SMOKERS, timeLeft: Math.max(0, pt.endAt - Date.now()) });
+  } else endMatch(pt);
+}
+function stopPatrol(pt) {                          // dropped without a result (left the room, disconnected)
+  patrols.delete(pt);
+  for (const q of pt.players) if (q.patrol === pt) q.patrol = null;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const pt of [...patrols]) {
+    if (now < pt.playAt) continue;
+    if (now >= pt.endAt) { finishPatrol(pt); continue; }
+    const hunters = npHunters(pt), changed = new Set();
+    const nearest = s => hunters.reduce((m, q) => Math.min(m, Math.hypot(q.x - s.x, q.y - s.y)), 99);
+    for (const s of pt.smokers) {
+      if (s.caught) continue;
+      if (s.state === 'settle' && now >= s.settleUntil) { s.state = 'smoke'; changed.add(s); }
+      if (s.state === 'smoke' && hunters.some(q => { const d = Math.hypot(q.x - s.x, q.y - s.y); return d <= npSight(s, q, d, now); })) {
+        s.state = 'flee'; s.steps = 0; s.nextMove = now; changed.add(s);
+      }
+      if (s.state === 'flee' && now >= s.nextMove) {
+        s.ms = s.steps < NP_SPRINT ? NP_SPRINT_MS : NP_FLEE_MS;   // a quick sprint, then they tire
+        s.nextMove = now + s.ms;
+        if (npFlee(pt, s, hunters)) { changed.add(s); s.steps++; }
+        const nd = nearest(s);
+        // got away: far enough ahead, or out of everyone's sight behind something
+        if (nd > NP_LOSE_DIST || (nd > NP_HIDE_DIST && !hunters.some(q => npSees(q, s)))) { npHide(pt, s, now); changed.add(s); }
+      }
+      if (s.state === 'smoke' && Math.random() < 0.01) { s.dir = ['down', 'left', 'right', 'up'][npRand(4)]; changed.add(s); }
+    }
+    if (changed.size) npSend(pt, { t: 'np_upd', s: [...changed].map(npPub) });
+    npCatch(pt);
+  }
+}, 100);
+
+
 // ------------------------------------------------------------------ connections
+function dropPlayer(p) {
+  if (p.gone) return;
+  p.gone = true;
+  players.delete(p.id);
+  if (p.room) leaveRoom(p);
+  if (p.patrol) stopPatrol(p.patrol);
+  if (p.joined) broadcast({ t: 'leave', id: p.id, name: p.name, online: onlineCount() });
+}
 function onConnection(conn) {
   const p = { id: nextId++, conn, joined: false, lastChat: 0, lastEmote: 0 };
   players.set(p.id, p);
-  conn.onclose = () => {
-    players.delete(p.id);
-    if (p.room) leaveRoom(p);
-    if (p.joined) {
-      persist(p);
-      broadcast({ t: 'leave', id: p.id, name: p.name, online: onlineCount() });
-    }
-  };
+  conn.onclose = () => dropPlayer(p);
   conn.onmessage = raw => {
     let msg;
     try { msg = JSON.parse(raw); } catch (e) { return; }
@@ -267,32 +452,29 @@ function handle(p, msg) {
     const token = String(msg.token || '').slice(0, 40);
     let name = cleanName(msg.name);
     let key = name.toLowerCase();
-    // the same browser joining again (reconnect or a second tab): the newest one wins,
+    // the same account joining again (reconnect or a second tab): the newest one wins,
     // and the older one is told so it stops reconnecting
     for (const o of players.values()) {
-      if (o !== p && o.joined && o.key === key && o.token === token) { o.conn.send({ t: 'kicked' }); o.conn.close(); }
+      if (o !== p && o.joined && o.key === key && o.token === token) { o.conn.send({ t: 'kicked' }); dropPlayer(o); o.conn.close(); }
     }
-    // the name belongs to someone else (or is online): pick a free variant
-    const taken = k => (saved[k] && saved[k].token && saved[k].token !== token) ||
-      [...players.values()].some(o => o !== p && o.joined && o.key === k);
+    // someone online already uses this name: pick a free variant for this visit
+    const taken = k => [...players.values()].some(o => o !== p && o.joined && o.key === k);
     for (let n = 2; taken(key) && n < 1000; n++) { name = cleanName(msg.name).slice(0, 10) + n; key = name.toLowerCase(); }
-    const s = saved[key];
     p.name = name; p.key = key; p.token = token; p.look = cleanLook(msg.look);
-    p.best = Object.assign({}, s && s.best);
-    p.bag = Array.isArray(s && s.bag) ? s.bag : [];
-    const spawn = maps.campus.spawn;
+    const spawn = maps.campus.spawn, pos = msg.pos && typeof msg.pos === 'object' ? msg.pos : {};
     p.map = 'campus'; p.x = spawn.x; p.y = spawn.y; p.dir = spawn.dir;
-    // a position saved on an older version of the campus map is not reused
-    if (s && s.v === WORLD.VERSION && maps[s.map] && !WORLD.isSolid(maps[s.map], s.x, s.y) && !WORLD.warpAt(maps[s.map], s.x, s.y)) {
-      p.map = s.map; p.x = s.x; p.y = s.y; p.dir = validDir(s.dir) ? s.dir : 'down';
+    // go back to the saved spot, unless it was saved on an older version of the map or is now a wall
+    const sm = maps[pos.map], sx = pos.x | 0, sy = pos.y | 0;
+    if (pos.v === WORLD.VERSION && sm && !WORLD.isSolid(sm, sx, sy) && !WORLD.warpAt(sm, sx, sy)) {
+      p.map = pos.map; p.x = sx; p.y = sy; p.dir = validDir(pos.dir) ? pos.dir : 'down';
     }
+    [p.x, p.y] = freeTileNear(p.map, p.x, p.y, p);   // never start on top of someone
     p.joined = true;
-    persist(p);
     p.conn.send({
-      t: 'welcome', id: p.id, me: publicPlayer(p), returning: !!s,
+      t: 'welcome', id: p.id, me: publicPlayer(p), returning: !!msg.returning,
       players: [...players.values()].filter(o => o.joined && o !== p).map(publicPlayer),
       npcs: npcs.map(n => ({ id: n.id, x: n.x, y: n.y, dir: n.dir })),
-      online: onlineCount(), best: p.best, bag: p.bag
+      online: onlineCount()
     });
     broadcast({ t: 'join', player: publicPlayer(p), online: onlineCount() }, p);
     console.log(`+ ${p.name} joined (${onlineCount()} online)`);
@@ -308,15 +490,18 @@ function handle(p, msg) {
       if (!m) return;
       let ok;
       if (msg.map === p.map) {
-        ok = Math.abs(x - p.x) + Math.abs(y - p.y) <= 1 && !WORLD.isSolid(m, x, y);
+        // a step: one tile, not a wall, and nobody else standing there
+        ok = Math.abs(x - p.x) + Math.abs(y - p.y) <= 1 && !WORLD.isSolid(m, x, y) && !playerAtTile(msg.map, x, y, p);
       } else {
+        // going through a door always works, even if someone stands just inside, so nobody can trap a doorway
         const w = WORLD.warpAt(maps[p.map], p.x, p.y);
         ok = !!w && w.to === msg.map && w.tx === x && w.ty === y;
       }
       if (!ok) { p.conn.send({ t: 'pos', map: p.map, x: p.x, y: p.y, dir: p.dir }); return; }
       p.map = msg.map; p.x = x; p.y = y; p.dir = dir;
+      if (msg.run) p.runUntil = now + 300;            // smokers can hear running
       broadcast({ t: 'move', id: p.id, map: p.map, x, y, dir, run: !!msg.run, warp: !!msg.warp }, p);
-      if (Math.random() < 0.05) persist(p);
+      if (p.patrol) npCatch(p.patrol);
       break;
     }
     case 'turn': {
@@ -332,12 +517,26 @@ function handle(p, msg) {
       break;
     }
     case 'lr_create': {
+      if (p.patrol) { p.conn.send({ t: 'lr_error', text: 'Finish your night patrol first.' }); return; }
       if (p.room) leaveRoom(p);
-      const mode = msg.mode === 'shared' ? 'shared' : 'lines';
-      const room = { code: newCode(), mode, players: [p], state: 'waiting', created: now, timer: null };
+      const game = msg.game === 'patrol' ? 'patrol' : 'lunch';
+      const mode = game === 'patrol' ? 'hunt' : msg.mode === 'shared' ? 'shared' : 'lines';
+      const bet = Math.floor(Number(msg.bet));
+      if (!(bet >= 1 && bet <= 1000000)) { p.conn.send({ t: 'lr_error', text: 'Set a bet of at least 1 coin.' }); return; }
+      if (bet > reportedCoins(msg)) { p.conn.send({ t: 'lr_error', text: 'You can only bet coins you have.' }); return; }
+      const room = { code: newCode(), game, mode, bet, players: [p], state: 'waiting', created: now, timer: null };
       rooms.set(room.code, room);
       p.room = room.code;
       p.conn.send(roomInfo(room));
+      break;
+    }
+    case 'lr_peek': {                                   // look at a room before joining it
+      const code = String(msg.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+      const room = rooms.get(code);
+      if (!room) { p.conn.send({ t: 'lr_error', text: 'No room with that code.' }); return; }
+      if (room.players.includes(p)) { p.conn.send({ t: 'lr_error', text: 'That is your own room. Send the code to a friend!' }); return; }
+      if (room.players.length >= 2 || room.state !== 'waiting') { p.conn.send({ t: 'lr_error', text: 'That room is already full.' }); return; }
+      p.conn.send({ t: 'lr_info', code, game: room.game, mode: room.mode, bet: room.bet, host: room.players[0].name });
       break;
     }
     case 'lr_join': {
@@ -346,6 +545,8 @@ function handle(p, msg) {
       if (!room) { p.conn.send({ t: 'lr_error', text: 'No room with that code.' }); return; }
       if (room.players.includes(p)) { p.conn.send({ t: 'lr_error', text: 'That is your own room. Send the code to a friend!' }); return; }
       if (room.players.length >= 2 || room.state !== 'waiting') { p.conn.send({ t: 'lr_error', text: 'That room is already full.' }); return; }
+      if (reportedCoins(msg) < room.bet) { p.conn.send({ t: 'lr_error', text: 'You need ' + room.bet + ' coins to join this room.' }); return; }
+      if (p.patrol) { p.conn.send({ t: 'lr_error', text: 'Finish your night patrol first.' }); return; }
       if (p.room) leaveRoom(p);
       room.players.push(p); p.room = room.code;
       startMatch(room);
@@ -353,7 +554,7 @@ function handle(p, msg) {
     }
     case 'lr_serve': {
       const room = rooms.get(p.room);
-      if (!room || room.state !== 'playing' || now < room.playAt - 300 || now > room.endAt + 300) return;
+      if (!room || room.game !== 'lunch' || room.state !== 'playing' || now < room.playAt - 300 || now > room.endAt + 300) return;
       const i = room.players.indexOf(p), n = msg.n | 0;
       if (room.mode === 'lines') {
         if (n !== room.next[i] || !boxMatches(room.orders[n], msg.box)) return;
@@ -370,6 +571,7 @@ function handle(p, msg) {
     case 'lr_rematch': {
       const room = rooms.get(p.room);
       if (!room || room.state !== 'done') return;
+      if (reportedCoins(msg) < room.bet) { p.conn.send({ t: 'lr_poor', text: 'You need ' + room.bet + ' coins for a rematch.' }); return; }
       room.rematch.add(p);
       if (room.rematch.size === room.players.length && room.players.length === 2) startMatch(room);
       else for (const q of room.players) if (q !== p) q.conn.send({ t: 'lr_rematch', name: p.name });
@@ -379,14 +581,14 @@ function handle(p, msg) {
       if (p.room) leaveRoom(p);
       break;
     }
-    case 'game_score': {
-      // mini games run in the browser; the server only keeps each player's best score
-      const game = String(msg.game);
-      if (!GAMES.includes(game)) return;
-      const score = Math.floor(Number(msg.score));
-      if (!(score >= 0 && score <= 200)) return;
-      if (score > (p.best[game] || 0)) { p.best[game] = score; persist(p); }
-      p.conn.send({ t: 'game_best', game, best: p.best[game] || 0 });
+    case 'np_solo': {                                   // a night patrol on your own
+      if (p.patrol) return;
+      if (p.room) leaveRoom(p);
+      startPatrol({ solo: true, players: [p] });
+      break;
+    }
+    case 'np_quit': {                                   // end a solo patrol early and keep what you caught
+      if (p.patrol && p.patrol.solo) finishPatrol(p.patrol);
       break;
     }
     case 'emote': {
@@ -434,11 +636,7 @@ setInterval(() => {
   }
 }, 20000);
 
-function shutdown() {
-  for (const p of players.values()) if (p.joined) persist(p);
-  try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(DATA_FILE, JSON.stringify(saved, null, 1)); } catch (e) { /* ignore */ }
-  process.exit(0);
-}
+function shutdown() { process.exit(0); }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 

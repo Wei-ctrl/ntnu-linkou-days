@@ -49,7 +49,7 @@ Roughly 1 tile = 7 m, with north at the top. The forested hillside wraps around 
 
 - **West**: the main gate on Ren'ai Rd (bus stop, gate stone, guard booth, car park), Xinliao Rd,
   the Lotus Pond, the Clock Tower, the Auditorium, scooter parking and the Parents' Dormitory
-- **Centre**: Science Hall, the Overseas Student Education Building (post office), Lequn Hall and
+- **Centre**: Science Hall, Fulishe (the campus shop), Lequn Hall and
   Jingye Hall around the pedestrian plaza, the Administration Building, the Teacher Research Center,
   the Gymnasium and the SCTOP Building
 - **North**: Pu Hall, Girls' Dorm 1, Boys' Dorms 1 and 2, Cheng Hall, Zheng Hall, the Student Cafeteria,
@@ -57,15 +57,27 @@ Roughly 1 tile = 7 m, with north at the top. The forested hillside wraps around 
 - **East**: volleyball and basketball courts, the lake with its pavilion, the swimming pool, and the
   400 m track with a football pitch and reviewing stand
 
-You can walk into four buildings:
+You can walk into every building through its door. Buildings with more than one floor have **stairs** at the right
+end of the hallway (the white arrow goes up, the yellow arrow goes down).
 
-- **Lequn Hall**: a classroom, the science lab, lockers and a trophy case
-- **Library**: bookshelves, reading tables and computers
-- **Student Cafeteria**: serving counter and lunch tables
-- **Gymnasium**: court, bleachers and scoreboard
+| Building | Floors | Inside |
+| --- | --- | --- |
+| Lequn Hall | 3 | 1F: classroom 1-A and the science lab. 2F-3F: classrooms, a computer room, a biology lab, a study room |
+| Jingye Hall | 3 | Lecture rooms, a language lab and a seminar room |
+| Administration Building | 3 | Front desk, offices, meeting rooms, the director's office and the archives |
+| Pu Hall, Girls' Dorm 1, Boys' Dorm 1, Boys' Dorm 2, Cheng Hall, Zheng Hall | 4 each | 1F: dorm lobby, TV lounge, laundry room. 2F-4F: dorm rooms (201, 202, 203...) |
+| Fulishe | 1 | A mini convenience store (drink fridges, snack shelves, a till) and a small canteen |
+| Auditorium | 1 | A stage with curtains and rows of seats. **Phones have no signal in here.** |
+| Science Hall | 1 | Chemistry lab, physics lab, prep room |
+| Health Center | 1 | Nurse room and waiting room |
+| Library, Student Cafeteria, Gymnasium | 1 | Bookshelves and computers; lunch tables and the Lunch Rush kitchen; the gym court |
+| Guest House, Swimming Pool, Guard Booth | 1 | Guest rooms; changing rooms; the guard's desk |
+
+The **SCTOP Building**, the **Teacher Research Center** and the **Parents' Dormitory** are locked: walking into them shows
+"The door is closed."
 
 Teachers, students, the janitor, a crossing guard and Mochi the cat stand or wander around campus.
-You can't talk to them: the only thing to play right now is the Lunch Rush mini game.
+You can't talk to them. There are two mini games to play: Lunch Rush and Night Patrol.
 
 ## Mini game: Lunch Rush
 
@@ -78,14 +90,19 @@ the counter) and stand on the blinking **yellow mat**.
 - Press the keys (A-E for mains, 1-9 and 0 for side dish 10) or tap the dish buttons. When the lunch box matches
   the order it's served automatically and the next student steps up.
 - A wrong dish buzzes and freezes you for a moment.
-- You have **60 seconds**. Your score is how many students you served. Your personal best is saved (single player).
+- You have **60 seconds**. Your score is how many students you served.
+- Playing on your own earns **2 coins per student served**, and your personal best is saved.
 
 ### Playing a friend
 
 On the phone: **Tasks > Lunch Rush > Multiplayer**.
 
-- **Create room**: pick a mode and you get a 4-letter room code. Send it to your friend.
-- **Join room**: type your friend's code. The match starts with a 3-2-1 countdown as soon as you join.
+- **Create room**: pick a mode, then **set a bet** (10, 25, 50, 100, or type an amount up to what you have). You get a
+  4-letter room code. Send it to your friend.
+- **Join room**: type your friend's code. The phone shows the host, the mode and the bet; you need that many coins to join.
+  The match starts with a 3-2-1 countdown as soon as you join.
+- **Bets**: both players bet the same amount, and both bets are held when the match starts. The winner gets the loser's bet,
+  a draw gives both back, and quitting (or closing the game) mid-match loses your bet to the other player.
 
 | Mode | How it works |
 | --- | --- |
@@ -95,11 +112,46 @@ On the phone: **Tasks > Lunch Rush > Multiplayer**.
 The server sends the orders, checks every lunch box, keeps score and picks the winner. After a match both players can press
 **REMATCH**. If someone leaves mid-match, the other player wins. Rooms nobody joins expire after 10 minutes.
 
+## Mini game: Night Patrol
+
+A hide and seek game. Open your phone and go to **Tasks > Night Patrol**. You are taken to the Pedestrian Plaza, night falls
+and the campus goes dark. Some students have sneaked off to **smoke** in quiet corners, and your job is to catch them.
+
+- You carry a **flashlight**; lamp posts light up the paths. Everything else is dark.
+- A lit cigarette glows and puffs smoke, so you can spot smokers from far away. An orange arrow at the edge of the screen
+  points to the nearest one you can't see.
+- **Walk right up to a smoker** (stand next to them) to catch them.
+- They notice you a few tiles away if you come **from the front**, closer if you come **from the side**, and hardly at all
+  if you sneak up **from behind**. **Running** (Shift) can be heard from far away.
+- A spooked smoker shows **!** and runs off: a quick sprint first (faster than you can run), then they tire (still faster
+  than you walk). If they get far enough ahead, or duck out of sight behind a building or a tree, they slip away to
+  another hiding spot and light up again a few seconds later.
+- On your own: **8 smokers, 3 minutes**. You earn **5 coins per catch** and **20 more** for catching all 8. Your best is saved.
+  **END** stops the patrol early and you keep the coins for what you caught.
+
+**Playing a friend**: **Tasks > Night Patrol > Multiplayer**, then create a room with a bet or join one with a code
+(rooms and bets work the same way as in Lunch Rush). You both hunt the **same 8 smokers** and can see each other's
+flashlights; whoever catches more wins the bet. **LEAVE** mid-match loses your bet.
+
+The server moves the smokers and decides every catch.
+
 ## Phone and backpack
 
-- The **phone** slides up from the bottom-right corner. For now it has one app, **Tasks**, which lists the mini games.
-- The **backpack** has 12 slots and is saved on the server with your student. Nothing in the game hands out items yet, so it
-  starts empty.
+- The **phone** slides up from the bottom-right corner. For now it has one app, **Tasks**, which lists the mini games
+  (Lunch Rush and Night Patrol). **JOIN ROOM** works for either game; the phone shows which game the room plays.
+- The **backpack** shows your **coins** and has 12 item slots. Nothing in the game hands out items yet, so the slots are empty.
+
+## Accounts and coins
+
+Progress is saved **in the browser** (localStorage), not on the server.
+
+- The title screen lists the students saved in this browser. Pick one and press **CONTINUE**, press **X** to delete one
+  (it asks first, and it can't be undone), or press **NEW ACCOUNT** to make another.
+- A new account starts with **100 coins**. Earn more with tasks on your own (Lunch Rush, Night Patrol) or by winning
+  multiplayer bets.
+- An account remembers its look, coins, best scores, backpack and where you were standing.
+- Because the save lives in each browser, a different browser or device has its own accounts, and a determined player could
+  edit their own coins. Server-side accounts (for example with a Google login) would fix that later.
 
 | Main dishes | Side dishes |
 | --- | --- |
@@ -108,14 +160,14 @@ The server sends the orders, checks every lunch box, keeps score and picks the w
 ## How the game works
 
 - **Multiplayer**: everyone on the server sees each other walk around in real time, with chat bubbles and emotes.
-- **Your student is saved** by name in `data/players.json` (look, position, best scores and backpack). A name is tied to the
-  browser that first used it, so other players can't take over your student by typing your name.
+- **Your student is saved in your browser** (see Accounts and coins). The server only keeps track of who is online; if
+  someone online already uses your name, you play as Name2 for that visit.
 - The top-right corner shows how many players are online.
 
 ## Files
 
 ```
-server.js          HTTP + WebSocket server, game state, NPC wandering, saving
+server.js          HTTP + WebSocket server, game state, NPC wandering, rooms, the Night Patrol smokers
 public/index.html  page layout and UI
 public/style.css   retro UI styling
 public/js/world.js maps, objects, doors, NPCs (shared by the browser and the server)
@@ -123,21 +175,32 @@ public/js/art.js   every tile, building, sprite and icon, drawn pixel by pixel
 public/js/audio.js chiptune sound effects and the background music loop
 public/js/game.js  game loop, movement, camera, chat, networking
 public/js/lunchrush.js  the Lunch Rush canteen mini game (single player and both multiplayer modes)
+public/js/patrol.js     the Night Patrol mini game: darkness, flashlights, smokers, score and results
 public/js/phone.js the phone and its Tasks app, including creating and joining rooms
-public/js/bag.js   the backpack panel
+public/js/bag.js   the backpack panel (coins and items)
+public/js/account.js  accounts saved in the browser: create, continue, delete, coins
 ```
 
 ## Customising
 
 - **Change Lunch Rush**: the dish names, round length (`ROUND_MS`) and wrong-dish pause (`LOCK_MS`) are at the top of
   `public/js/lunchrush.js`; the dish pictures are `DISH` in `art.js`.
+- **Change Night Patrol**: the number of smokers, round length, how far they see you (`NP_SEE_FRONT`, `NP_SEE_SIDE`,
+  `NP_SEE_BACK`, `NP_SEE_RUN`) and how fast they run (`NP_SPRINT_MS`, `NP_FLEE_MS`) are at the top of the Night Patrol
+  section in `server.js`. Coins per catch and the bonus are `REWARD` and `BONUS` in `public/js/patrol.js`, and `DARK`
+  sets how dark the night is.
+- **Add rooms or floors**: generated floors come from `floorMap()` and `building()` in `world.js`. Each floor is a list of
+  rooms such as `R('class', 'Classroom 2-A', '2A')`; room kinds are listed in `furnish()`. A campus building leads into a
+  map when it has `go: 'mapId'`, and is locked with `closed: 'The door is closed.'`.
 - **Add a mini game spot**: `gameSpot(map, x, y, 'name')` in `world.js` makes stepping on that tile start the game.
 - **Add or move NPCs**: edit `NPCS` in `public/js/world.js`. Set `wander` for how many tiles they can roam (0 = stand still).
 - **Change the maps**: the campus is `buildCampus()` in `world.js`, and each interior has its own `build...()` function.
   Buildings are `bldg` objects with their own size, roof, colours, name sign and doors. Other objects are placed with
   `put(map, type, x, y)`, and the drawing for each type is in `ART` in `art.js`. If you move things around,
   raise `VERSION` in `world.js` so saved positions from the old layout are not reused.
-- **Reset all saved players**: stop the server and delete the `data` folder.
+- **Change the coin amounts**: starting coins are `START_COINS` in `public/js/account.js`; coins per student are `REWARD` in
+  `public/js/lunchrush.js`; coins per smoker caught are `REWARD` in `public/js/patrol.js`; the bet choices are `BETS` in `public/js/phone.js`.
+- **Reset your accounts**: delete them on the title screen, or clear the site's data in your browser.
 
 ## Putting it online
 

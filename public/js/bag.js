@@ -1,5 +1,5 @@
-/* Brightleaf Academy Online - the backpack (I key or the BAG button). Your items are saved on the
-   server with your student. Nothing in the game gives items yet, so it starts empty. */
+/* Brightleaf Academy Online - the backpack (I key or the BAG button). It shows your coins and items,
+   which are saved in your account in this browser. Nothing in the game gives items yet. */
 (function () {
   'use strict';
   const SFX = window.SFX;
@@ -16,6 +16,7 @@
   }
   // items look like { id, name, qty }
   function setItems(list) { items = Array.isArray(list) ? list.filter(i => i && i.name) : []; render(); }
+  function setCoins(n) { $('bag-coins').textContent = String(Math.max(0, n | 0)); }
   function render() {
     grid.textContent = '';
     for (let i = 0; i < SLOTS; i++) {
@@ -43,5 +44,5 @@
     if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyX') { e.preventDefault(); toggle(false); }
   }
 
-  window.Bag = { init, toggle, setItems, key, isOpen: () => openFlag };
+  window.Bag = { init, toggle, setItems, setCoins, key, isOpen: () => openFlag };
 })();

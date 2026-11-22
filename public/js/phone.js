@@ -1,6 +1,7 @@
 /* Brightleaf Academy Online - the phone. It slides up from the bottom-right corner (P key or the
    PHONE button). The Tasks app lists the mini games so you can play from anywhere on campus:
-   Lunch Rush alone, or against a friend by creating or joining a room with a 4-letter code. */
+   Lunch Rush and Night Patrol, alone or against a friend by creating or joining a room with a
+   4-letter code. */
 (function () {
   'use strict';
   const A = window.ART, SFX = window.SFX;
@@ -11,11 +12,16 @@
     shared: { n: 2, name: 'ONE LINE', text: 'Two counters share one line. Finish the box first to get each student.' }
   };
   let hooks = {}, el, screen, openFlag = false, view = 'home', room = null, joinError = '', notice = '';
+  let pickedMode = 'lines', betError = '', peek = null, game = 'lunch';
+  const GAME_NAME = { lunch: 'LUNCH RUSH', patrol: 'NIGHT PATROL' };
+  const modeText = (g, mode) => g === 'patrol' ? 'NIGHT PATROL' : (MODES[mode] ? MODES[mode].n + '  ' + MODES[mode].name : 'LUNCH RUSH');
+  const BETS = [10, 25, 50, 100];
+  const coins = () => (hooks.coins ? hooks.coins() : 0);
 
   function init(h) {
     hooks = h || {};
     el = $('phone'); screen = $('ph-screen');
-    $('ph-home').addEventListener('click', () => { SFX.play('cursor'); show('home'); });
+    $('ph-home').addEventListener('click', () => { SFX.play(offline() ? 'bump' : 'cursor'); show('home'); });
     const tick = () => { const d = new Date(); $('ph-clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     tick(); setInterval(tick, 10000);
   }
@@ -30,10 +36,13 @@
   }
 
   // ------------------------------------------------------------------ screens
-  const BACK = { tasks: 'home', lunch: 'tasks', mp: 'lunch', create: 'mp', join: 'mp', waiting: 'mp' };
+  const BACK = { tasks: 'home', lunch: 'tasks', patrol: 'tasks', create: 'mp', join: 'mp', confirm: 'join', waiting: 'mp' };
   function back() {
+    if (view === 'offline') { toggle(false); return; }
     if (view === 'waiting') { cancelRoom(); return; }
     if (view === 'home') { toggle(false); return; }
+    if (view === 'mp') { show(game); return; }                   // back to that game's menu
+    if (view === 'bet') { show(game === 'patrol' ? 'mp' : 'create'); return; }
     show(BACK[view] || 'home');
   }
   function node(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -65,9 +74,32 @@
     P(g, 9, 7, '#2f9a4a'); P(g, 10, 8, '#2f9a4a'); P(g, 11, 7, '#2f9a4a'); P(g, 12, 6, '#2f9a4a');
   }
 
+  function patrolIcon(g) {                              // a crescent moon over a dark lawn, and a glowing cigarette
+    box(g, 1, 1, 14, 14, '#1c2448', '#0c0c18');
+    R(g, 2, 11, 12, 3, '#24402e');
+    R(g, 8, 3, 4, 5, '#ffe9a0'); R(g, 7, 4, 1, 3, '#ffe9a0'); R(g, 9, 2, 2, 1, '#ffe9a0'); R(g, 9, 8, 2, 1, '#ffe9a0');
+    R(g, 10, 3, 2, 4, '#1c2448'); P(g, 12, 4, '#1c2448');
+    P(g, 3, 3, '#ffffff'); P(g, 5, 6, '#9aa8d8'); P(g, 13, 9, '#9aa8d8');
+    R(g, 4, 10, 3, 1, '#e8e8e0'); P(g, 7, 10, '#ff7a2a'); P(g, 7, 8, '#8a92a8'); P(g, 8, 7, '#6a7290');
+  }
+  const offline = () => !!(hooks.offline && hooks.offline());
+  function noSignalIcon(g) {                                    // signal bars with a red cross
+    for (let i = 0; i < 4; i++) R(g, 1 + i * 3, 12 - i * 3, 2, 3 + i * 3, '#6a7290');
+    for (let k = 0; k < 5; k++) { R(g, 9 + k, 9 + k, 2, 1, '#ff6a5a'); R(g, 13 - k, 9 + k, 2, 1, '#ff6a5a'); }
+  }
   function show(v) {
-    view = v;
+    const off = offline();
+    el.classList.toggle('offline', off);
+    $('ph-carrier').textContent = off ? 'NO SERVICE' : 'NTNU 5G';
     screen.textContent = '';
+    if (off) {                                                  // nothing on the phone works without a signal
+      view = 'offline';
+      const box = node('div', 'ph-offline');
+      box.append(icon(noSignalIcon, 64), node('b', '', 'NO INTERNET CONNECTION'), node('span', '', 'There is no signal inside the Auditorium. Step outside to use your phone.'));
+      screen.appendChild(box);
+      return;
+    }
+    view = v;
     const add = (...n) => n.forEach(x => screen.appendChild(x));
     if (v === 'home') {
       const grid = node('div', 'ph-apps');
@@ -78,35 +110,70 @@
       grid.appendChild(app);
       add(node('div', 'ph-hello', 'BRIGHTLEAF OS'), grid);
     } else if (v === 'tasks') {
-      const item = node('button', 'ph-task');
-      item.type = 'button';
-      const txt = node('span', 'txt');
-      txt.append(node('b', '', 'LUNCH RUSH'), node('span', '', 'Student Cafeteria'), node('span', 'best', 'Best: ' + (hooks.best ? hooks.best() : 0)));
-      item.append(icon(g => g.drawImage(A.dishIcon(0), 0, 0), 32), txt);
-      item.addEventListener('click', () => { SFX.play('select'); show('lunch'); });
-      add(header('TASKS'), item, node('p', 'ph-note', 'More tasks are coming soon.'));
+      add(header('TASKS'));
+      if (hooks.busy && hooks.busy()) { add(node('p', 'ph-error', 'You are on a night patrol right now. Finish it first.')); return; }
+      const task = (title, where, bestText, draw, to) => {
+        const item = node('button', 'ph-task');
+        item.type = 'button';
+        const txt = node('span', 'txt');
+        txt.append(node('b', '', title), node('span', '', where), node('span', 'best', bestText));
+        item.append(icon(draw, 32), txt);
+        item.addEventListener('click', () => { SFX.play('select'); game = to; show(to); });
+        return item;
+      };
+      add(task('LUNCH RUSH', 'Student Cafeteria', 'Best: ' + (hooks.best ? hooks.best() : 0), g => g.drawImage(A.dishIcon(0), 0, 0), 'lunch'),
+        task('NIGHT PATROL', 'All over campus', 'Best: ' + (hooks.patrolBest ? hooks.patrolBest() : 0) + '/8', patrolIcon, 'patrol'),
+        node('p', 'ph-note', 'More tasks are coming soon.'));
+    } else if (v === 'patrol') {
+      add(header('NIGHT PATROL'),
+        node('p', 'ph-note', 'Night falls. Catch the students smoking on campus: walk right up to them. Sneak up from behind, running is loud! 3 minutes, 5 coins per catch.'),
+        button('SINGLE PLAYER', '', () => { toggle(false); if (hooks.playPatrol) hooks.playPatrol(); }, 'Catch all 8 for a bonus'),
+        button('MULTIPLAYER', 'alt', () => show('mp'), 'Who catches more? Bet coins'));
     } else if (v === 'lunch') {
       add(header('LUNCH RUSH'),
-        node('p', 'ph-note', 'Serve lunch boxes as fast as you can. 1 main dish + 3 side dishes, 60 seconds.'),
+        node('p', 'ph-note', 'Serve lunch boxes as fast as you can. 1 main dish + 3 side dishes, 60 seconds. Earn 2 coins per student.'),
         button('SINGLE PLAYER', '', () => { toggle(false); if (hooks.playSingle) hooks.playSingle(); }, 'Beat your best score'),
-        button('MULTIPLAYER', 'alt', () => show('mp'), 'Play a friend with a room code'));
+        button('MULTIPLAYER', 'alt', () => show('mp'), 'Bet coins against a friend'));
     } else if (v === 'mp') {
-      add(header('MULTIPLAYER'));
+      add(header(GAME_NAME[game] || 'MULTIPLAYER'));
       if (notice) { add(node('p', 'ph-error', notice)); notice = ''; }
-      add(button('CREATE ROOM', '', () => show('create'), 'Get a code for your friend'),
+      add(button('CREATE ROOM', '', () => { if (game === 'patrol') { pickedMode = 'hunt'; betError = ''; show('bet'); } else show('create'); }, 'Get a code for your friend'),
         button('JOIN ROOM', 'alt', () => { joinError = ''; show('join'); }, "Type your friend's code"));
     } else if (v === 'create') {
       add(header('PICK A MODE'));
       for (const id of ['lines', 'shared']) {
         const m = MODES[id];
-        add(button(m.n + '  ' + m.name, id === 'lines' ? '' : 'alt', () => createRoom(id), m.text));
+        add(button(m.n + '  ' + m.name, id === 'lines' ? '' : 'alt', () => { pickedMode = id; betError = ''; show('bet'); }, m.text));
       }
+    } else if (v === 'bet') {
+      const have = coins();
+      add(header('SET YOUR BET'),
+        node('p', 'ph-note', modeText(game, pickedMode) + '. You have ' + have + ' coins.'),
+        node('p', 'ph-note', 'You both bet the same amount. The winner takes the loser\'s bet. A draw gives both back.'));
+      if (have < 1) { add(node('p', 'ph-error', 'You have no coins to bet. Play a task on your own to earn some.')); return; }
+      const grid = node('div', 'ph-bets');
+      for (const b of BETS) {
+        const btn = button(b + '', '', () => createRoom(pickedMode, b));
+        btn.disabled = b > have;
+        grid.appendChild(btn);
+      }
+      const input = node('input', 'ph-input small');
+      input.type = 'number'; input.min = '1'; input.max = String(have); input.placeholder = 'OTHER';
+      input.setAttribute('aria-label', 'Bet amount');
+      const go = () => {
+        const b = Math.floor(Number(input.value));
+        if (!(b >= 1)) { betError = 'Type a bet of at least 1 coin.'; show('bet'); return; }
+        if (b > have) { betError = 'You only have ' + have + ' coins.'; show('bet'); return; }
+        createRoom(pickedMode, b);
+      };
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      add(grid, input, button('BET THIS AMOUNT', 'alt', go), node('p', 'ph-error', betError));
     } else if (v === 'waiting') {
       add(header('YOUR ROOM'));
       if (!room || !room.code) { add(node('p', 'ph-note', 'Making a room...')); return; }
       add(node('p', 'ph-note', 'Room code'), node('div', 'ph-code', room.code),
-        node('p', 'ph-mode', MODES[room.mode].n + '  ' + MODES[room.mode].name),
-        node('p', 'ph-note', 'Tell your friend to open PHONE > TASKS > LUNCH RUSH > MULTIPLAYER > JOIN ROOM and type this code.'),
+        node('p', 'ph-mode', modeText(room.game, room.mode) + ' - BET ' + room.bet + ' COINS'),
+        node('p', 'ph-note', 'Tell your friend to open PHONE > TASKS > ' + (GAME_NAME[room.game] || 'LUNCH RUSH') + ' > MULTIPLAYER > JOIN ROOM and type this code.'),
         node('p', 'ph-wait', 'Waiting for a friend'),
         button('CANCEL', 'alt', cancelRoom));
     } else if (v === 'join') {
@@ -115,16 +182,30 @@
       input.maxLength = 4; input.autocomplete = 'off'; input.spellcheck = false; input.placeholder = 'CODE';
       input.setAttribute('aria-label', 'Room code');
       input.addEventListener('input', () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
-      const go = () => { const c = input.value; if (c.length !== 4) { joinError = 'Codes have 4 letters or numbers.'; show('join'); return; } joinError = ''; hooks.send({ t: 'lr_join', code: c }); err.textContent = 'Joining...'; err.className = 'ph-note'; };
+      const go = () => { const c = input.value; if (c.length !== 4) { joinError = 'Codes have 4 letters or numbers.'; show('join'); return; } joinError = ''; hooks.send({ t: 'lr_peek', code: c }); err.textContent = 'Looking for the room...'; err.className = 'ph-note'; };
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
       const err = node('p', 'ph-error', joinError);
-      add(input, button('JOIN', '', go), err);
+      add(input, button('FIND ROOM', '', go), err);
       setTimeout(() => input.focus(), 30);
+    } else if (v === 'confirm' && peek) {
+      const have = coins();
+      add(header('JOIN ROOM'),
+        node('div', 'ph-code', peek.code),
+        node('p', 'ph-mode', peek.game === 'patrol' ? 'NIGHT PATROL' : 'LUNCH RUSH: ' + modeText('lunch', peek.mode)),
+        node('p', 'ph-note', 'Host: ' + peek.host),
+        node('p', 'ph-mode', 'BET: ' + peek.bet + ' COINS'),
+        node('p', 'ph-note', 'You have ' + have + ' coins. Win and you get their bet; lose and they get yours.'));
+      if (have < peek.bet) add(node('p', 'ph-error', 'You need ' + peek.bet + ' coins to join this room.'));
+      else {
+        const err = node('p', 'ph-note', '');
+        add(button('JOIN AND BET ' + peek.bet, '', () => { hooks.send({ t: 'lr_join', code: peek.code, coins: coins() }); err.textContent = 'Joining...'; }), err);
+      }
+      add(button('BACK', 'alt', () => show('join')));
     }
   }
-  function createRoom(mode) {
-    room = { mode, code: null };
-    hooks.send({ t: 'lr_create', mode });
+  function createRoom(mode, bet) {
+    room = { game, mode, bet, code: null };
+    hooks.send({ t: 'lr_create', game, mode, bet, coins: coins() });
     show('waiting');
   }
   function cancelRoom() {
@@ -136,11 +217,19 @@
   // ------------------------------------------------------------------ server messages
   function onNet(msg) {
     if (msg.t === 'lr_room') {
-      room = { code: msg.code, mode: msg.mode };
+      room = { code: msg.code, game: msg.game || 'lunch', mode: msg.mode, bet: msg.bet };
       if (openFlag && (view === 'waiting' || view === 'create')) show('waiting');
+    } else if (msg.t === 'lr_info') {
+      peek = { code: msg.code, game: msg.game || 'lunch', mode: msg.mode, bet: msg.bet | 0, host: String(msg.host || '') };
+      if (openFlag && view === 'join') show('confirm');
     } else if (msg.t === 'lr_error') {
+      if (view === 'waiting' && room && !room.code) {          // making the room failed (the bet)
+        room = null; betError = msg.text;
+        if (openFlag) show('bet');
+        return;
+      }
       joinError = msg.text;
-      if (openFlag && view === 'join') show('join');
+      if (openFlag && (view === 'join' || view === 'confirm')) show('join');
     } else if (msg.t === 'lr_start') {                   // the match begins: put the phone away
       room = null;
       toggle(false);

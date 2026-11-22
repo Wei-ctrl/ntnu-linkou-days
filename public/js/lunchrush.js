@@ -34,6 +34,7 @@
   ];
   const MODE_NAMES = { lines: 'TWO LINES', shared: 'ONE LINE' };
   const ROUND_MS = 60000, COUNT_MS = 3000, LOCK_MS = 450, QUEUE = 6;
+  const REWARD = 2;                              // coins per student served in single player
   const SW = 264, SH = 120, KX = 104;            // scene size; the kitchen starts at x = KX
   const ROW = { down: 0, up: 1, left: 2, right: 3 };
   const GLORIA = (W.NPCS.find(n => n.id === 'gloria') || {}).look;
@@ -120,6 +121,7 @@
         { html: 'Students are lining up for lunch boxes!' },
         { html: 'Each one asks for <b>1 MAIN DISH</b> and <b>3 SIDE DISHES</b>, like <b>B + 2, 4, 4</b>.' },
         { html: 'Serve as many as you can in <b>60 SECONDS</b>. A wrong dish slows you down.' },
+        { html: 'You earn <b>' + REWARD + ' COINS</b> for every student you serve.' },
         { html: 'Keys: <b>A-E</b> main dish, <b>1-9</b> and <b>0</b> side dishes. Or tap the dishes.', cls: 'dim' },
         { html: 'YOUR BEST: <b>' + (best | 0) + '</b>' }
       ], { text: 'START', fn: startRound }, { text: 'NOT NOW', fn: close });
@@ -127,6 +129,7 @@
       setCard("TIME'S UP!", [
         { big: String(st.score) },
         { html: st.score === 1 ? 'student served!' : 'students served!' },
+        { html: '<b>+' + (st.reward | 0) + ' COINS</b>' },
         { html: st.newBest ? '<b>NEW BEST!</b>' : 'Your best: <b>' + (best | 0) + '</b>' },
         { html: rating(st.score) },
         { html: 'Wrong dishes: ' + (st.wrong | 0), cls: 'dim' }
@@ -198,7 +201,7 @@
       mode: msg.mode === 'shared' ? 'shared' : 'lines', code: msg.code, you: me,
       playAt: now + msg.startIn, endAt: now + msg.startIn + msg.duration,
       orders: msg.orders, n: 0, order: msg.orders[0], oppScore: 0, pending: false,
-      names: [String(msg.names[me] || 'YOU'), String(msg.names[op] || 'FRIEND')], oppLook: msg.looks && msg.looks[op]
+      names: [String(msg.names[me] || 'YOU'), String(msg.names[op] || 'FRIEND')], oppLook: msg.looks && msg.looks[op], bet: msg.bet | 0
     });
     if (st.mode === 'lines') {
       st.lineMe = []; st.lineOpp = [];
@@ -249,9 +252,14 @@
         SFX.play(msg.winner === st.you ? 'end' : 'tick');
         setCard(result, [
           { html: esc(st.names[0]) + ' <b>' + st.score + '</b> &nbsp;-&nbsp; <b>' + st.oppScore + '</b> ' + esc(st.names[1]) },
-          { html: MODE_NAMES[st.mode], cls: 'dim' }
+          { html: msg.winner === -1 ? 'Both bets returned.' : (msg.winner === st.you ? '<b>+' + st.bet + ' COINS</b>' : '-' + st.bet + ' COINS') },
+          { html: MODE_NAMES[st.mode] + ' - BET ' + st.bet, cls: 'dim' }
         ], { text: 'REMATCH', fn: askRematch }, { text: 'LEAVE', fn: close });
         updateHud(now);
+        break;
+      }
+      case 'lr_poor': {
+        const p = document.createElement('p'); p.className = 'dim'; p.textContent = msg.text; cardBody.appendChild(p);
         break;
       }
       case 'lr_rematch':
@@ -263,13 +271,19 @@
         st.roomGone = true; st.phase = 'done'; st.readyAt = now + 300;
         setCard('MATCH OVER', [
           { html: msg.expired ? 'The room expired.' : '<b>' + esc(msg.name || 'Your friend') + '</b> left the room.' },
-          { html: msg.during ? 'You win by default!' : '', cls: 'dim' }
+          { html: msg.during ? 'You win by default! <b>+' + st.bet + ' COINS</b>' : '', cls: 'dim' }
         ], null, { text: 'DONE', fn: close });
         break;
     }
   }
   function askRematch() {
-    send({ t: 'lr_rematch' });
+    const have = hooks.coins ? hooks.coins() : 0;
+    if (have < st.bet) {
+      const p = document.createElement('p'); p.className = 'dim'; p.textContent = 'You need ' + st.bet + ' coins for a rematch. You have ' + have + '.';
+      cardBody.appendChild(p);
+      return;
+    }
+    send({ t: 'lr_rematch', coins: have });
     setCard('REMATCH', [{ html: 'Waiting for <b>' + esc(st.names[1]) + '</b>...' }], null, { text: 'LEAVE', fn: close });
   }
 
@@ -327,7 +341,8 @@
     st.newBest = st.score > best;
     if (st.newBest) best = st.score;
     SFX.play('end');
-    if (hooks.onScore) hooks.onScore(st.score);
+    st.reward = st.score * REWARD;
+    if (hooks.onScore) hooks.onScore(st.score, st.reward);
     showCard();
   }
   function flash(el, cls) {

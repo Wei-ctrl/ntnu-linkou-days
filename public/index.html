@@ -51,8 +51,9 @@
         <div><kbd>I</kbd><span>Backpack</span></div>
         <div><kbd>M</kbd><span>Sound on / off</span></div>
       </div>
-      <p>Explore the campus with your friends and step inside <b class="gold">Lequn Hall</b>, the <b class="gold">Library</b>, the <b class="gold">Student Cafeteria</b> and the <b class="gold">Gym</b>!</p>
-      <p>Play <b class="gold">LUNCH RUSH</b> from your phone (P &gt; Tasks), alone or against a friend with a room code, or stand on the yellow mat behind the cafeteria counter.</p>
+      <p>Explore the campus with your friends. Walk into any building through its door; <b class="gold">stairs</b> at the end of a hallway lead to the other floors. Visit <b class="gold">Fulishe</b> for the mini mart and canteen.</p>
+      <p>Play <b class="gold">LUNCH RUSH</b> from your phone (P &gt; Tasks) or on the yellow mat behind the cafeteria counter. On your own you earn <b class="gold">2 COINS</b> per student; against a friend you bet coins and the winner takes the loser's bet. Your coins are in your backpack (I).</p>
+      <p>On a <b class="gold">NIGHT PATROL</b> (P &gt; Tasks) the campus goes dark and students sneak off to smoke. Follow the glowing cigarettes and walk right up to a smoker to catch them. Sneak up from behind: from the front they see you, and running is loud. <b class="gold">5 COINS</b> per catch.</p>
       <p class="dim">Press any key or tap to close.</p>
     </div>
   </div>
@@ -74,7 +75,7 @@
     <div class="ph-body">
       <div class="ph-speaker"></div>
       <div class="ph-screen-wrap">
-        <div class="ph-status"><span id="ph-clock">12:00</span><span>NTNU 5G</span><span class="ph-batt"></span></div>
+        <div class="ph-status"><span id="ph-clock">12:00</span><span id="ph-carrier">NTNU 5G</span><span class="ph-batt"></span></div>
         <div id="ph-screen"></div>
       </div>
       <button type="button" id="ph-home" class="ph-home" aria-label="Home"></button>
@@ -85,6 +86,7 @@
   <div id="bag" class="hidden">
     <div class="bag-box">
       <div class="bag-top"><span>BACKPACK</span><button type="button" id="bag-x" class="lr-x" aria-label="Close">X</button></div>
+      <div class="bag-coins"><span class="coin" aria-hidden="true"></span><b id="bag-coins">0</b> COINS</div>
       <div id="bag-grid"></div>
       <p id="bag-empty">Your backpack is empty. Things you collect will show up here.</p>
     </div>
@@ -114,6 +116,27 @@
             <button type="button" id="lr-no" class="lr-btn alt">NOT NOW</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Night Patrol: the hide and seek mini game (the darkness is drawn on the game canvas) -->
+  <div id="np-hud" class="hidden">
+    <div class="np-bar panel small">
+      <span class="np-title">NIGHT PATROL</span>
+      <span id="np-score">CAUGHT 0/8</span>
+      <b id="np-time">3:00</b>
+      <button type="button" id="np-end" class="np-end">END</button>
+    </div>
+    <div id="np-hint" class="np-hint"></div>
+  </div>
+  <div id="np-card" class="lr-card np-card hidden">
+    <div class="lr-card-in panel">
+      <h2 id="np-card-title">NIGHT PATROL</h2>
+      <div id="np-card-body"></div>
+      <div class="lr-card-btns">
+        <button type="button" id="np-go" class="lr-btn">START</button>
+        <button type="button" id="np-no" class="lr-btn alt">NOT NOW</button>
       </div>
     </div>
   </div>
@@ -149,7 +172,13 @@
         <div class="logo-mid">ACADEMY</div>
         <div class="logo-sub">&#9733; ONLINE &#9733;</div>
       </div>
-      <form id="login-form" class="panel creator" autocomplete="off">
+      <div id="accounts" class="panel creator hidden">
+        <div class="acc-title">CHOOSE YOUR STUDENT</div>
+        <div id="acc-list"></div>
+        <button type="button" id="acc-new" class="mini">+ NEW ACCOUNT</button>
+      </div>
+      <form id="login-form" class="panel creator hidden" autocomplete="off">
+        <div class="acc-title" id="creator-title">CREATE YOUR STUDENT</div>
         <div class="creator-row">
           <div class="preview-box"><canvas id="preview" width="96" height="96"></canvas></div>
           <div id="opts"></div>
@@ -157,9 +186,10 @@
         <button type="button" id="btn-random" class="mini">RANDOM LOOK</button>
         <label class="name-label" for="name-input">YOUR NAME</label>
         <input id="name-input" maxlength="12" placeholder="Type a name" spellcheck="false">
-        <button type="submit" id="enter-btn">ENTER CAMPUS</button>
-        <div id="status">Connecting to server...</div>
+        <button type="submit" id="enter-btn">CREATE ACCOUNT</button>
+        <button type="button" id="acc-back" class="mini hidden">BACK TO MY STUDENTS</button>
       </form>
+      <div id="status">Connecting to server...</div>
       <div class="foot">Explore the campus - chat - play with friends</div>
     </div>
   </div>
@@ -167,7 +197,9 @@
   <script src="js/world.js"></script>
   <script src="js/art.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/account.js"></script>
   <script src="js/lunchrush.js"></script>
+  <script src="js/patrol.js"></script>
   <script src="js/phone.js"></script>
   <script src="js/bag.js"></script>
   <script src="js/game.js"></script>

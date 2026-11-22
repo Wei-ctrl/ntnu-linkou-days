@@ -54,6 +54,8 @@
       case 'tick': tone(660, t, 0.06, 'square', sfxGain, 0.18); break;
       case 'go': tone(1320, t, 0.2, 'square', sfxGain, 0.2); break;
       case 'end': [72, 76, 79, 84].forEach((n, i) => tone(mtof(n), t + i * 0.1, 0.16, 'triangle', sfxGain, 0.3)); break;
+      case 'whistle': tone(2350, t, 0.09, 'square', sfxGain, 0.14); tone(2350, t + 0.12, 0.22, 'square', sfxGain, 0.14, 2200); break;   // caught one!
+      case 'spotted': tone(520, t, 0.05, 'square', sfxGain, 0.16, 980); tone(980, t + 0.06, 0.06, 'square', sfxGain, 0.12); break;     // a smoker saw you
     }
   }
 
