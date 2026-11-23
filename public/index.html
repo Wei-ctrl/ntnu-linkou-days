@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>Brightleaf Academy Online</title>
-  <meta name="description" content="A tiny 8-bit school MMO. Explore the campus with friends.">
+  <title>回憶僑大 NTNU Linkou Days</title>
+  <meta name="description" content="回憶僑大 NTNU Linkou Days: an 8-bit multiplayer game set on NTNU's Linkou Campus. Explore, chat and play with friends.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%231c4a24' d='M9 1h5v1h1v5h-1v2h-1v2h-2v1H9v1H6v1H4v1H2v-1h1v-1h1v-1H3v-3h1V7h1V5h1V4h1V3h1V2h1z'/%3E%3Cpath fill='%235eb24a' d='M9 2h5v5h-1v2h-1v2h-2v1H6v-1H4V8h1V6h1V5h1V4h1V3h1z'/%3E%3Cpath fill='%23b4ea8c' d='M10 3h2v1h-1v1h-1v1H9v1H8V5h1V4h1z'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +19,7 @@
 
   <!-- HUD -->
   <div id="hud" class="ui-play">
-    <div id="hud-loc-wrap" class="panel small"><span id="hud-loc">Brightleaf Campus</span></div>
+    <div id="hud-loc-wrap" class="panel small"><span id="hud-loc">NTNU Linkou Campus</span></div>
     <div id="hud-right">
       <div class="panel small stat"><span class="dot"></span><span id="hud-online">0</span> <span data-i18n>ONLINE</span></div>
       <div class="hud-btns">
@@ -66,6 +66,8 @@
       <p data-i18n-html>In <b class="gold">CLASS RUSH</b> (P &gt; Tasks) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and run!</p>
       <p data-i18n-html>Walk into a <b class="gold">YouBike</b> rack to ride a bike outside (B or GET OFF to stop), and walk into a <b class="gold">bench</b> to sit down.</p>
       <p data-i18n-html>Open <b class="gold">MISSIONS</b> on your phone for goals that pay coins, spend them on clothes in the <b class="gold">NET</b> app, and walk into the <b class="gold">notice board</b> in the Administration Building 1F to read school announcements.</p>
+      <p data-i18n-html>Walk into a <b class="gold">vending machine</b> for drinks, or the shelves in <b class="gold">Fulishe</b> for snacks. Eat and drink them from your backpack, where your <b class="gold">student ID</b> is too (you can save it as a picture).</p>
+      <p data-i18n-html>Watch out: once in a while a <b class="gold">snake</b> comes after you outside. It is faster than walking, so run into a building! Three bites cost you <b class="gold">20 COINS</b> and you wake up in the Health Center.</p>
       <p data-i18n-html><b class="gold">SETTINGS</b> (top right) has the sound, the language, and a button to change to another student.</p>
       <p class="dim" data-i18n>Press any key or tap to close.</p>
     </div>
@@ -79,6 +81,21 @@
       <div class="set-row col"><span class="set-lab" data-i18n>LANGUAGE</span><div id="set-langs" class="lang-grid"></div></div>
       <div class="set-row col"><span class="set-lab" data-i18n>ACCOUNT</span><span id="set-who" class="set-who"></span>
         <button type="button" id="set-logout" class="set-btn wide danger" data-i18n>CHANGE ACCOUNT / LOG OUT</button></div>
+      <details class="set-row col about">
+        <summary class="set-btn wide off" data-i18n>ABOUT US</summary>
+        <div class="about-name"><span lang="zh-Hant">回憶僑大</span> NTNU Linkou Days</div>
+        <p class="about-text" data-i18n>An 8-bit campus game about our days at NTNU Linkou.</p>
+        <span class="set-lab" data-i18n>DEVELOPERS</span>
+        <ul class="dev-list" lang="zh-Hant">
+          <li>安偉朋</li>
+          <li>張美芳</li>
+          <li>李婷芬</li>
+          <li>溫婷婷</li>
+          <li>陳鳳儀</li>
+          <li>陳貴香</li>
+          <li>余茂洪</li>
+        </ul>
+      </details>
     </div>
   </div>
 
@@ -115,9 +132,38 @@
   <div id="bag" class="hidden">
     <div class="bag-box">
       <div class="bag-top"><span data-i18n>BACKPACK</span><button type="button" id="bag-x" class="lr-x" aria-label="Close" data-i18n-aria>X</button></div>
-      <div class="bag-coins"><span class="coin" aria-hidden="true"></span><b id="bag-coins">0</b> <span data-i18n>COINS</span></div>
+      <div class="bag-row">
+        <div class="bag-coins"><span class="coin" aria-hidden="true"></span><b id="bag-coins">0</b> <span data-i18n>COINS</span></div>
+        <button type="button" id="bag-id" class="bag-id-btn"><span class="idc-ic" aria-hidden="true"></span><span data-i18n>STUDENT ID</span></button>
+      </div>
       <div id="bag-grid"></div>
-      <p id="bag-empty" data-i18n>Your backpack is empty. Things you collect will show up here.</p>
+      <div id="bag-use" class="bag-use hidden">
+        <canvas id="bag-use-ic" width="16" height="16"></canvas>
+        <div class="bag-use-txt"><b id="bag-use-name"></b><span id="bag-use-qty"></span></div>
+        <button type="button" id="bag-use-btn" class="set-btn">EAT</button>
+      </div>
+      <p id="bag-empty"></p>
+    </div>
+  </div>
+
+  <!-- the student ID card (Backpack > STUDENT ID); the picture is what DOWNLOAD saves -->
+  <div id="idcard" class="hidden">
+    <div class="idc-box">
+      <canvas id="idc-canvas" width="640" height="460" aria-label="Student ID card" data-i18n-aria></canvas>
+      <div class="idc-btns">
+        <button type="button" id="idc-dl" class="set-btn" data-i18n>DOWNLOAD JPEG</button>
+        <button type="button" id="idc-x" class="set-btn off" data-i18n>CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- a shop you walk into: a vending machine or the Fulishe mini mart -->
+  <div id="shop" class="hidden">
+    <div class="shop-box">
+      <div class="shop-top"><span id="shop-title"></span><button type="button" id="shop-x" class="lr-x" aria-label="Close" data-i18n-aria>X</button></div>
+      <div class="shop-coins"><span class="coin" aria-hidden="true"></span><b id="shop-coins">0</b> <span data-i18n>COINS</span></div>
+      <div id="shop-list"></div>
+      <p id="shop-msg" class="shop-msg"></p>
     </div>
   </div>
 
@@ -244,9 +290,8 @@
   <div id="login">
     <div class="title-card">
       <div class="logo">
-        <div class="logo-top">BRIGHTLEAF</div>
-        <div class="logo-mid">ACADEMY</div>
-        <div class="logo-sub">&#9733; ONLINE &#9733;</div>
+        <div class="logo-cn" lang="zh-Hant">回憶僑大</div>
+        <div class="logo-mid">NTNU LINKOU DAYS</div>
       </div>
       <div id="accounts" class="panel creator hidden">
         <div class="acc-title" data-i18n>CHOOSE YOUR STUDENT</div>
@@ -289,6 +334,9 @@
   <script src="js/missions.js"></script>
   <script src="js/phone.js"></script>
   <script src="js/bag.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/idcard.js"></script>
+  <script src="js/snake.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

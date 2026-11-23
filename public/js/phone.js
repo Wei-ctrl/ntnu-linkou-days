@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - the phone. It slides up from the bottom-right corner (P key or the
+/* 回憶僑大 NTNU Linkou Days - the phone. It slides up from the bottom-right corner (P key or the
    PHONE button). The Tasks app lists the mini games so you can play from anywhere on campus:
    Lunch Rush, Night Patrol and Class Rush, alone or against a friend by creating or joining a room
    with a 4-letter code. Missions lists goals that pay coins once claimed, Announcements keeps the
@@ -143,7 +143,7 @@
       app(missionsIcon, T('Missions'), 'missions', hooks.claimable ? hooks.claimable() : 0);
       app(newsIcon, window.I18N && I18N.get() !== 'en' ? T('Announcements') : 'Announce­ments', 'news');
       app(netIcon, 'NET', 'net');
-      add(node('div', 'ph-hello', 'BRIGHTLEAF OS'), grid);
+      add(node('div', 'ph-hello', 'LINKOU OS'), grid);
     } else if (v === 'net') {
       const have = coins(), look = hooks.look ? hooks.look() : {};
       const sprite = lk => g => g.drawImage(A.charSheet(lk), 0, 0, 16, 16, 0, 0, 16, 16);
@@ -154,26 +154,30 @@
       me.append(icon(sprite(look), 48), txt);
       add(me);
       const tabs = node('div', 'net-tabs');
-      for (const [k, label] of [['top', 'TOPS'], ['hat', 'HATS'], ['acc', 'EXTRAS']]) {
-        const t = node('button', 'net-tab' + (netTab === k ? ' on' : ''), T(label));
+      for (const [k, label] of [['top', 'TOPS'], ['hat', 'HATS'], ['acc', 'EXTRAS'], ['lady', 'LADIES']]) {
+        const t = node('button', 'net-tab' + (k === 'lady' ? ' lady' : '') + (netTab === k ? ' on' : ''), T(label));
         t.type = 'button';
         t.addEventListener('click', () => { SFX.play('cursor'); netTab = k; show('net'); });
         tabs.appendChild(t);
       }
       add(tabs);
       const grid = node('div', 'net-grid');
-      (A.CLOTHES[netTab] || []).forEach((item, i) => {
-        if (!item) return;
-        const owned = !!(hooks.owned && hooks.owned(netTab, i)), wearing = (look[netTab] | 0) === i;
+      // LADIES lists the dresses, hair accessories and jewellery (lady: true) from all three kinds
+      const list = [];
+      for (const kind of netTab === 'lady' ? ['top', 'hat', 'acc'] : [netTab]) {
+        (A.CLOTHES[kind] || []).forEach((item, i) => { if (item && !!item.lady === (netTab === 'lady')) list.push({ kind, item, i }); });
+      }
+      list.forEach(({ kind, item, i }) => {
+        const owned = !!(hooks.owned && hooks.owned(kind, i)), wearing = (look[kind] | 0) === i;
         const card = node('div', 'net-item' + (wearing ? ' wearing' : ''));
-        card.append(icon(sprite(Object.assign({}, look, { [netTab]: i })), 40), node('b', '', T(item.name)),
+        card.append(icon(sprite(Object.assign({}, look, { [kind]: i })), 40), node('b', '', T(item.name)),
           node('span', 'price', wearing ? T('WEARING') : owned ? T('OWNED') : T('{n} COINS', { n: item.price })));
         const act = (label, cls, fn) => { const b = node('button', 'net-btn ' + cls, label); b.type = 'button'; b.addEventListener('click', fn); return b; };
         let b;
-        if (wearing) b = act(T('TAKE OFF'), 'alt', () => { SFX.play('cursor'); if (hooks.wear) hooks.wear(netTab, 0); show('net'); });
-        else if (owned) b = act(T('WEAR'), '', () => { SFX.play('select'); if (hooks.wear) hooks.wear(netTab, i); show('net'); });
+        if (wearing) b = act(T('TAKE OFF'), 'alt', () => { SFX.play('cursor'); if (hooks.wear) hooks.wear(kind, 0); show('net'); });
+        else if (owned) b = act(T('WEAR'), '', () => { SFX.play('select'); if (hooks.wear) hooks.wear(kind, i); show('net'); });
         else {
-          b = act(T('BUY'), 'buy', () => { netMsg = hooks.buy ? hooks.buy(netTab, i) || '' : ''; show('net'); });
+          b = act(T('BUY'), 'buy', () => { netMsg = hooks.buy ? hooks.buy(kind, i) || '' : ''; show('net'); });
           b.disabled = have < item.price;
         }
         card.appendChild(b);

@@ -182,9 +182,11 @@ body.touch .dock-btn kbd { display: none; }
 .net-me canvas, .net-item canvas { image-rendering: pixelated; background: #8cd46a; border: 2px solid var(--ink); border-radius: 6px; }
 .net-me-txt { display: grid; gap: 4px; font-size: calc(7px * var(--fs)); color: #ffe8b8; }
 .net-me-txt b { font-weight: normal; font-size: calc(8px * var(--fs)); color: var(--gold); }
-.net-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.net-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .net-tab { padding: 7px 2px; font-size: calc(7px * var(--fs)); color: var(--paper); background: #2a3560; border: 2px solid var(--ink); border-radius: 6px; }
 .net-tab.on { color: var(--ink); background: var(--gold); }
+.net-tab.lady { background: #8a3a68; }
+.net-tab.lady.on { color: var(--ink); background: #f8a8c8; }
 .net-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .net-item { display: grid; justify-items: center; gap: 4px; padding: 6px 4px; text-align: center; background: rgba(255, 255, 255, 0.07); border: 2px solid var(--ink); border-radius: 8px; font-size: calc(6px * var(--fs)); line-height: 1.6; }
 .net-item.wearing { background: rgba(126, 224, 138, 0.18); border-color: #2f9a4a; }
@@ -237,6 +239,44 @@ body.touch .dock-btn kbd { display: none; }
 .bag-coins b { font-weight: normal; font-size: calc(13px * var(--fs)); color: var(--gold); }
 .coin { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4a0 0 25%, #f8d038 26% 60%, #c8901a 61%); border: 2px solid var(--ink); flex: none; }
 #bag-empty { margin: 12px 0 0; font-size: calc(7px * var(--fs)); line-height: 1.8; color: #ffe8b8; text-align: center; }
+/* food in the backpack, and the STUDENT ID button */
+.bag-row { display: flex; gap: 8px; align-items: stretch; margin: -2px 0 12px; }
+.bag-row .bag-coins { flex: 1; margin: 0; }
+.bag-id-btn { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: calc(8px * var(--fs)); color: var(--ink); background: #f8e0a8; border: 2px solid var(--ink); border-radius: 6px; box-shadow: inset 0 -3px 0 #c8a060; }
+.idc-ic { width: 18px; height: 13px; background: linear-gradient(#2a5ac8 0 35%, #fbf6e8 35%); border: 2px solid var(--ink); border-radius: 2px; flex: none; }
+button.bag-slot { cursor: pointer; font-family: var(--font); }
+.bag-slot .ic { width: 72%; height: 72%; image-rendering: pixelated; }
+.bag-slot.on { background: #8a5a2a; outline: 3px solid var(--gold); outline-offset: -3px; }
+.bag-use { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 10px; background: #5a3418; border: 2px solid var(--ink); border-radius: 6px; }
+#bag-use-ic { width: 36px; height: 36px; image-rendering: pixelated; flex: none; }
+.bag-use-txt { flex: 1; min-width: 0; display: grid; gap: 5px; color: #ffe8b8; font-size: calc(7px * var(--fs)); }
+.bag-use-txt b { font-weight: normal; font-size: calc(9px * var(--fs)); color: #ffffff; }
+
+/* the student ID card */
+#idcard { position: fixed; inset: 0; z-index: 46; display: grid; place-items: center; padding: 14px; background: rgba(8, 8, 16, 0.75); }
+.idc-box { width: min(640px, 100%); max-height: 100%; display: grid; gap: 10px; justify-items: center; }
+#idc-canvas { display: block; width: 100%; max-width: calc((100vh - 96px) * 640 / 460); height: auto; image-rendering: pixelated; border-radius: 6px; }
+.idc-btns { display: flex; gap: 10px; }
+
+/* shops: a red vending machine, or the green Fulishe mini mart */
+#shop { position: fixed; inset: 0; z-index: 42; display: grid; place-items: center; padding: 14px; background: rgba(8, 8, 16, 0.5); }
+.shop-box { width: min(420px, 100%); max-height: 100%; overflow-y: auto; touch-action: pan-y; padding: 14px; background: #b83232; border: 3px solid var(--ink); border-radius: 12px; box-shadow: inset 0 0 0 3px #d85050, inset 0 0 0 5px #8a2020, 0 6px 0 rgba(0, 0, 0, 0.4); }
+#shop[data-shop="mart"] .shop-box { background: #2f7a4a; box-shadow: inset 0 0 0 3px #48a064, inset 0 0 0 5px #1f5a34, 0 6px 0 rgba(0, 0, 0, 0.4); }
+.shop-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: calc(11px * var(--fs)); color: #fff4d0; }
+.shop-coins { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 7px 10px; font-size: calc(9px * var(--fs)); color: #fff4d0; background: rgba(0, 0, 0, 0.25); border: 2px solid var(--ink); border-radius: 6px; }
+.shop-coins b { font-weight: normal; font-size: calc(12px * var(--fs)); color: var(--gold); }
+#shop-list { display: grid; gap: 6px; }
+.shop-head { margin-top: 6px; font-size: calc(8px * var(--fs)); color: #ffe8a0; letter-spacing: 1px; }
+.shop-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; color: var(--ink); background: #fbf6e8; border: 2px solid var(--ink); border-radius: 6px; }
+.shop-item.smelly { background: #eaf6d4; }
+.shop-ic { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+.shop-txt { flex: 1; min-width: 0; display: grid; gap: 5px; font-size: calc(7px * var(--fs)); color: #5a5e70; }
+.shop-txt b { font-weight: normal; font-size: calc(9px * var(--fs)); color: var(--ink); }
+.shop-tag { margin-left: 6px; padding: 1px 4px; font-style: normal; font-size: calc(6px * var(--fs)); color: #ffffff; background: #58a838; border-radius: 3px; vertical-align: middle; }
+.shop-buy { padding: 7px 10px; font-size: calc(8px * var(--fs)); color: var(--ink); background: var(--gold); border: 2px solid var(--ink); border-radius: 6px; box-shadow: inset 0 -3px 0 #e0a830; }
+.shop-buy:disabled { opacity: 0.45; cursor: default; }
+.shop-msg { margin: 10px 0 0; min-height: 1em; font-size: calc(8px * var(--fs)); line-height: 1.6; color: #fff4d0; text-align: center; }
+.shop-msg.bad { color: #ffd0c8; }
 
 #kicked { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(8, 8, 16, 0.7); padding: 16px; }
 #btn-playhere { font-size: calc(11px * var(--fs)); padding: 12px 14px; color: var(--ink); background: var(--gold); border: 3px solid var(--ink); border-radius: 6px; box-shadow: inset 0 -4px 0 #e0a830; }
@@ -360,6 +400,19 @@ body:not(.touch) .touch-only { display: none; }
 .logo-top, .logo-mid { font-size: clamp(22px, 7vw, 38px); color: var(--gold); text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 3px -3px 0 var(--ink), -3px -3px 0 var(--ink), 0 7px 0 #b0502a; }
 .logo-mid { color: #fff6d8; margin-top: 10px; font-size: clamp(18px, 5.5vw, 30px); text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 3px -3px 0 var(--ink), -3px -3px 0 var(--ink), 0 6px 0 #3a6ab0; }
 .logo-sub { margin-top: 16px; font-size: 11px; color: #ffffff; text-shadow: 2px 2px 0 var(--ink); letter-spacing: 3px; }
+/* 回憶僑大: the Chinese name in a heavy font, with the same gold and outline as the pixel letters */
+.logo-cn { font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Heiti TC", sans-serif; font-weight: 900; font-size: clamp(34px, 9vw, 58px); letter-spacing: 0.12em; padding-left: 0.12em; color: var(--gold); text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 3px -3px 0 var(--ink), -3px -3px 0 var(--ink), 0 7px 0 #b0502a; }
+.logo-cn + .logo-mid { margin-top: 14px; font-size: clamp(13px, 3.8vw, 22px); }
+
+/* Settings > ABOUT US */
+details.about > summary { list-style: none; text-align: center; }
+details.about > summary::-webkit-details-marker { display: none; }
+details.about[open] > summary { margin-bottom: 4px; }
+.about-name { text-align: center; color: var(--gold); font-size: calc(9px * var(--fs)); }
+.about-name span { font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; font-weight: 900; font-size: 20px; margin-right: 4px; }
+.about-text { margin: 0; text-align: center; color: #c8d4f0; }
+.dev-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.dev-list li { padding: 7px 4px; text-align: center; font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; font-size: 15px; font-weight: 700; color: var(--ink); background: #fff4d0; border: 2px solid var(--ink); border-radius: 6px; }
 .creator { width: 100%; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: rgba(24, 24, 40, 0.92); }
 .creator-row { display: flex; gap: 14px; align-items: center; }
 .preview-box { flex: none; width: 110px; height: 110px; display: grid; place-items: center; background: #8cd46a; border: 3px solid var(--ink); border-radius: 6px; box-shadow: inset 0 0 0 3px #76c058; }

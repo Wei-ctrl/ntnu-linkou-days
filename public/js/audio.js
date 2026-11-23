@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - chiptune sound effects and an original background loop (WebAudio). */
+/* 回憶僑大 NTNU Linkou Days - chiptune sound effects and an original background loop (WebAudio). */
 (function () {
   'use strict';
   let ac = null, master = null, musicGain = null, sfxGain = null, noise = null;
@@ -56,6 +56,11 @@
       case 'end': [72, 76, 79, 84].forEach((n, i) => tone(mtof(n), t + i * 0.1, 0.16, 'triangle', sfxGain, 0.3)); break;
       case 'bell': [64, 60, 62, 55, 55, 62, 64, 60].forEach((n, i) => tone(mtof(n + 12), t + i * 0.2, 0.32, 'triangle', sfxGain, 0.22)); break;
       case 'whistle': tone(2350, t, 0.09, 'square', sfxGain, 0.14); tone(2350, t + 0.12, 0.22, 'square', sfxGain, 0.14, 2200); break;   // caught one!
+      case 'hiss': [0, 0.13, 0.26].forEach(d => tone(2600, t + d, 0.1, 'square', sfxGain, 0.05, 1900)); break;   // a snake!
+      case 'bite': tone(240, t, 0.05, 'square', sfxGain, 0.3, 90); tone(150, t + 0.06, 0.14, 'square', sfxGain, 0.3, 60); break;
+      case 'clunk': tone(1500, t, 0.04, 'square', sfxGain, 0.12); tone(120, t + 0.14, 0.12, 'square', sfxGain, 0.26, 70); break;   // a drink drops out
+      case 'munch': [0, 0.11, 0.22].forEach(d => tone(190, t + d, 0.06, 'square', sfxGain, 0.18, 120)); break;
+      case 'gulp': [0, 0.16].forEach(d => tone(560, t + d, 0.1, 'triangle', sfxGain, 0.3, 260)); break;
       case 'spotted': tone(520, t, 0.05, 'square', sfxGain, 0.16, 980); tone(980, t + 0.06, 0.06, 'square', sfxGain, 0.12); break;     // a smoker saw you
     }
   }

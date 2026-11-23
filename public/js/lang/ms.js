@@ -1,4 +1,4 @@
-// Malay texts for Brightleaf Academy Online. English text is the key; anything missing stays in English.
+// Malay texts for 回憶僑大 NTNU Linkou Days. English text is the key; anything missing stays in English.
 I18N.add('ms', {
   "OFF": "MATI",
   "ON": "HIDUP",
@@ -19,7 +19,7 @@ I18N.add('ms', {
   "CREATE ACCOUNT": "CIPTA AKAUN",
   "You already have a student called {name}.": "Anda sudah ada pelajar bernama {name}.",
   "Welcome back, {name}!": "Selamat kembali, {name}!",
-  "Welcome to Brightleaf Academy, {name}!": "Selamat datang ke Brightleaf Academy, {name}!",
+  "Welcome to NTNU Linkou Days, {name}!": "Selamat datang ke NTNU Linkou Days, {name}!",
   "+{n} coins!": "+{n} syiling!",
   "That is not for sale.": "Itu tidak dijual.",
   "You need {n} coins for the {item}.": "Anda perlukan {n} syiling untuk {item}.",

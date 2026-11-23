@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - missions (the phone's Missions app).
+/* 回憶僑大 NTNU Linkou Days - missions (the phone's Missions app).
    Small goals that teach the game and send you all over campus. When one is done you get a toast,
    and you claim its coins in Phone > Missions. Progress is saved with your account in this browser.
 
@@ -25,6 +25,11 @@
       { id: 'sit', group: 'GETTING STARTED', title: 'Take a Break', text: 'Sit on a bench: walk into it.', reward: 5, on: 'sit' },
       { id: 'shop', group: 'GETTING STARTED', title: 'New Look', text: 'Buy something to wear in the NET app on your phone.', reward: 10, on: 'buy' },
       { id: 'nosignal', group: 'GETTING STARTED', title: 'No Signal', text: 'Open your phone inside the Auditorium.', reward: 5, on: 'nosignal' },
+      { id: 'idcard', group: 'GETTING STARTED', title: 'Say Cheese', text: 'Look at your student ID card: Backpack > STUDENT ID.', reward: 5, on: 'idcard' },
+      // food and drink from the vending machines and the Fulishe mini mart
+      { id: 'drink', group: 'FOOD AND DRINK', title: 'Thirsty?', text: 'Buy a drink from a vending machine, then drink it from your backpack.', reward: 5, on: 'drink' },
+      { id: 'snack', group: 'FOOD AND DRINK', title: 'Snack Time', text: 'Buy a snack at the Fulishe mini mart, then eat it from your backpack.', reward: 5, on: 'eat' },
+      { id: 'luosifen', group: 'FOOD AND DRINK', title: 'Brave Eater', text: 'Eat a bowl of Luosifen. Everyone nearby will smell it!', reward: 15, on: 'eat', match: 'luosifen' },
       // the mini games
       { id: 'lunch', group: 'MINI GAMES', title: 'Lunch Shift', text: 'Serve 10 students in Lunch Rush.', reward: 10, on: 'lunch-served', goal: 10 },
       { id: 'patrol', group: 'MINI GAMES', title: 'Night Watch', text: 'Catch 3 smokers in Night Patrol.', reward: 10, on: 'patrol-catch', goal: 3 },
@@ -36,6 +41,7 @@
       { id: 'outdoors', group: 'EXPLORE', title: 'Fresh Air', text: 'Visit the Lake, the Athletic Field, the Tennis Courts and the Lotus Pond.', reward: 15, on: 'region',
         set: ['The Lake', 'Athletic Field', 'Tennis Courts', 'Lotus Pond'] },
       { id: 'notice', group: 'EXPLORE', title: 'Stay Informed', text: 'Read a notice on the board in the Administration Building 1F hallway. Walk into the board to read it.', reward: 10, on: 'notice-read' },
+      { id: 'snake', group: 'EXPLORE', title: 'Snake Escape', text: 'When a snake chases you, run into a building to get away.', reward: 15, on: 'snake-escape' },
       { id: 'savenotice', group: 'EXPLORE', title: 'Bookmark It', text: 'Save an announcement to your phone, then find it in the Announcements app.', reward: 5, on: 'notice-saved' }
     ];
   }

@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - "Night Patrol", the hide and seek mini game.
+/* 回憶僑大 NTNU Linkou Days - "Night Patrol", the hide and seek mini game.
    Night falls over the campus and some students sneak off to smoke in quiet corners. Look for the
    glowing cigarettes and walk right up to a smoker to catch them.
 

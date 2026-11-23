@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - shared world data.
+/* 回憶僑大 NTNU Linkou Days - shared world data.
    Loaded by the browser (window.WORLD) and by the Node server (require). */
 (function (root) {
   'use strict';
@@ -52,7 +52,32 @@
 
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   // top / hat / acc are clothes bought in the phone's NET app (0 = none); keep the counts in step with CLOTHES in art.js
-  const LOOK_OPTS = { skin: 4, hair: 8, hs: 3, shirt: 8, bag: 6, top: 8, hat: 4, acc: 4 };
+  const LOOK_OPTS = { skin: 4, hair: 8, hs: 3, shirt: 8, bag: 6, top: 13, hat: 8, acc: 7 };
+
+  // Food and drink. Vending machines sell drinks; the Fulishe mini mart sells snacks (and drinks from its fridges).
+  // What you buy goes into your backpack; eating or drinking it shows its picture over your head for everyone
+  // (the server only passes on ids from this list). Luosifen is smelly: a green cloud follows you for a while.
+  const FOODS = [
+    { id: 'water', name: 'Mineral Water', kind: 'drink', price: 10 },
+    { id: 'greentea', name: 'Green Tea', kind: 'drink', price: 15 },
+    { id: 'soymilk', name: 'Soy Milk', kind: 'drink', price: 15 },
+    { id: 'milktea', name: 'Milk Tea', kind: 'drink', price: 20 },
+    { id: 'cola', name: 'Cola', kind: 'drink', price: 20 },
+    { id: 'sports', name: 'Sports Drink', kind: 'drink', price: 20 },
+    { id: 'coffee', name: 'Canned Coffee', kind: 'drink', price: 25 },
+    { id: 'teaegg', name: 'Tea Egg', kind: 'snack', price: 15 },
+    { id: 'chocolate', name: 'Chocolate Bar', kind: 'snack', price: 20 },
+    { id: 'chips', name: 'Potato Chips', kind: 'snack', price: 25 },
+    { id: 'riceball', name: 'Rice Ball', kind: 'snack', price: 30 },
+    { id: 'noodles', name: 'Instant Noodles', kind: 'snack', price: 30 },
+    { id: 'pineapple', name: 'Pineapple Cake', kind: 'snack', price: 35 },
+    { id: 'luosifen', name: 'Luosifen', kind: 'snack', price: 60, smelly: true }
+  ];
+  // which shop sells what: walk into a vending machine, or the counter, shelves or fridges in Fulishe
+  const SHOPS = {
+    vending: { title: 'VENDING MACHINE', kinds: ['drink'] },
+    mart: { title: 'FULISHE MINI MART', kinds: ['snack', 'drink'] }
+  };
 
   function def(o) { return OBJ[o.type] || {}; }
   function dims(o) {
@@ -102,8 +127,8 @@
     // things you can use by walking into them (the notice board, benches, YouBike racks)
     m.useAt = {};
     for (const o of m.objects) {
-      // walk into a bench to sit down, into a YouBike rack to take (or return) a bike
-      const use = o.use || (o.type === 'bench' ? 'bench' : o.type === 'bikerack' && o.v === 'youbike' ? 'youbike' : null);
+      // walk into a bench to sit down, into a YouBike rack to take (or return) a bike, into a vending machine to buy a drink
+      const use = o.use || (o.type === 'bench' ? 'bench' : o.type === 'bikerack' && o.v === 'youbike' ? 'youbike' : o.type === 'vending' ? 'vending' : null);
       if (!use) continue;
       const { w, h } = dims(o);
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) m.useAt[(o.x + i) + ',' + (o.y + j)] = use;
@@ -718,11 +743,12 @@
     fill(m, 11, 13, 2, 1, T.MAT); m.mats = [{ x: 11, y: 13 }, { x: 12, y: 13 }];
     // mini mart
     put(m, 'wallsign', 4, 0, { w: 5, label: 'MINI MART', color: '#2f7a4a' });
-    for (let x = 1; x <= 3; x++) put(m, 'fridge', x, 2, { v: 'drinks' });
-    put(m, 'fridge', 10, 2, { v: 'drinks' }); put(m, 'fridge', 11, 2, { v: 'drinks' });
-    put(m, 'shelf', 1, 5, { w: 3, v: 'snacks' }); put(m, 'shelf', 7, 5, { w: 3, v: 'snacks' });
-    put(m, 'shelf', 1, 8, { w: 3, v: 'snacks' }); put(m, 'shelf', 7, 8, { w: 3, v: 'snacks' });
-    put(m, 'counter', 7, 11, { w: 3, v: 'register' });
+    // walk into the counter, a shelf or a fridge to shop (use: 'mart')
+    for (let x = 1; x <= 3; x++) put(m, 'fridge', x, 2, { v: 'drinks', use: 'mart' });
+    put(m, 'fridge', 10, 2, { v: 'drinks', use: 'mart' }); put(m, 'fridge', 11, 2, { v: 'drinks', use: 'mart' });
+    put(m, 'shelf', 1, 5, { w: 3, v: 'snacks', use: 'mart' }); put(m, 'shelf', 7, 5, { w: 3, v: 'snacks', use: 'mart' });
+    put(m, 'shelf', 1, 8, { w: 3, v: 'snacks', use: 'mart' }); put(m, 'shelf', 7, 8, { w: 3, v: 'snacks', use: 'mart' });
+    put(m, 'counter', 7, 11, { w: 3, v: 'register', use: 'mart' });
     put(m, 'plant', 1, 12);
     // canteen
     put(m, 'menuboard', 14, 0, { v: 'bento' }); put(m, 'window', 20, 0);
@@ -962,7 +988,7 @@
     return { search, searchTo };
   }
 
-  const API = { VERSION, T, OBJ, DIRS, NPCS, LOOK_OPTS, buildAll, dims, def, isSolid, inBounds, warpAt, gameAt, useAt, closedAt, regionAt, makeNav };
+  const API = { VERSION, T, OBJ, DIRS, NPCS, LOOK_OPTS, FOODS, SHOPS, buildAll, dims, def, isSolid, inBounds, warpAt, gameAt, useAt, closedAt, regionAt, makeNav };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.WORLD = API;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,4 +1,4 @@
-// Indonesian texts for Brightleaf Academy Online. English text is the key; anything missing stays in English.
+// Indonesian texts for 回憶僑大 NTNU Linkou Days. English text is the key; anything missing stays in English.
 I18N.add('id', {
   "OFF": "MATI",
   "ON": "NYALA",
@@ -19,7 +19,7 @@ I18N.add('id', {
   "CREATE ACCOUNT": "BUAT AKUN",
   "You already have a student called {name}.": "Kamu sudah punya murid bernama {name}.",
   "Welcome back, {name}!": "Selamat datang kembali, {name}!",
-  "Welcome to Brightleaf Academy, {name}!": "Selamat datang di Brightleaf Academy, {name}!",
+  "Welcome to NTNU Linkou Days, {name}!": "Selamat datang di NTNU Linkou Days, {name}!",
   "+{n} coins!": "+{n} koin!",
   "That is not for sale.": "Itu tidak dijual.",
   "You need {n} coins for the {item}.": "Kamu butuh {n} koin untuk {item}.",

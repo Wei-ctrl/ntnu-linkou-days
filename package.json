@@ -2,7 +2,7 @@
   "name": "ntnu-linkou-days",
   "version": "0.1.0",
   "private": true,
-  "description": "A tiny 8-bit multiplayer school RPG set on NTNU's Linkou Campus (working title).",
+  "description": "回憶僑大 NTNU Linkou Days: an 8-bit multiplayer school game set on NTNU's Linkou Campus.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

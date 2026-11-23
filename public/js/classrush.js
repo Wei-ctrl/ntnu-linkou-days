@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - "Class Rush", the race-to-class mini game.
+/* 回憶僑大 NTNU Linkou Days - "Class Rush", the race-to-class mini game.
    You overslept! The school day has 5 periods. Each period names a class and its room somewhere on
    campus; get inside the room before the bell rings. Arrows show the way (doors and stairs included)
    and the classroom glows when you are on its floor.

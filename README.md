@@ -1,7 +1,9 @@
-# Brightleaf Academy Online
+# 回憶僑大 NTNU Linkou Days
 
-A tiny multiplayer RPG set on a school campus, drawn in a chunky 8-bit handheld style.
-Walk around the campus with friends and chat.
+A tiny multiplayer game about our days at NTNU's Linkou Campus, drawn in a chunky 8-bit handheld style.
+Walk around the campus with friends, chat, play mini games, shop and dress up.
+
+Made by 安偉朋, 張美芳, 李婷芬, 溫婷婷, 陳鳳儀, 陳貴香 and 余茂洪 (also in the game: SETTINGS > ABOUT US).
 
 The campus is laid out after the real **NTNU Linkou Campus** (National Taiwan Normal University),
 from its OpenStreetMap and Google Maps views. See [campus-map.jpg](campus-map.jpg) for the whole map.
@@ -13,7 +15,7 @@ All art, music and sound are generated in code. There are no image or audio file
 You need [Node.js](https://nodejs.org) 18 or newer. There is nothing to install.
 
 ```powershell
-cd E:\co-pilot\brightleaf-online
+cd E:\co-pilot\ntnu-linkou-days
 node server.js
 ```
 
@@ -53,6 +55,7 @@ The **SETTINGS** button (top right, next to HELP) opens a panel with:
 - **SOUND**: on or off (the M key does the same).
 - **LANGUAGE**: English or 中文 (see Languages).
 - **CHANGE ACCOUNT / LOG OUT**: goes back to the list of students. Press it twice (the first press asks); your progress is saved first.
+- **ABOUT US**: the game's name and the developers.
 
 ### Phones: played sideways
 
@@ -190,7 +193,48 @@ ends when you are both in class or the bell rings. Most points after 5 periods w
     ready to claim.
   - **Announcements**: the school notices you saved from the notice board. Open one to read it or to open the official page.
   - **NET**: a clothes shop (see below).
-- The **backpack** shows your **coins** and has 12 item slots. Nothing in the game hands out items yet, so the slots are empty.
+- The **backpack** (I, or the BAG button) shows your **coins**, the **STUDENT ID** button and the food and drinks you
+  bought. Tap one, then **EAT** or **DRINK** (see Food and drink).
+
+## Food and drink
+
+- **Vending machines** sell drinks. There are two in the middle of campus, two in the Student Cafeteria and one in
+  every dorm lounge. Walk into one to open it (a "WALK IN TO BUY" tag shows when you are next to it).
+- The **Fulishe mini mart** sells snacks and drinks: walk into the cashier's counter, a shelf or a drink fridge.
+- What you buy goes into your backpack. Open it, tap the food and press **EAT** or **DRINK**: everyone sees what you are
+  eating in a bubble over your head.
+- **Luosifen (螺螄粉)** is the most expensive snack, and it is smelly: after you eat it, a green cloud follows you
+  around for about 25 seconds and everyone can see it.
+
+| Where | Prices in coins |
+| --- | --- |
+| Drinks (vending machines and Fulishe) | Mineral Water 10, Green Tea 15, Soy Milk 15, Milk Tea 20, Cola 20, Sports Drink 20, Canned Coffee 25 |
+| Snacks (Fulishe) | Tea Egg 15, Chocolate Bar 20, Potato Chips 25, Rice Ball 30, Instant Noodles 30, Pineapple Cake 35, Luosifen 60 |
+
+## Student ID card
+
+Press **STUDENT ID** in the backpack to see your card: your student's picture, name, student number, account age (how
+long ago you made the account) and coins, with a barcode and the date it was issued. **DOWNLOAD JPEG** saves the card
+as a picture, with the game's link printed under it so friends can join you. The link is whatever address the game is
+open at (on your own computer that is `http://localhost:3000/`; once the game is online it is the real address).
+
+## Watch out: snakes
+
+Once in a while (rarely: about once every 8 minutes you spend outside, never in your first 90 seconds and never
+twice within 5 minutes) a **snake** appears on the campus and chases you.
+
+- A green **SNAKE!** alert, a hiss and a green arrow at the edge of the screen show where it is.
+- It is faster than walking but slower than running (and much slower than a YouBike), and it can't go through doors.
+  **Run into any building** and it gives up.
+- If it reaches you it bites: three bites cost **20 coins** (or what you have, if less) and you wake up next to
+  Nurse Lin in the **Health Center**.
+- If it can't reach you for a while, it gets tired and slithers away. There are no snakes during Night Patrol or
+  Class Rush, and it waits while you have a menu open.
+- Other players see your snake chasing you.
+- Mission **Snake Escape**: get away from one by running into a building.
+
+The chance, speed, bites and fine are at the top of `public/js/snake.js`.
+On a test copy you can call up a snake from the browser console with `BAO.snake()`.
 
 ## YouBikes and benches
 
@@ -212,8 +256,11 @@ back on whenever you like. Everyone on campus sees what you are wearing.
 | Tops | School Uniform 60, Raincoat 70, Hoodie 80, Track Jacket 90, Sports Jersey 100, Lab Coat 120, Varsity Jacket 150 |
 | Hats | Beanie 40, Straw Hat 60, Graduation Cap 200 |
 | Extras | Glasses 50, Scarf 60, Sunglasses 80 |
+| Ladies | Sundress 90, Sailor Uniform 110, Cardigan and Skirt 100, Qipao 180, Party Dress 160, Hair Bow 40, Flower Clip 35, Sun Hat 70, Beret 60, Pink Glasses 50, Earrings 45, Pearl Necklace 70 |
 
 You can wear one top, one hat and one extra at a time. A top replaces your shirt colour; a hat replaces a cap hairstyle.
+The **LADIES** tab has the dresses (a dress also changes your trousers into a skirt, or a long dress for the qipao),
+hair accessories and jewellery. Anyone can wear anything.
 What you own and wear is saved with your account.
 
 ## Missions
@@ -224,9 +271,10 @@ appears next to the PHONE button; open
 
 | Group | Missions |
 | --- | --- |
-| Getting started | Say Hello (chat), Express Yourself (emote), Check Your Bag, In a Hurry (run 30 steps), Up the Stairs (Lequn Hall 3F), Locked Out (find a locked door), New Look (buy clothes in NET), Pedal Power (ride a YouBike 50 tiles), Take a Break (sit on a bench), No Signal (open the phone in the Auditorium) |
+| Getting started | Say Hello (chat), Express Yourself (emote), Check Your Bag, In a Hurry (run 30 steps), Up the Stairs (Lequn Hall 3F), Locked Out (find a locked door), New Look (buy clothes in NET), Pedal Power (ride a YouBike 50 tiles), Take a Break (sit on a bench), No Signal (open the phone in the Auditorium), Say Cheese (look at your student ID) |
+| Food and drink | Thirsty? (drink something), Snack Time (eat a snack), Brave Eater (eat Luosifen, 15 coins) |
 | Mini games | Lunch Shift (serve 10 students), Night Watch (catch 3 smokers), Good Student (3 classes on time), Friendly Match (play a friend) |
-| Explore | Campus Explorer (walk into every building, 50 coins), Dorm Tour (all six dorms), Fresh Air (the Lake, Athletic Field, Tennis Courts and Lotus Pond), Stay Informed (read the notice board), Bookmark It (save an announcement) |
+| Explore | Snake Escape (run into a building to get away from a snake), Campus Explorer (walk into every building, 50 coins), Dorm Tour (all six dorms), Fresh Air (the Lake, Athletic Field, Tennis Courts and Lotus Pond), Stay Informed (read the notice board), Bookmark It (save an announcement) |
 
 Tap a mission to see its details; Campus Explorer and Dorm Tour list the places you still have to visit.
 
@@ -268,7 +316,7 @@ The game can be played in **English** or **Chinese (Traditional, 中文)**.
 - Everything changes with the language: the HUD and buttons, the help screen, the phone and its apps, missions, the
   mini games, building names, floor and room names, the name signs on the buildings and the room doors, the
   clothes, the class subjects and the server's messages.
-- Some things stay as they are: the BRIGHTLEAF ACADEMY logo, players' names and chat, the announcement titles
+- Some things stay as they are: the 回憶僑大 NTNU LINKOU DAYS logo, players' names and chat, the announcement titles
   (they are shown as the school wrote them), and small decorations such as the sums on the chalkboards and the
   canteen menu.
 
@@ -315,7 +363,10 @@ public/js/lunchrush.js  the Lunch Rush canteen mini game (single player and both
 public/js/patrol.js     the Night Patrol mini game: darkness, flashlights, smokers, score and results
 public/js/classrush.js  the Class Rush mini game: periods, arrows, glowing classrooms, results
 public/js/phone.js the phone and its Tasks app, including creating and joining rooms
-public/js/bag.js   the backpack panel (coins and items)
+public/js/bag.js   the backpack panel (coins, food and drinks, the STUDENT ID button)
+public/js/shop.js  the vending machines and the Fulishe mini mart
+public/js/idcard.js  the student ID card and its JPEG download
+public/js/snake.js the snake that sometimes chases you outside
 public/js/account.js  accounts saved in the browser: create, continue, delete, coins
 public/js/missions.js the missions: what each one asks for, progress, claiming coins
 public/js/notices.js  the notice board scene, page by page (reads public/announcements.json)
@@ -351,6 +402,9 @@ public/js/lang/    one file per language ("English text": "translation"); zh.js 
   event completes them). The events are sent from `game.js` with `Missions.track(...)`.
 - **Change the clothes**: `CLOTHES` in `public/js/art.js` (name, price, colours and the pixels they change). If you add
   items, raise the matching count (`top`, `hat` or `acc`) in `LOOK_OPTS` in `world.js` so the server accepts them.
+  `lady: true` lists an item under LADIES, `skirt: '#colour'` turns a top into a dress and `long: true` makes it a long one.
+- **Change the food and drinks**: names, prices and which shop sells them are `FOODS` and `SHOPS` in `public/js/world.js`;
+  the pictures are `FOOD_ART` in `public/js/art.js` (one entry per food id). Add the Chinese name to `public/js/lang/zh.js`.
 - **Change the announcements**: edit `public/announcements.json` (see The notice board).
 - **Change a translation**: find the English text in `public/js/lang/zh.js` and change the Chinese next to it. A text
   with no line there is shown in English. Words in `{braces}` (like `{name}` or `{n}`) are filled in by the game

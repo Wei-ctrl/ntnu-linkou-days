@@ -1,4 +1,4 @@
-// Vietnamese texts for Brightleaf Academy Online. English text is the key; anything missing stays in English.
+// Vietnamese texts for 回憶僑大 NTNU Linkou Days. English text is the key; anything missing stays in English.
 I18N.add('vi', {
   "OFF": "TẮT",
   "ON": "BẬT",
@@ -19,7 +19,7 @@ I18N.add('vi', {
   "CREATE ACCOUNT": "TẠO TÀI KHOẢN",
   "You already have a student called {name}.": "Bạn đã có một học sinh tên {name}.",
   "Welcome back, {name}!": "Chào mừng trở lại, {name}!",
-  "Welcome to Brightleaf Academy, {name}!": "Chào mừng đến Brightleaf Academy, {name}!",
+  "Welcome to NTNU Linkou Days, {name}!": "Chào mừng đến NTNU Linkou Days, {name}!",
   "+{n} coins!": "+{n} xu!",
   "That is not for sale.": "Món này không bán.",
   "You need {n} coins for the {item}.": "Bạn cần {n} xu để mua {item}.",

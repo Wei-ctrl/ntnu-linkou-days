@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - the notice board in the Administration Building 1F.
+/* 回憶僑大 NTNU Linkou Days - the notice board in the Administration Building 1F.
    Walk into the board to open it: a cork board with the school's announcements pinned to it, a page at
    a time (the arrow buttons or the left and right keys turn the page).
    Pick one to read it; READ FULL ANNOUNCEMENT opens the official page in a new tab, and SAVE TO PHONE

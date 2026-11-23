@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - languages.
+/* 回憶僑大 NTNU Linkou Days - languages.
    Every text the player sees goes through T('English text', { name: value }). The translations live in
    js/lang/<code>.js, one file per language, as a list of "English text": "translation". Anything a
    language file does not have falls back to English, so a missing line never breaks the game.

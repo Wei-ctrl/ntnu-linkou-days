@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - "Lunch Rush", the canteen mini game.
+/* 回憶僑大 NTNU Linkou Days - "Lunch Rush", the canteen mini game.
    Students queue at the counter. The one at the front orders 1 main dish (A-E) and 3 side dishes
    (1-10, repeats allowed). Fill the lunch box with the right dishes: a correct box is served
    automatically and the next student steps up. Score = students served in 60 seconds.

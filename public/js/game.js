@@ -1,8 +1,8 @@
-/* Brightleaf Academy Online - client */
+/* 回憶僑大 NTNU Linkou Days - client */
 (function () {
   'use strict';
   const W = window.WORLD, A = window.ART, SFX = window.SFX, LR = window.LunchRush, Phone = window.Phone, Bag = window.Bag, Patrol = window.Patrol, Class = window.ClassRush;
-  const Missions = window.Missions, Notices = window.Notices;
+  const Missions = window.Missions, Notices = window.Notices, Shop = window.Shop, IdCard = window.IdCard, Snake = window.Snake;
   const T = (s, v) => I18N.t(s, v), place = s => I18N.place(s);              // the chosen language (js/i18n.js)
   const maps = W.buildAll();
   const $ = id => document.getElementById(id);
@@ -181,7 +181,7 @@
     settingsOpen = force == null ? !settingsOpen : !!force;
     logoutArmed = false;
     $('settings').classList.toggle('hidden', !settingsOpen);
-    if (settingsOpen) { SFX.init(); SFX.play('cursor'); stopWalking(); Phone.toggle(false); Bag.toggle(false); paintSettings(); }
+    if (settingsOpen) { SFX.init(); SFX.play('cursor'); stopWalking(); Phone.toggle(false); Bag.toggle(false); Shop.close(); paintSettings(); }
   }
   $('btn-settings').addEventListener('click', () => toggleSettings());
   $('set-x').addEventListener('click', () => toggleSettings(false));
@@ -222,6 +222,8 @@
     if (Class.hasCard()) { Class.key(e); return; }
     if (Notices.isOpen()) { Notices.key(e); return; }
     if (Phone.isOpen()) { Phone.key(e); return; }
+    if (IdCard.isOpen()) { IdCard.key(e); return; }
+    if (Shop.isOpen()) { Shop.key(e); return; }
     if (Bag.isOpen()) { Bag.key(e); return; }
     const d = KEYDIR[e.code];
     if (d) {
@@ -254,7 +256,7 @@
   });
 
   function canControl() {
-    return mode === 'play' && me.id != null && !fade.busy && !helpOpen && !LR.isOpen() && !Patrol.hasCard() && !Class.hasCard() && !Class.frozen() && !Notices.isOpen() && !settingsOpen && !Phone.isOpen() && !Bag.isOpen() && document.activeElement !== chatInput;
+    return mode === 'play' && me.id != null && !fade.busy && !helpOpen && !LR.isOpen() && !Patrol.hasCard() && !Class.hasCard() && !Class.frozen() && !Notices.isOpen() && !settingsOpen && !Phone.isOpen() && !Bag.isOpen() && !Shop.isOpen() && !IdCard.isOpen() && document.activeElement !== chatInput;
   }
   function cancel() {
     if (helpOpen) toggleHelp(false);
@@ -304,6 +306,7 @@
       if (use === 'notices' && now > noticeAt + 800) { noticeAt = now; Notices.open(); }   // walk into the board to read it
       else if (use === 'youbike' && now > lastUseAt + 700) { lastUseAt = now; useRack(); }          // take or return a YouBike
       else if (use === 'bench' && now > lastUseAt + 400) { lastUseAt = now; sitDown(nx, ny); }       // sit on the bench
+      else if ((use === 'vending' || use === 'mart') && now > lastUseAt + 700) { lastUseAt = now; stopWalking(); Shop.open(use); }   // buy a drink or a snack
       return;
     }
     me.fromX = me.x; me.fromY = me.y; me.x = nx; me.y = ny;
@@ -376,6 +379,7 @@
   function update(now, dt) {
     updateFade(now);
     if (mode !== 'play') return;
+    Snake.update(now);
     if (me.moving && now - me.t0 >= me.dur) { me.moving = false; me.fromX = me.x; me.fromY = me.y; stepDone(now); }
     if (tap && now - tap.t > 300) tap = null;
     if (!me.moving && canControl()) {
@@ -435,7 +439,7 @@
     switch (msg.t) {
       case 'lr_room': case 'lr_error': case 'lr_info': Phone.onNet(msg); break;
       case 'lr_start':
-        Phone.onNet(msg); Bag.toggle(false);
+        Phone.onNet(msg); Bag.toggle(false); Shop.close();
         staked = msg.bet | 0; myIndex = msg.you | 0; changeCoins(-staked);
         if (msg.game === 'patrol') { if (LR.isOpen()) LR.close(); Patrol.start(msg); }
         else if (msg.game === 'class') { if (LR.isOpen()) LR.close(); Class.start(msg); }
@@ -457,7 +461,7 @@
         Phone.onNet(msg); LR.onNet(msg); Patrol.onNet(msg); Class.onNet(msg);
         break;
       case 'np_start':                                                // a solo night patrol
-        Phone.toggle(false); Bag.toggle(false); if (LR.isOpen()) LR.close();
+        Phone.toggle(false); Bag.toggle(false); Shop.close(); if (LR.isOpen()) LR.close();
         Patrol.start(msg);
         break;
       case 'np_upd': case 'np_caught': case 'np_end':
@@ -465,7 +469,7 @@
         Patrol.onNet(msg);
         break;
       case 'cr_start':                                                // a solo class rush day
-        Phone.toggle(false); Bag.toggle(false); if (LR.isOpen()) LR.close();
+        Phone.toggle(false); Bag.toggle(false); Shop.close(); if (LR.isOpen()) LR.close();
         Class.start(msg);
         break;
       case 'cr_period': case 'cr_arrive': case 'cr_late': case 'cr_end':
@@ -514,7 +518,7 @@
         logSys(T('{name} arrived on campus.', { name: msg.player.name })); SFX.play('join');
         break;
       case 'leave':
-        others.delete(msg.id); onlineCount = msg.online; updateHud();
+        others.delete(msg.id); Snake.drop(msg.id); onlineCount = msg.online; updateHud();
         logSys(T('{name} headed home.', { name: msg.name }));
         break;
       case 'move': {
@@ -536,6 +540,12 @@
         me.sit = null;
         me.map = msg.map; me.x = me.fromX = msg.x; me.y = me.fromY = msg.y; me.dir = msg.dir; me.moving = false;
         layers(me.map); checkRegion(); savePos();
+        if (respawning) {                                             // after three snake bites
+          respawning = 0; currentRegion = ''; checkRegion();
+          fadeTo(0, 450, () => { fade.busy = false; });
+          logSys(T('You woke up in the Health Center. Nurse Lin patched you up.'));
+          SFX.play('join');
+        }
         break;
       case 'npc': {
         const n = npcs.get(msg.id);
@@ -554,9 +564,15 @@
         if (msg.id !== me.id) SFX.play('chat');
         break;
       }
+      case 'snake': Snake.onNet(msg, now); break;                    // another player's snake
       case 'emote': {
         const ent = msg.id === me.id ? me : others.get(msg.id);
-        if (ent) { ent.emote = { e: msg.e, until: now + 2600 }; if (ent.map === me.map) SFX.play('emote'); }
+        if (ent) {
+          const food = String(msg.e).startsWith('food:') ? FOOD[String(msg.e).slice(5)] : null;
+          ent.emote = { e: msg.e, until: now + (food ? 3200 : 2600) };
+          if (food && food.smelly) ent.stink = now + 25000;                    // Luosifen: everyone nearby can smell it
+          if (ent.map === me.map) SFX.play(food ? (food.kind === 'drink' ? 'gulp' : 'munch') : 'emote');
+        }
         break;
       }
     }
@@ -637,6 +653,21 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     lines.forEach((l, i) => ctx.fillText(l, x + pad, y + pad + i * lh));
   }
+  function drawStink(e, now) {                       // wavy green lines rising around someone who ate Luosifen
+    const fadeOut = Math.min(1, (e.stink - now) / 4000), b = Math.max(2, Math.round(S * 1.5));
+    ctx.globalAlpha = 0.22 * fadeOut;                  // a green haze around them
+    ctx.fillStyle = '#7ac848';
+    ctx.beginPath(); ctx.ellipse(e._sx + 8 * S, e._sy + 9 * S, 12 * S, 9 * S, 0, 0, Math.PI * 2); ctx.fill();
+    for (let k = 0; k < 5; k++) {                      // and wavy lines drifting up
+      const ph = (now / 1400 + k / 5) % 1;
+      const x = e._sx + [-3, 14, 5, -1, 12][k] * S + Math.round(Math.sin(now / 260 + k * 2) * 2) * S;
+      const y = e._sy + 10 * S - Math.round(ph * 22) * S;
+      ctx.globalAlpha = Math.max(0, (1 - ph * 0.8) * fadeOut);
+      ctx.fillStyle = k % 2 ? '#8ad058' : '#4a9a30';
+      for (const [dx, dy] of [[0, 0], [1, 1], [1, 2], [0, 3], [0, 4], [1, 5]]) ctx.fillRect(x + dx * b, y + dy * b, b, b);
+    }
+    ctx.globalAlpha = 1;
+  }
   function drawLabel(e, now, label, color) {
     if (e._sx == null) return;
     const cx = e._sx + 8 * S;
@@ -653,11 +684,17 @@
       ctx.fillText(label, cx, y);
       y -= fs + S;
     }
+    if (e.stink && now < e.stink) drawStink(e, now);
     if (e.emote && now < e.emote.until) {
-      const ic = A.emoteIcon(e.emote.e);
       const bob = Math.round(Math.sin(now / 110)) * S;
-      ctx.drawImage(ic, cx - 7 * S, y - 15 * S + bob, 14 * S, 14 * S);
-      y -= 15 * S;
+      if (String(e.emote.e).startsWith('food:')) {                    // eating or drinking: the food in a bubble
+        ctx.drawImage(A.foodBubble(String(e.emote.e).slice(5)), cx - 10 * S, y - 22 * S + bob, 20 * S, 21 * S);
+        y -= 22 * S;
+      } else {
+        const ic = A.emoteIcon(e.emote.e);
+        if (ic) ctx.drawImage(ic, cx - 7 * S, y - 15 * S + bob, 14 * S, 14 * S);
+        y -= 15 * S;
+      }
     }
     if (e.bubble && now < e.bubble.until) drawBubble(e.bubble.text, cx, y + 2 * S);
   }
@@ -682,16 +719,25 @@
     }
   }
   function drawUseHints(m, now) {                     // a bouncing tag over things you can walk into when you are close
+    // shops (vending machines, the Fulishe shelves) stand side by side: only the nearest one gets a tag
+    let shop = null, best = 9;
     for (const o of m.objects) {
       const use = W.useAt(m, o.x, o.y);
-      if (!use) continue;
-      const { w } = W.dims(o), cx = o.x + w / 2;
+      if (use !== 'vending' && use !== 'mart') continue;
+      const { w } = W.dims(o), d = Math.max(0, Math.abs(me.x + 0.5 - (o.x + w / 2)) - w / 2) + Math.abs(me.y - o.y);
+      if (d <= 1.01 && d < best) { best = d; shop = o; }
+    }
+    for (const o of m.objects) {
+      const use = W.useAt(m, o.x, o.y);
+      if (!use || ((use === 'vending' || use === 'mart') && o !== shop)) continue;
+      const { w, ext } = W.dims(o), cx = o.x + w / 2, isShop = o === shop;
       const near = use === 'notices' ? 4 : use === 'youbike' ? 2 : 0.5;          // benches: only when you stand right by one
-      if (Math.abs(me.x + 0.5 - cx) > w / 2 + near || Math.abs(me.y - o.y) > Math.max(1, near + 2) || (use === 'bench' && (me.sit || me.bike))) continue;
-      const fs = fontSize(), x = Math.round((cx * 16 - cam.x) * S), y = Math.round((o.y * 16 - 3 - cam.y) * S) + Math.round(Math.sin(now / 160) * 2) * S;
+      if (!isShop && (Math.abs(me.x + 0.5 - cx) > w / 2 + near || Math.abs(me.y - o.y) > Math.max(1, near + 2) || (use === 'bench' && (me.sit || me.bike)))) continue;
+      const top = isShop ? o.y - ext : o.y;
+      const fs = fontSize(), x = Math.round((cx * 16 - cam.x) * S), y = Math.round((top * 16 - 3 - cam.y) * S) + Math.round(Math.sin(now / 160) * 2) * S;
       ctx.font = I18N.canvasFont(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, Math.round(fs / 2.5)); ctx.strokeStyle = 'rgba(20,20,34,0.92)';
-      const label = T(use === 'notices' ? 'WALK IN TO READ' : use === 'youbike' ? (me.bike ? 'WALK IN TO RETURN' : 'WALK IN TO RIDE') : 'WALK IN TO SIT');
+      const label = T(isShop ? 'WALK IN TO BUY' : use === 'notices' ? 'WALK IN TO READ' : use === 'youbike' ? (me.bike ? 'WALK IN TO RETURN' : 'WALK IN TO RIDE') : 'WALK IN TO SIT');
       ctx.strokeText(label, x, y); ctx.fillStyle = '#ffe066'; ctx.fillText(label, x, y);
     }
   }
@@ -726,6 +772,7 @@
       const [mx, my] = entPos(me, now);
       view = { S, camX: cam.x, camY: cam.y, w: canvas.width, h: canvas.height, now, dt: rdt, lights: [], entPos, meX: mx, meY: my, map: m.id, tx: me.x, ty: me.y, running: !me.bike && isRunning() };
       Class.drawWorld(ctx, view);                                  // the classroom to reach glows on the floor
+      Snake.drawWorld(ctx, view);                                  // a snake on the campus, under the players
     }
     const list = [];
     for (const n of npcs.values()) if (n.map === m.id) list.push(n);
@@ -758,6 +805,7 @@
     if (view) drawUseHints(m, now);
     if (night) Patrol.drawOver(ctx, view);
     if (view) Class.drawOver(ctx, view);
+    if (view) Snake.drawOver(ctx, view);
     if (fade.v > 0.001) { ctx.fillStyle = 'rgba(8,8,16,' + fade.v.toFixed(3) + ')'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   }
   // ------------------------------------------------------------------ title / character creator
@@ -892,7 +940,7 @@
     fade.v = 1; fadeTo(0, 600);
     SFX.startMusic();
     if (!store.get('seenHelp', false)) { toggleHelp(true); store.set('seenHelp', true); }
-    logSys(returning ? T('Welcome back, {name}!', { name: me.name }) : T('Welcome to Brightleaf Academy, {name}!', { name: me.name }));
+    logSys(returning ? T('Welcome back, {name}!', { name: me.name }) : T('Welcome to NTNU Linkou Days, {name}!', { name: me.name }));
     logSys('Explore the campus with your friends. Press H for help.');
   }
   $('login-form').addEventListener('submit', submit);
@@ -1084,7 +1132,82 @@
     if (a) { a.look = Object.assign({}, me.look); Account.save(); }
     net.send({ t: 'look', look: me.look });
   }
-  Bag.init({ onOpen: () => { stopWalking(); Phone.toggle(false); Missions.track('bag'); } });
+  // ------------------------------------------------------------------ the snake (snake.js)
+  let respawning = 0;
+  function snakeKO(fine) {                           // bitten three times: lose some coins, wake up in the Health Center
+    const lost = Math.min(fine, coins());
+    if (lost) changeCoins(-lost);
+    toast(T('The snake bit you 3 times! You lost {n} coins.', { n: lost }));
+    stopWalking();
+    fade.busy = true; respawning = performance.now();
+    fadeTo(1, 450, () => {
+      net.send({ t: 'respawn' });
+      setTimeout(() => { if (respawning) { respawning = 0; fadeTo(0, 300, () => { fade.busy = false; }); } }, 3000);
+    });
+  }
+  Snake.init({
+    W, maps,
+    me: () => me,
+    player: id => others.get(id),
+    allowed: () => mode === 'play' && !Patrol.active() && !Class.active(),
+    free: () => canControl(),
+    send: m => net.send(m),
+    hint: text => toast(T(text)),
+    toast: text => toast(T(text)),
+    escaped: () => Missions.track('snake-escape'),
+    ko: snakeKO
+  });
+
+  // ------------------------------------------------------------------ food and drink, the student ID card
+  const FOOD = {};
+  W.FOODS.forEach(fd => (FOOD[fd.id] = fd));
+  function bagItems() { const a = Account.current(); if (!a) return []; return (a.bag = Array.isArray(a.bag) ? a.bag : []); }
+  function buyFood(id, shop) {
+    const fd = FOOD[id], a = Account.current();
+    if (!fd || !a) return T('That is not for sale.');
+    if ((a.coins | 0) < fd.price) return T('You need {n} coins for the {item}.', { n: fd.price, item: T(fd.name) });
+    const bag = bagItems();
+    let slot = bag.find(i => i.id === id);
+    if (!slot) { slot = { id, name: fd.name, qty: 0 }; bag.push(slot); }
+    slot.qty = (slot.qty | 0) + 1;
+    changeCoins(-fd.price);                                     // also saves the account
+    Account.save();
+    Bag.setItems(bag);
+    SFX.play(shop === 'vending' ? 'clunk' : 'serve');
+    return '';
+  }
+  let lastEat = 0;
+  function eatFood(id) {
+    const fd = FOOD[id], bag = bagItems(), slot = bag.find(i => i.id === id), t = performance.now();
+    if (!fd || !slot || (slot.qty | 0) < 1 || t - lastEat < 1500) return;
+    lastEat = t;
+    slot.qty -= 1;
+    if (slot.qty <= 0) bag.splice(bag.indexOf(slot), 1);
+    Account.save();
+    Bag.setItems(bag);
+    Bag.toggle(false);                                          // close the bag so you can see yourself eat
+    net.send({ t: 'emote', e: 'food:' + id });                  // everyone sees the food over your head
+    toast(fd.smelly ? T('You ate the {item}. Everyone nearby can smell it!', { item: T(fd.name) })
+      : fd.kind === 'drink' ? T('You drank the {item}. Refreshing!', { item: T(fd.name) }) : T('You ate the {item}. Yum!', { item: T(fd.name) }));
+    Missions.track(fd.kind === 'drink' ? 'drink' : 'eat', id);
+  }
+  Shop.init({
+    coins,
+    inBag: id => { const it = bagItems().find(i => i.id === id); return it ? it.qty | 0 : 0; },
+    buy: buyFood,
+    onOpen: () => { stopWalking(); Phone.toggle(false); Bag.toggle(false); }
+  });
+  IdCard.init({
+    account: () => Account.current(),
+    look: () => me.look,
+    onDownload: () => Missions.track('idcard')
+  });
+  Bag.init({
+    onOpen: () => { stopWalking(); Phone.toggle(false); Missions.track('bag'); },
+    onClose: () => IdCard.toggle(false),
+    use: eatFood,
+    showId: () => { IdCard.toggle(true); Missions.track('idcard'); }
+  });
 
   // ------------------------------------------------------------------ missions + saved announcements
   // every building you can walk into from the campus, for the Campus Explorer mission
@@ -1199,6 +1322,7 @@
     missions: Missions,
     notices: Notices,
     // draw one frame by hand (requestAnimationFrame is paused in background tabs)
-    frame(t) { const now = t || performance.now(); update(now, 16); Patrol.update(now); Class.update(now); render(now); }
+    frame(t) { const now = t || performance.now(); update(now, 16); Patrol.update(now); Class.update(now); render(now); },
+    snake: () => Snake.spawnNow()                     // make a snake appear now
   };
 })();

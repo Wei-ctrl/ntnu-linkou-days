@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - game server.
+/* 回憶僑大 NTNU Linkou Days - game server.
    Zero dependencies: static file server + a small WebSocket implementation.
    Run:  node server.js [port]        (default port 3000) */
 'use strict';
@@ -23,7 +23,7 @@ const server = http.createServer((req, res) => {
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }
   if (url === '/') url = '/index.html';
   const file = path.normalize(path.join(PUBLIC, url));
-  if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
@@ -68,8 +68,10 @@ class Conn {
       if (op === 0x9) { this.frame(0xA, payload); continue; }
       if (op === 0xA) continue;
       if (op === 0x1 || op === 0x2) this.frag = [payload];
-      else if (op === 0x0 && this.frag) this.frag.push(payload);
-      else continue;
+      else if (op === 0x0 && this.frag) {
+        this.frag.push(payload);
+        if (this.frag.reduce((n, b) => n + b.length, 0) > 65536) return this.close();
+      } else continue;
       if (fin && this.frag) {
         const msg = Buffer.concat(this.frag).toString('utf8');
         this.frag = null;
@@ -783,10 +785,32 @@ function handle(p, msg) {
       if (p.cr && p.cr.solo) finishClass(p.cr);
       break;
     }
+    case 'snake': {                                     // your snake moved (or went away): others on campus see it
+      if (msg.off) { if (p.snake) { p.snake = false; broadcast({ t: 'snake', id: p.id, off: true }, p); } return; }
+      if (p.map !== 'campus' || now - (p.lastSnake || 0) < 60) return;
+      const x = msg.x | 0, y = msg.y | 0, m = maps.campus;
+      if (x < 0 || y < 0 || x >= m.w || y >= m.h || WORLD.isSolid(m, x, y)) return;
+      p.lastSnake = now; p.snake = true;
+      broadcast({ t: 'snake', id: p.id, x, y, dir: validDir(msg.dir) ? msg.dir : 'down' }, p);
+      break;
+    }
+    case 'respawn': {                                   // bitten three times: wake up in the Health Center
+      if (p.patrol || p.cr || now - (p.lastRespawn || 0) < 15000) return;
+      p.lastRespawn = now;
+      if (p.snake) { p.snake = false; broadcast({ t: 'snake', id: p.id, off: true }, p); }
+      p.map = 'health'; p.x = -1; p.y = -1;
+      [p.x, p.y] = freeTileNear('health', 4, 8, p);    // next to Nurse Lin
+      p.dir = 'up'; p.bike = false; p.sit = null;
+      p.conn.send({ t: 'pos', map: p.map, x: p.x, y: p.y, dir: p.dir });
+      broadcast({ t: 'move', id: p.id, map: p.map, x: p.x, y: p.y, dir: p.dir, warp: true }, p);
+      break;
+    }
     case 'emote': {
       if (now - p.lastEmote < 600) return;
       const e = String(msg.e);
-      if (!['!', '?', 'heart', 'note', 'drop'].includes(e)) return;
+      // the five emotes, or food:<id> while eating or drinking something from the backpack
+      const food = e.startsWith('food:') && WORLD.FOODS.some(f => 'food:' + f.id === e);
+      if (!food && !['!', '?', 'heart', 'note', 'drop'].includes(e)) return;
       p.lastEmote = now;
       broadcast({ t: 'emote', id: p.id, e });
       break;
@@ -834,7 +858,7 @@ process.on('SIGTERM', shutdown);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('');
-  console.log('  Brightleaf Academy Online is running!');
+  console.log('  NTNU Linkou Days is running!');
   console.log(`  On this computer:   http://localhost:${PORT}`);
   for (const list of Object.values(os.networkInterfaces())) {
     for (const a of list || []) if (a.family === 'IPv4' && !a.internal) console.log(`  Friends on your Wi-Fi: http://${a.address}:${PORT}`);

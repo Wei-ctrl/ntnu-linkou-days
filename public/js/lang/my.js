@@ -1,4 +1,4 @@
-// Myanmar (Burmese) texts for Brightleaf Academy Online. English text is the key; anything missing stays in English.
+// Myanmar (Burmese) texts for 回憶僑大 NTNU Linkou Days. English text is the key; anything missing stays in English.
 I18N.add('my', {
   "OFF": "ပိတ်",
   "ON": "ဖွင့်",
@@ -19,7 +19,7 @@ I18N.add('my', {
   "CREATE ACCOUNT": "အကောင့်ဖွင့်ရန်",
   "You already have a student called {name}.": "{name} အမည်ရှိ ကျောင်းသား ရှိပြီးသားဖြစ်သည်။",
   "Welcome back, {name}!": "ပြန်လာတာ ကြိုဆိုပါတယ် {name}!",
-  "Welcome to Brightleaf Academy, {name}!": "Brightleaf Academy မှ ကြိုဆိုပါတယ် {name}!",
+  "Welcome to NTNU Linkou Days, {name}!": "NTNU Linkou Days မှ ကြိုဆိုပါတယ် {name}!",
   "+{n} coins!": "+{n} ဒင်္ဂါး!",
   "That is not for sale.": "ဒါကို မရောင်းပါ။",
   "You need {n} coins for the {item}.": "{item} အတွက် ဒင်္ဂါး {n} ပြား လိုသည်။",

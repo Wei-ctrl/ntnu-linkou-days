@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - accounts saved in this browser (localStorage).
+/* 回憶僑大 NTNU Linkou Days - accounts saved in this browser (localStorage).
    An account holds everything a player owns: name, look, coins, best scores, backpack, and where
    they were standing. Several accounts can live in one browser; the title screen lists them.
    Each account is stored under its own key (bao_acc_<id>), so two windows playing different

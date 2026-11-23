@@ -1,4 +1,4 @@
-/* Brightleaf Academy Online - every pixel is drawn here, procedurally.
+/* 回憶僑大 NTNU Linkou Days - every pixel is drawn here, procedurally.
    Tiles are 16x16. Maps are pre-rendered into two animation frames of a
    "base" layer (under players) and a "top" layer (over players). */
 (function () {
@@ -1703,7 +1703,12 @@
   // ------------------------------------------------------------------ clothes (the phone's NET shop)
   // index 0 of each list is "nothing". Tops recolour the shirt and add a few marks ([row, col, key] per
   // direction; 'right' is the mirror of 'left'). Hats replace the top rows of the head like the cap does.
-  // Keys: x / y accents, a / A / b hat colours, q / Q the scarf.
+  // Keys: x / y accents, a / A / b hat colours, q / Q the scarf, d / D a skirt, j jewellery.
+  // Dresses have skirt: a colour (short and flared, bare legs below) and long: true for a long fitted dress.
+  // lady: true items are listed under LADIES in the NET app.
+  const STRAW_ROWS = { down: { 1: '...oaaaaaaaao...', 2: '...obbbbbbbbo...', 3: 'oAAAAAAAAAAAAAAo' },
+    up: { 1: '...oaaaaaaaao...', 2: '...obbbbbbbbo...', 3: 'oAAAAAAAAAAAAAAo' },
+    left: { 1: '....oaaaaaaoo...', 2: '....obbbbbbbo...', 3: 'oAAAAAAAAAAAAAAo' } };
   const CLOTHES = {
     top: [null,
       { id: 'uniform', name: 'School Uniform', price: 60, main: '#f4f4f4', shade: '#c8ccd8', x: '#2a3a78',
@@ -1721,28 +1726,62 @@
           up: [[13, 4, 'T'], [13, 5, 'T'], [13, 6, 'T'], [13, 7, 'T'], [13, 8, 'T'], [13, 9, 'T'], [13, 10, 'T'], [13, 11, 'T']],
           left: [[13, 6, 'T'], [13, 7, 'T'], [13, 10, 'T'], [13, 11, 'T']] } },
       { id: 'varsity', name: 'Varsity Jacket', price: 150, main: '#2f8a4a', shade: '#1f6a36', x: '#f0e6c8', y: '#ffd040',
-        marks: { down: [[10, 3, 'x'], [10, 12, 'x'], [9, 4, 'x'], [9, 11, 'x'], [10, 6, 'y'], [11, 6, 'y']], left: [[9, 6, 'x'], [10, 6, 'x']] } }
+        marks: { down: [[10, 3, 'x'], [10, 12, 'x'], [9, 4, 'x'], [9, 11, 'x'], [10, 6, 'y'], [11, 6, 'y']], left: [[9, 6, 'x'], [10, 6, 'x']] } },
+      // ladies
+      { id: 'sundress', name: 'Sundress', price: 90, lady: true, main: '#f8d848', shade: '#d8b030', skirt: '#f8d848', x: '#f8f8f8', y: '#f070a0',
+        marks: { down: [[11, 6, 'y'], [13, 4, 'x'], [13, 7, 'y'], [13, 10, 'x']], up: [[13, 5, 'x'], [13, 9, 'y']], left: [[13, 6, 'y'], [13, 9, 'x']] } },
+      { id: 'sailor', name: 'Sailor Uniform', price: 110, lady: true, main: '#f8f8f8', shade: '#d8dce8', skirt: '#2a3a78', x: '#2a3a78', y: '#e04848',
+        marks: { down: [[9, 4, 'x'], [9, 5, 'x'], [9, 10, 'x'], [9, 11, 'x'], [10, 7, 'y'], [10, 8, 'y'], [13, 4, 'D'], [13, 7, 'D'], [13, 10, 'D']],
+          up: [[13, 4, 'D'], [13, 7, 'D'], [13, 10, 'D']], left: [[9, 5, 'x'], [9, 6, 'x'], [10, 5, 'y'], [13, 6, 'D'], [13, 9, 'D']] } },
+      { id: 'cardigan', name: 'Cardigan and Skirt', price: 100, lady: true, main: '#f4b8c8', shade: '#d898a8', skirt: '#7a5aa8', x: '#f8f8f8',
+        marks: { down: [[10, 8, 'x'], [11, 8, 'x'], [13, 3, 'D'], [13, 6, 'D'], [13, 9, 'D'], [13, 12, 'D']],
+          up: [[13, 3, 'D'], [13, 6, 'D'], [13, 9, 'D'], [13, 12, 'D']], left: [[10, 6, 'x'], [13, 6, 'D'], [13, 9, 'D']] } },
+      { id: 'qipao', name: 'Qipao', price: 180, lady: true, long: true, main: '#d82838', shade: '#a81828', skirt: '#d82838', x: '#f0c030',
+        marks: { down: [[9, 7, 'x'], [9, 8, 'x'], [10, 9, 'x'], [11, 10, 'x'], [13, 6, 'x'], [14, 9, 'D']], up: [[9, 7, 'x'], [9, 8, 'x']],
+          left: [[9, 6, 'x'], [10, 6, 'x'], [13, 8, 'x']] } },
+      { id: 'party', name: 'Party Dress', price: 160, lady: true, main: '#9050c8', shade: '#6a3898', skirt: '#a868e0', x: '#f8e0ff',
+        marks: { down: [[10, 6, 'x'], [12, 9, 'x'], [13, 4, 'x'], [13, 11, 'x'], [13, 7, 'D'], [13, 8, 'D']], up: [[13, 5, 'x'], [13, 10, 'x']],
+          left: [[11, 7, 'x'], [13, 6, 'x'], [13, 10, 'x']] } }
     ],
     hat: [null,
       { id: 'beanie', name: 'Beanie', price: 40, a: '#d83838', A: '#a82828',
         rows: { down: { 1: '...oaaaaaaaao...', 2: '..oaaaaaaaaaao..', 3: '..oAAAAAAAAAAo..' },
           up: { 1: '...oaaaaaaaao...', 2: '..oaaaaaaaaaao..', 3: '..oAAAAAAAAAAo..' },
           left: { 1: '....oaaaaaaoo...', 2: '...oaaaaaaaaao..', 3: '...oAAAAAAAAAAo.' } } },
-      { id: 'straw', name: 'Straw Hat', price: 60, a: '#e8c870', A: '#c8a050', b: '#c83838',
-        rows: { down: { 1: '...oaaaaaaaao...', 2: '...obbbbbbbbo...', 3: 'oAAAAAAAAAAAAAAo' },
-          up: { 1: '...oaaaaaaaao...', 2: '...obbbbbbbbo...', 3: 'oAAAAAAAAAAAAAAo' },
-          left: { 1: '....oaaaaaaoo...', 2: '....obbbbbbbo...', 3: 'oAAAAAAAAAAAAAAo' } } },
+      { id: 'straw', name: 'Straw Hat', price: 60, a: '#e8c870', A: '#c8a050', b: '#c83838', rows: STRAW_ROWS },
       { id: 'gradcap', name: 'Graduation Cap', price: 200, a: '#2a2a3a', A: '#3a3a50', b: '#f0c030',
         rows: { down: { 0: '.oaaaaaaaaaaaao.', 1: 'oAAAAAAAAAAAAAAo', 2: '...oaaaaaaaaob..', 3: '..ohhhhhhhhhhob.' },
           up: { 0: '.oaaaaaaaaaaaao.', 1: 'oAAAAAAAAAAAAAAo', 2: '...oaaaaaaaao...' },
-          left: { 0: '.oaaaaaaaaaaaao.', 1: 'oAAAAAAAAAAAAAAo', 2: '....oaaaaaaoo...', 3: '..bohhhhhhhhhho.' } } }
+          left: { 0: '.oaaaaaaaaaaaao.', 1: 'oAAAAAAAAAAAAAAo', 2: '....oaaaaaaoo...', 3: '..bohhhhhhhhhho.' } } },
+      // ladies
+      { id: 'bow', name: 'Hair Bow', price: 40, lady: true, a: '#f04878', A: '#b02858',
+        rows: { down: { 0: '....oooooaaoaa..', 1: '...ohhhhhaaAaa..' }, up: { 0: '....oooooaaoaa..', 1: '...ohhhhhaaAaa..' },
+          left: { 0: '.....oooooaaoaa.', 1: '....ohhhhhaaAaa.' } } },
+      { id: 'flower', name: 'Flower Clip', price: 35, lady: true, a: '#f878a8', A: '#d04878', b: '#ffd040',
+        rows: { down: { 1: '...ohhhhhhhha...', 2: '..ohhhhhhhhaba..', 3: '..ohhhhhhhhhao..' },
+          up: { 1: '...ahhhhhhhho...', 2: '..abahhhhhhhho..', 3: '..oahhhhhhhhho..' },
+          left: { 2: '...ohhhhhhhaho..', 3: '...ohhhhhhabaho.', 4: '..ohsshhhhhahho.' } } },
+      { id: 'sunhat', name: 'Sun Hat', price: 70, lady: true, a: '#f8f0dc', A: '#d8c8a8', b: '#f06898', rows: STRAW_ROWS },
+      { id: 'beret', name: 'Beret', price: 60, lady: true, a: '#c83848', A: '#902838',
+        rows: { down: { 1: '..oaaaaaaaaao...', 2: '.oaaaaaaaaaaao..', 3: '..oAAAAAAAAAAo..' },
+          up: { 1: '..oaaaaaaaaao...', 2: '.oaaaaaaaaaaao..', 3: '..oAAAAAAAAAAo..' },
+          left: { 1: '...oaaaaaaaao...', 2: '..oaaaaaaaaaao..', 3: '...oAAAAAAAAAAo.' } } }
     ],
     acc: [null,
       { id: 'glasses', name: 'Glasses', price: 50, kind: 'glasses' },
       { id: 'scarf', name: 'Scarf', price: 60, kind: 'scarf', q: '#e04848', Q: '#a83030' },
-      { id: 'shades', name: 'Sunglasses', price: 80, kind: 'shades' }
+      { id: 'shades', name: 'Sunglasses', price: 80, kind: 'shades' },
+      // ladies
+      { id: 'pinkglasses', name: 'Pink Glasses', price: 50, lady: true, kind: 'glasses', frame: '#f04888' },
+      { id: 'earrings', name: 'Earrings', price: 45, lady: true, kind: 'earrings', j: '#ffd040' },
+      { id: 'pearls', name: 'Pearl Necklace', price: 70, lady: true, kind: 'necklace', j: '#fff4e8' }
     ]
   };
+  // a short flared skirt (row 13), or a long fitted dress (rows 13 and 14)
+  const SKIRT = { down: '..oddddddddddo..', up: '..oddddddddddo..', left: '....odddddddo...' };
+  const GOWN = { down: ['...oddddddddo...', '...oddddddddo...'], up: ['...oddddddddo...', '...oddddddddo...'], left: ['.....oddddddo...', '.....oddddo.....'] };
+  const JEWEL = { earrings: { down: [[8, 3], [8, 12]], left: [[8, 10]] },
+    necklace: { down: [[9, 5], [9, 6], [9, 9], [9, 10], [10, 7], [10, 8]], left: [[9, 5], [9, 6], [10, 5]] } };
   const SCARF = { down: { 8: '...oqqqqqqqqo...' }, up: { 8: '...oqqqqqqqqo...' }, left: { 8: '....oqqqqqqo....' } };
   const HILITE = { down: [[2, 4], [2, 5], [3, 4]], up: [[2, 4], [2, 5], [3, 4]], left: [[2, 5], [2, 6], [3, 5]] };
 
@@ -1781,7 +1820,8 @@
         skin: PALETTE.skin[look.skin] || PALETTE.skin[0], hair: PALETTE.hair[look.hair] || PALETTE.hair[0],
         hs: PALETTE.hs[look.hs] || 'short', shirt: top ? top.main : PALETTE.shirt[look.shirt] || PALETTE.shirt[0],
         pants: '#384878', bag, cap: bag, glasses: !!acc && acc.kind === 'glasses', shades: !!acc && acc.kind === 'shades',
-        top, hat, scarf: acc && acc.kind === 'scarf' ? acc : null
+        top, hat, scarf: acc && acc.kind === 'scarf' ? acc : null, frame: acc && acc.frame || null,
+        jewel: acc && JEWEL[acc.kind] ? acc : null
       };
     }
     return Object.assign({ skin: '#f8d0b0', hair: '#583828', hs: 'short', shirt: '#e04848', pants: '#384878', bag: null, glasses: false }, look, { cap: look.cap || look.bag || '#c84848' });
@@ -1800,11 +1840,16 @@
     if (c.shades && SHADES[dir]) for (const k in SHADES[dir]) rows[k] = c.hs === 'long' && dir === 'down' ? '..ohggggggggho..' : SHADES[dir][k];
     if (c.scarf) for (const k in SCARF[dir]) rows[k] = SCARF[dir][k];
     if (frame > 0) { const wk = WALK[dir][frame - 1]; for (const k in wk) rows[k] = wk[k]; }
+    if (c.top && c.top.skirt) {                          // a dress: skirt over the trousers
+      if (c.top.long) { rows[13] = GOWN[dir][0]; rows[14] = GOWN[dir][1]; }
+      else { rows[13] = SKIRT[dir]; rows[14] = rows[14].replace(/p/g, 's'); }   // bare legs under a short skirt
+    }
     const out = rows.map(r => r.split(''));
     if (c.hs !== 'cap') for (const [r, k] of HILITE[dir]) if (out[r][k] === 'h') out[r][k] = 'H';
     if (!c.bag) for (const row of out) for (let i = 0; i < 16; i++) if (row[i] === 'k') row[i] = 't';
     if (c.top && c.top.marks && c.top.marks[dir]) for (const [r, k, ch] of c.top.marks[dir]) if (out[r][k] !== 'o' && out[r][k] !== '.') out[r][k] = ch;
     if (c.scarf && dir === 'down') { if (out[9][5] === 't') out[9][5] = 'Q'; if (out[10][5] === 't' || out[10][5] === 'k') out[10][5] = 'Q'; }
+    if (c.jewel && JEWEL[c.jewel.kind][dir]) for (const [r, k] of JEWEL[c.jewel.kind][dir]) out[r][k] = 'j';
     return out;
   }
   const sheetCache = {};
@@ -1817,7 +1862,8 @@
       ? { o: C.out, f: c.fur, F: shade(c.fur, 0.75), w: '#fafafa', e: C.out, n: '#f08890' }
       : {
         o: C.out, e: C.out, h: c.hair, H: shade(c.hair, 1.35), s: c.skin, w: '#f8f8f8', t: c.shirt, T: c.top ? c.top.shade : shade(c.shirt, 0.75),
-        k: c.bag || c.shirt, p: c.pants, c: c.cap, C: shade(c.cap, 0.72), g: '#2a2a3a',
+        k: c.bag || c.shirt, p: c.pants, c: c.cap, C: shade(c.cap, 0.72), g: c.frame || '#2a2a3a',
+        d: c.top && c.top.skirt, D: c.top && c.top.skirt && shade(c.top.skirt, 0.78), j: c.jewel && c.jewel.j,
         x: c.top && c.top.x, y: c.top && c.top.y, a: c.hat && c.hat.a, A: c.hat && c.hat.A, b: c.hat && c.hat.b,
         q: c.scarf && c.scarf.q, Q: c.scarf && c.scarf.Q
       };
@@ -1982,6 +2028,82 @@
     return (dishCache[i] = cv);
   }
 
-  window.ART = { TS, C, PALETTE, CLOTHES, buildLayers, charSheet, bikeParts, lookColors, emoteIcon, shade, dishIcon,
+  // ------------------------------------------------------------------ food and drink (vending machines, Fulishe)
+  // 16 x 16 pictures for the shop, the backpack and the bubble over your head while you eat
+  const bottle = (g, body, label, cap) => {
+    box(g, 6, 1, 4, 3, cap); R(g, 6, 4, 4, 1, C.out);
+    box(g, 5, 4, 6, 11, body); R(g, 6, 8, 4, 3, label); P(g, 6, 5, '#ffffff'); P(g, 6, 6, '#ffffff');
+  };
+  const can = (g, body, band) => {
+    box(g, 4, 2, 8, 13, body); R(g, 5, 3, 6, 1, '#d8dce4'); R(g, 5, 8, 6, 3, band); P(g, 5, 5, '#ffffff'); P(g, 5, 6, '#ffffff');
+  };
+  const carton = (g, body, band) => {
+    R(g, 5, 2, 6, 1, C.out); R(g, 4, 3, 8, 2, C.out); R(g, 5, 3, 6, 1, shade(body, 0.85));
+    box(g, 4, 4, 8, 11, body); R(g, 5, 9, 6, 3, band); R(g, 9, 0, 1, 3, '#f8f8f8'); P(g, 9, 0, C.out);
+  };
+  const FOOD_ART = {
+    water: g => bottle(g, '#cfeefc', '#3878e0', '#3878e0'),
+    greentea: g => bottle(g, '#c8e078', '#2f8a4a', '#2f8a4a'),
+    soymilk: g => { carton(g, '#f4f0e0', '#58a848'); P(g, 7, 6, '#c8a060'); P(g, 8, 6, '#c8a060'); },
+    milktea: g => { carton(g, '#e0b888', '#3858c8'); P(g, 7, 6, '#8a5a30'); P(g, 8, 6, '#8a5a30'); },
+    cola: g => { can(g, '#d83838', '#f4f4f4'); P(g, 7, 9, '#d83838'); P(g, 8, 9, '#d83838'); },
+    sports: g => bottle(g, '#8ad0f0', '#f4f4f4', '#2a5ac8'),
+    coffee: g => can(g, '#6a4028', '#f0c030'),
+    teaegg: g => {
+      OE(g, 8, 9, 4, 5, '#b07040'); E(g, 7, 7, 2, 2, '#c88858');
+      L(g, 6, 6, 8, 9, '#6a3a18'); L(g, 8, 9, 6, 12, '#6a3a18'); L(g, 10, 6, 11, 11, '#6a3a18'); L(g, 8, 9, 10, 9, '#6a3a18');
+    },
+    chocolate: g => {
+      box(g, 1, 5, 14, 7, '#6a3a20'); R(g, 2, 6, 5, 5, '#7e4a2a');
+      for (const x of [3, 5]) R(g, x, 6, 1, 5, '#4e2a14'); R(g, 2, 8, 5, 1, '#4e2a14');
+      R(g, 7, 6, 7, 5, '#d83838'); R(g, 8, 8, 5, 1, '#f8d848'); P(g, 7, 6, '#f08080');
+    },
+    chips: g => {
+      box(g, 3, 2, 10, 13, '#f0c030'); for (let x = 4; x < 12; x += 2) { P(g, x, 2, '#c89818'); P(g, x, 14, '#c89818'); }
+      OE(g, 8, 8, 3, 3, '#d83838'); E(g, 8, 8, 2, 2, '#f8d878'); P(g, 7, 7, '#fff0b0');
+      R(g, 4, 4, 8, 1, '#c89818');
+    },
+    riceball: g => {
+      for (let y = 3; y <= 13; y++) { const hw = Math.min(6, 1 + ((y - 3) * 0.6) | 0); R(g, 8 - hw - 1, y, hw * 2 + 2, 1, C.out); R(g, 8 - hw, y, hw * 2, 1, '#fafaf2'); }
+      R(g, 1, 14, 14, 1, C.out); R(g, 5, 9, 6, 5, '#26382a'); R(g, 6, 10, 4, 3, '#33503a'); P(g, 6, 5, '#ffffff');
+    },
+    noodles: g => {
+      L(g, 10, 0, 13, 6, '#c89858'); L(g, 11, 0, 14, 6, '#c89858');                       // chopsticks
+      R(g, 3, 4, 10, 1, C.out); R(g, 3, 5, 10, 2, '#f0d878');                           // noodles on top
+      for (const x of [4, 6, 9, 11]) P(g, x, 5, '#d8b848');
+      R(g, 3, 7, 10, 1, C.out); box(g, 3, 7, 10, 8, '#f8f4ec'); R(g, 4, 9, 8, 3, '#d83838'); R(g, 5, 10, 6, 1, '#f8f4ec');
+    },
+    pineapple: g => {
+      box(g, 2, 5, 12, 9, '#f8f0e0'); box(g, 3, 6, 10, 7, '#e0a848');
+      for (const [x, y] of [[5, 8], [8, 8], [11, 8], [6, 10], [9, 10]]) P(g, x, y, '#b87828');
+      R(g, 4, 7, 8, 1, '#f0c868');
+    },
+    luosifen: g => {
+      [[4, 1], [5, 2], [4, 3], [9, 0], [10, 1], [9, 2], [10, 3]].forEach(([x, y]) => P(g, x, y, '#78c850'));   // the smell
+      R(g, 1, 6, 14, 1, C.out); R(g, 2, 6, 12, 2, '#d84828');                           // red chilli soup
+      [[3, 6], [6, 7], [9, 6], [12, 7]].forEach(([x, y]) => P(g, x, y, '#f8f0d8'));       // rice noodles
+      P(g, 5, 6, '#58a848'); P(g, 11, 6, '#58a848'); P(g, 8, 7, '#f0c030');
+      for (let y = 8; y <= 13; y++) { const ins = y - 8; R(g, 1 + ins, y, 14 - ins * 2, 1, C.out); R(g, 2 + ins, y, 12 - ins * 2, 1, y === 9 ? '#f4f4f4' : '#e8e8f0'); }
+      R(g, 4, 10, 8, 1, '#3878e0'); R(g, 5, 14, 6, 1, C.out);
+    }
+  };
+  const foodCache = {}, bubbleCache = {};
+  function foodIcon(id) {
+    if (foodCache[id]) return foodCache[id];
+    const cv = mk(16, 16);
+    if (FOOD_ART[id]) FOOD_ART[id](cv.getContext('2d'));
+    return (foodCache[id] = cv);
+  }
+  function foodBubble(id) {                              // a speech bubble with the food in it (20 x 21)
+    if (bubbleCache[id]) return bubbleCache[id];
+    const cv = mk(20, 21), g = cv.getContext('2d');
+    R(g, 1, 0, 18, 1, C.out); R(g, 0, 1, 1, 17, C.out); R(g, 19, 1, 1, 17, C.out); R(g, 1, 18, 18, 1, C.out);
+    R(g, 1, 1, 18, 17, '#ffffff');
+    R(g, 8, 19, 4, 1, C.out); R(g, 9, 20, 2, 1, C.out); R(g, 9, 18, 2, 1, '#ffffff'); P(g, 8, 18, '#ffffff'); P(g, 11, 18, '#ffffff');
+    g.drawImage(foodIcon(id), 2, 1);
+    return (bubbleCache[id] = cv);
+  }
+
+  window.ART = { TS, C, PALETTE, CLOTHES, buildLayers, charSheet, bikeParts, lookColors, emoteIcon, shade, dishIcon, foodIcon, foodBubble,
     px: { R, P, E, OE, box, L, TX, TW, H } };
 })();
