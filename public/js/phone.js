@@ -1,5 +1,5 @@
 /* 回憶僑大 NTNU Linkou Days - the phone. It slides up from the bottom-right corner (P key or the
-   PHONE button). The Tasks app lists the mini games so you can play from anywhere on campus:
+   PHONE button). The Mini Games app lists the mini games so you can play from anywhere on campus:
    Lunch Rush, Night Patrol and Class Rush, alone or against a friend by creating or joining a room
    with a 4-letter code. Missions lists goals that pay coins once claimed, Announcements keeps the
    notices you saved from the board in the Administration Building, and NET sells clothes.
@@ -139,7 +139,7 @@
         b.addEventListener('click', () => { SFX.play('select'); show(to); });
         grid.appendChild(b);
       };
-      app(tasksIcon, T('Tasks'), 'tasks');
+      app(tasksIcon, T('Mini Games'), 'tasks');
       app(missionsIcon, T('Missions'), 'missions', hooks.claimable ? hooks.claimable() : 0);
       app(newsIcon, window.I18N && I18N.get() !== 'en' ? T('Announcements') : 'Announce­ments', 'news');
       app(netIcon, 'NET', 'net');
@@ -235,7 +235,7 @@
       read.disabled = !n.url;
       add(read, button(T('REMOVE'), 'alt', () => { if (hooks.unsave) hooks.unsave(n.id); show('news'); }, T('Take it off your phone')));
     } else if (v === 'tasks') {
-      add(header(T('TASKS')));
+      add(header(T('MINI GAMES')));
       if (hooks.busy && hooks.busy()) { add(node('p', 'ph-error', T('You are in the middle of a game right now. Finish it first.'))); return; }
       const task = (title, where, bestText, draw, to) => {
         const item = node('button', 'ph-task');
@@ -304,7 +304,7 @@
       if (!room || !room.code) { add(node('p', 'ph-note', T('Making a room...'))); return; }
       add(node('p', 'ph-note', T('Room code')), node('div', 'ph-code', room.code),
         node('p', 'ph-mode', T('{mode} - BET {n} COINS', { mode: modeText(room.game, room.mode), n: room.bet })),
-        node('p', 'ph-note', T('Tell your friend to open PHONE > TASKS > {game} > MULTIPLAYER > JOIN ROOM and type this code.', { game: gameName(room.game) })),
+        node('p', 'ph-note', T('Tell your friend to open PHONE > MINI GAMES > {game} > MULTIPLAYER > JOIN ROOM and type this code.', { game: gameName(room.game) })),
         node('p', 'ph-wait', T('Waiting for a friend')),
         button(T('CANCEL'), 'alt', cancelRoom));
     } else if (v === 'join') {

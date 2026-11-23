@@ -79,12 +79,20 @@ body.patrol #toast, body.classrush #toast { top: 60px; }
 /* ---------- dialog (classic handheld text box) */
 
 /* ---------- help */
-#help { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(8, 8, 16, 0.55); padding: 16px; }
-.help-box { max-width: 560px; padding: 20px 22px; font-size: calc(9px * var(--fs)); line-height: 1.9; }
-.help-box h2 { margin: 0 0 14px; font-size: calc(13px * var(--fs)); color: var(--gold); font-weight: normal; }
-.keys { display: grid; gap: 8px; margin-bottom: 14px; }
-.keys div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.keys span { margin-left: auto; color: #c8d4f0; }
+#help { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(8, 8, 16, 0.6); padding: 12px; }
+/* the help screen always fits the screen and scrolls if it has to */
+.help-box { width: min(900px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain;
+  touch-action: pan-y; padding: 16px 18px; font-size: calc(8px * var(--fs)); line-height: 1.75; }
+.help-box h2 { margin: 0 0 12px; text-align: center; font-size: calc(13px * var(--fs)); color: var(--gold); font-weight: normal; }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); column-gap: 24px; row-gap: 7px; margin-bottom: 12px; }
+body.touch .help-box .keys { display: none; }          /* no keyboard on a phone: the touch tip says how to move */
+.help-tip { margin: 0 0 10px; padding: 8px 10px; text-align: center; background: rgba(255, 214, 102, 0.1); border: 2px solid rgba(255, 214, 102, 0.35); border-radius: 6px; }
+.help-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; }
+.help-cards p { margin: 0; padding: 8px 10px; background: rgba(255, 255, 255, 0.05); border: 2px solid rgba(0, 0, 0, 0.35); border-radius: 6px; }
+.help-box > .dim { margin: 12px 0 0; text-align: center; }
+.keys div { display: flex; align-items: center; gap: 6px; }
+.keys kbd { flex: none; }
+.keys span { margin-left: 8px; min-width: 0; color: #c8d4f0; }   /* the label stays beside its keys and wraps there */
 kbd { font-family: var(--font); font-size: calc(8px * var(--fs)); padding: 4px 6px; background: var(--paper); color: var(--ink); border-radius: 4px; box-shadow: 0 2px 0 #7a86a8; }
 .gold { color: var(--gold); font-weight: normal; }
 .dim { color: #8890a8; margin-bottom: 0; }
@@ -243,7 +251,7 @@ body.touch .dock-btn kbd { display: none; }
 .bag-row { display: flex; gap: 8px; align-items: stretch; margin: -2px 0 12px; }
 .bag-row .bag-coins { flex: 1; margin: 0; }
 .bag-id-btn { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: calc(8px * var(--fs)); color: var(--ink); background: #f8e0a8; border: 2px solid var(--ink); border-radius: 6px; box-shadow: inset 0 -3px 0 #c8a060; }
-.idc-ic { width: 18px; height: 13px; background: linear-gradient(#2a5ac8 0 35%, #fbf6e8 35%); border: 2px solid var(--ink); border-radius: 2px; flex: none; }
+.idc-ic { width: 18px; height: 13px; background: linear-gradient(#990f1e 0 35%, #fbf6e8 35%); border: 2px solid var(--ink); border-radius: 2px; flex: none; }
 button.bag-slot { cursor: pointer; font-family: var(--font); }
 .bag-slot .ic { width: 72%; height: 72%; image-rendering: pixelated; }
 .bag-slot.on { background: #8a5a2a; outline: 3px solid var(--gold); outline-offset: -3px; }
@@ -371,7 +379,6 @@ body:not(.touch) .touch-only { display: none; }
   #stick-zone { width: 42vw; height: 78vh; }
   .ab { right: 14px; bottom: 14px; }
   #phone { height: calc(100vh - 20px); bottom: 10px; }
-  .help-box { max-height: calc(100vh - 24px); overflow-y: auto; }
   .lr-card-in, .np-card .lr-card-in { max-height: calc(100vh - 40px); overflow-y: auto; padding: 12px 14px; font-size: calc(8px * var(--fs)); line-height: 1.7; }
   /* Lunch Rush: the kitchen on the left, the dishes on the right, so nothing needs scrolling */
   .lr-box { width: min(920px, 100%); padding: 8px; gap: 6px; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);

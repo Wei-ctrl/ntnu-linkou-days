@@ -48,7 +48,7 @@ I18N.add('zh', {
   "Close the phone": "關閉手機",
   "NO INTERNET CONNECTION": "沒有網路連線",
   "There is no signal inside the Auditorium. Step outside to use your phone.": "大禮堂裡沒有訊號。走到外面才能使用手機。",
-  "Tasks": "任務",
+  "Mini Games": "小遊戲",
   "Missions": "挑戰",
   "Announcements": "公告",
   "YOUR LOOK": "你的造型",
@@ -70,7 +70,6 @@ I18N.add('zh', {
   "Opens the official page": "開啟官方網頁",
   "REMOVE": "移除",
   "Take it off your phone": "從手機移除",
-  "TASKS": "任務",
   "You are in the middle of a game right now. Finish it first.": "你正在進行遊戲，請先完成。",
   "Best: {n}": "最佳：{n}",
   "All over campus": "整個校園",
@@ -105,7 +104,7 @@ I18N.add('zh', {
   "Making a room...": "建立房間中…",
   "Room code": "房間代碼",
   "{mode} - BET {n} COINS": "{mode} - 賭注 {n} 枚金幣",
-  "Tell your friend to open PHONE > TASKS > {game} > MULTIPLAYER > JOIN ROOM and type this code.": "請朋友打開 手機 > 任務 > {game} > 多人模式 > 加入房間，輸入這個代碼。",
+  "Tell your friend to open PHONE > MINI GAMES > {game} > MULTIPLAYER > JOIN ROOM and type this code.": "請朋友打開 手機 > 小遊戲 > {game} > 多人模式 > 加入房間，輸入這個代碼。",
   "Waiting for a friend": "等待朋友加入",
   "CANCEL": "取消",
   "Type your friend's 4-letter room code.": "輸入朋友的 4 碼房間代碼。",
@@ -300,7 +299,7 @@ I18N.add('zh', {
   "Serve 10 students in Lunch Rush.": "在午餐大作戰服務 10 位學生。",
   "Catch 3 smokers in Night Patrol.": "在夜間巡邏抓到 3 個抽菸者。",
   "Make 3 classes on time in Class Rush.": "在趕上課中準時上 3 堂課。",
-  "Play a multiplayer match against a friend (Tasks > any game > Multiplayer).": "和朋友玩一場多人對戰（任務 > 任一遊戲 > 多人模式）。",
+  "Play a multiplayer match against a friend (Mini Games > any game > Multiplayer).": "和朋友玩一場多人對戰（小遊戲 > 任一遊戲 > 多人模式）。",
   "Walk into every building on campus.": "走進校園裡的每一棟建築。",
   "Visit all six student dorms.": "參觀全部六棟學生宿舍。",
   "Visit the Lake, the Athletic Field, the Tennis Courts and the Lotus Pond.": "去湖畔、田徑場、網球場和荷花池走走。",
@@ -550,9 +549,9 @@ I18N.add('zh', {
   "Explore the campus - chat - play with friends": "探索校園 - 聊天 - 和朋友一起玩",
   "On a phone or tablet: touch the lower-left corner and <b class=\"gold\">drag</b> to walk. Drag further to <b class=\"gold\">run</b> (the knob turns gold).": "在手機或平板上：按住左下角並<b class=\"gold\">拖曳</b>來走路。拖得更遠就能<b class=\"gold\">跑步</b>（搖桿會變成金色）。",
   "Explore the campus with your friends. Walk into any building through its door; <b class=\"gold\">stairs</b> at the end of a hallway lead to the other floors. Visit <b class=\"gold\">Fulishe</b> for the mini mart and canteen.": "和朋友一起探索校園。從門口走進任何一棟建築；走廊盡頭的<b class=\"gold\">樓梯</b>通往其他樓層。到<b class=\"gold\">福利社</b>逛逛小超市和餐廳。",
-  "Play <b class=\"gold\">LUNCH RUSH</b> from your phone (P &gt; Tasks) or on the yellow mat behind the cafeteria counter. On your own you earn <b class=\"gold\">2 COINS</b> per student; against a friend you bet coins and the winner takes the loser's bet. Your coins are in your backpack (I).": "用手機（P &gt; 任務）或在餐廳櫃檯後的黃色地墊上玩<b class=\"gold\">午餐大作戰</b>。自己玩時每服務一位學生得 <b class=\"gold\">2 枚金幣</b>；和朋友對戰時下注金幣，贏家拿走輸家的賭注。你的金幣在背包裡（I）。",
-  "On a <b class=\"gold\">NIGHT PATROL</b> (P &gt; Tasks) the campus goes dark and students sneak off to smoke. Follow the glowing cigarettes and walk right up to a smoker to catch them. Sneak up from behind: from the front they see you, and running is loud. The orange squares around a smoker show where they will notice you. <b class=\"gold\">5 COINS</b> per catch.": "在<b class=\"gold\">夜間巡邏</b>（P &gt; 任務）時校園一片漆黑，學生偷偷溜去抽菸。跟著發亮的菸頭，走到抽菸者身邊就能抓到他們。從背後偷偷接近：從正面他們會看到你，跑步也很大聲。抽菸者周圍的橘色方格就是他們會注意到你的範圍。每抓到一個得 <b class=\"gold\">5 枚金幣</b>。",
-  "In <b class=\"gold\">CLASS RUSH</b> (P &gt; Tasks) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and run!": "在<b class=\"gold\">趕上課</b>（P &gt; 任務）中你睡過頭了：要在每次鐘響前趕到校園各處的 5 堂課。跟著黃色箭頭穿過門、爬上樓梯，快跑！",
+  "Play <b class=\"gold\">LUNCH RUSH</b> from your phone (P &gt; Mini Games) or on the yellow mat behind the cafeteria counter. On your own you earn <b class=\"gold\">2 COINS</b> per student; against a friend you bet coins and the winner takes the loser's bet. Your coins are in your backpack (I).": "用手機（P &gt; 小遊戲）或在餐廳櫃檯後的黃色地墊上玩<b class=\"gold\">午餐大作戰</b>。自己玩時每服務一位學生得 <b class=\"gold\">2 枚金幣</b>；和朋友對戰時下注金幣，贏家拿走輸家的賭注。你的金幣在背包裡（I）。",
+  "On a <b class=\"gold\">NIGHT PATROL</b> (P &gt; Mini Games) the campus goes dark and students sneak off to smoke. Follow the glowing cigarettes and walk right up to a smoker to catch them. Sneak up from behind: from the front they see you, and running is loud. The orange squares around a smoker show where they will notice you. <b class=\"gold\">5 COINS</b> per catch.": "在<b class=\"gold\">夜間巡邏</b>（P &gt; 小遊戲）時校園一片漆黑，學生偷偷溜去抽菸。跟著發亮的菸頭，走到抽菸者身邊就能抓到他們。從背後偷偷接近：從正面他們會看到你，跑步也很大聲。抽菸者周圍的橘色方格就是他們會注意到你的範圍。每抓到一個得 <b class=\"gold\">5 枚金幣</b>。",
+  "In <b class=\"gold\">CLASS RUSH</b> (P &gt; Mini Games) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and run!": "在<b class=\"gold\">趕上課</b>（P &gt; 小遊戲）中你睡過頭了：要在每次鐘響前趕到校園各處的 5 堂課。跟著黃色箭頭穿過門、爬上樓梯，快跑！",
   "Walk into a <b class=\"gold\">YouBike</b> rack to ride a bike outside (B or GET OFF to stop), and walk into a <b class=\"gold\">bench</b> to sit down.": "走向<b class=\"gold\">YouBike</b>停車架就能在戶外騎車（按 B 或「下車」停止），走向<b class=\"gold\">長椅</b>就能坐下。",
   "Open <b class=\"gold\">MISSIONS</b> on your phone for goals that pay coins, spend them on clothes in the <b class=\"gold\">NET</b> app, and walk into the <b class=\"gold\">notice board</b> in the Administration Building 1F to read school announcements.": "在手機打開<b class=\"gold\">挑戰</b>完成目標賺金幣，到 <b class=\"gold\">NET</b> 應用程式買衣服，再走向行政大樓一樓的<b class=\"gold\">公告欄</b>閱讀學校公告。",
   "<b class=\"gold\">SETTINGS</b> (top right) has the sound, the language, and a button to change to another student.": "右上角的<b class=\"gold\">設定</b>可以調整聲音、語言，也有切換到其他學生的按鈕。",
@@ -660,4 +659,10 @@ I18N.add('zh', {
   "An 8-bit campus game about our days at NTNU Linkou.": "一款記錄我們在臺師大林口校區日子的像素校園遊戲。",
   "DEVELOPERS": "開發團隊",
   "Watch out: once in a while a <b class=\"gold\">snake</b> comes after you outside. It is faster than walking, so run into a building! Three bites cost you <b class=\"gold\">20 COINS</b> and you wake up in the Health Center.": "小心：偶爾會有一條<b class=\"gold\">蛇</b>在戶外追你。牠比走路快，所以快跑進建築物裡！被咬三次會損失 <b class=\"gold\">20 枚金幣</b>，並在健康中心醒來。"
+});
+
+// The stairs signs
+I18N.add('zh', {
+  "UP": "上樓",
+  "DN": "下樓"
 });

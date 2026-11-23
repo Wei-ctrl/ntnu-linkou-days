@@ -30,7 +30,7 @@
     bikerack: { w: 3 }, bus: { w: 7, h: 3 }, car: { w: 2, h: 3 }, busstop: { w: 3, ext: 1 },
     goal: { h: 3 }, bleachers: { w: 6, h: 2 }, hoop: { ext: 1 }, slide: { w: 2, h: 3 },
     swings: { w: 4, h: 2 }, seesaw: { w: 3 }, sandcastle: {}, picnic: { w: 3, h: 2 },
-    fence: {}, pillar: { ext: 2 }, signpost: {},
+    fence: {}, pillar: { ext: 2 }, signpost: {}, stairsplit: { h: 2 },
     noticeboard: { w: 2, ext: 1 }, mailbox: {}, hydrant: {}, scarecrow: { ext: 1 },
     lily: { decal: true }, duck: { decal: true }, fieldlines: { decal: true },
     courtlines: { decal: true }, stalls: { decal: true },
@@ -450,7 +450,7 @@
     put(m, 'plant', 1, 14);
     // stairs up to the second floor at the east end of the hallway
     fill(m, 30, 14, 1, 2, T.STAIRUP);
-    warp(m, 30, 14, 'lequn2', 25, 14, 'left'); warp(m, 30, 15, 'lequn2', 25, 14, 'left');
+    warp(m, 30, 14, 'lequn2', 25, 15, 'left'); warp(m, 30, 15, 'lequn2', 25, 15, 'left');
     m.mats = [{ x: 15, y: 19 }, { x: 16, y: 19 }];
     region(m, 1, 0, 14, 11, 'Classroom 1-A');
     region(m, 17, 0, 14, 11, 'Science Lab');
@@ -662,16 +662,18 @@
       region(m, x0, 0, RW, 9, r.name);
     });
     put(m, 'plant', 1, 12); put(m, 'plant', 1, 15);
+    // stairs at the right end of the hallway. With both, they are split: up at the top, a post with UP / DN
+    // plates in the middle, down at the bottom. You arrive next to the stairs that lead back.
+    const both = !!(o.up && o.down);
     if (o.up) {
-      fill(m, w - 2, 12, 1, 2, T.STAIRUP);
-      const a = o.upAt || { x: w - 3, y: 14 };
-      warp(m, w - 2, 12, o.up, a.x, a.y, 'left'); warp(m, w - 2, 13, o.up, a.x, a.y, 'left');
+      const a = o.upAt || { x: w - 3, y: 15 };
+      for (const y of both ? [12] : [12, 13]) { fill(m, w - 2, y, 1, 1, T.STAIRUP); warp(m, w - 2, y, o.up, a.x, a.y, 'left'); }
     }
     if (o.down) {
-      fill(m, w - 2, 14, 1, 2, T.STAIRDN);
       const a = o.downAt || { x: w - 3, y: 12 };
-      warp(m, w - 2, 14, o.down, a.x, a.y, 'left'); warp(m, w - 2, 15, o.down, a.x, a.y, 'left');
+      for (const y of both ? [15] : [14, 15]) { fill(m, w - 2, y, 1, 1, T.STAIRDN); warp(m, w - 2, y, o.down, a.x, a.y, 'left'); }
     }
+    if (both) put(m, 'stairsplit', w - 2, 13);
     if (o.exit) { fill(m, mid - 1, 16, 2, 1, T.MAT); m.mats = [{ x: mid - 1, y: 16 }, { x: mid, y: 16 }]; }
     region(m, 0, 9, w, 8, o.hall || 'Hallway');
     return m;

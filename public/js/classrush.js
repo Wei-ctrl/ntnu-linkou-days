@@ -340,7 +340,7 @@
     ctx.strokeText(s, v.w / 2, v.h * 0.38); ctx.fillStyle = col; ctx.fillText(s, v.w / 2, v.h * 0.38);
     ctx.restore();
   }
-  // the phone's Tasks icon: a school bell
+  // the phone's Mini Games icon: a school bell
   function icon(g) {
     const { R, P, box } = A.px;
     box(g, 1, 1, 14, 14, '#2a5a8a', '#0c0c18');

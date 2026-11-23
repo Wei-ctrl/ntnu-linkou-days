@@ -11,18 +11,26 @@
   const BITES = 3, FINE = 20;                // three bites cost 20 coins
   const CHECK_MS = 10000, CHANCE = 0.02;     // every 10 s outside: a 1 in 50 chance, so about once every 8 minutes
   const FIRST_MS = 90000, REST_MS = 300000;  // none in your first 90 s, and at least 5 minutes between snakes
+  // near the lake snakes are much more common: 1 in 4 every 10 s (about every 40 s), 90 s rest, and they come
+  // out of the lakeside. "Near" is inside The Lake area or up to LAKE_NEAR tiles from it.
+  const LAKE = 'The Lake', LAKE_NEAR = 3, LAKE_CHANCE = 0.25, LAKE_REST_MS = 90000;
   const GIVE_UP_MS = 75000, STUCK_MS = 4000; // it gives up after 75 s, or after 4 s with no way to reach you
   const BITE_GAP_MS = 1100, BITE_PAUSE_MS = 650;
-  const TRAIL = 6;                           // the head and four body segments follow the last tiles
+  const TRAIL = 5;                           // the head and three body segments follow the last tiles
   const DIRS4 = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-  let hooks = {}, sn = null, nextCheck = 0, notBefore = 0, flash = null, redUntil = 0, last = 0;
+  let hooks = {}, sn = null, nextCheck = 0, notBefore = 0, notBeforeLake = 0, flash = null, redUntil = 0, last = 0;
   const floaters = [];
   const others = new Map();                  // player id -> that player's snake, for drawing
 
   function init(h) {
     hooks = h || {};
     const t = performance.now();
-    notBefore = t + FIRST_MS; nextCheck = t + CHECK_MS;
+    notBefore = notBeforeLake = t + FIRST_MS; nextCheck = t + CHECK_MS;
+  }
+  function lakeArea() { return (campus().regions || []).find(r => r.name === LAKE) || null; }
+  function nearLake(x, y) {
+    const r = lakeArea();
+    return !!r && x >= r.x - LAKE_NEAR && y >= r.y - LAKE_NEAR && x < r.x + r.w + LAKE_NEAR && y < r.y + r.h + LAKE_NEAR;
   }
   const campus = () => hooks.maps.campus;
   const passable = (m, x, y) => !hooks.W.isSolid(m, x, y) && !hooks.W.warpAt(m, x, y);
@@ -46,13 +54,15 @@
     }
     return null;
   }
-  // a walkable tile 10 to 16 steps away from (px, py)
-  function spawnSpot(m, px, py) {
+  // a walkable tile 10 to 16 steps away from (px, py); with an area, a tile inside it if there is one (6 to 14 steps)
+  function spawnSpot(m, px, py, area) {
     const w = m.w, dist = new Int16Array(m.w * m.h).fill(-1), q = [py * w + px], ring = [];
     dist[q[0]] = 0;
     for (let i = 0; i < q.length; i++) {
       const c = q[i], d = dist[c];
-      if (d >= 10) ring.push(c);
+      const cx = c % w, cy = (c / w) | 0;
+      const inArea = area && cx >= area.x && cy >= area.y && cx < area.x + area.w && cy < area.y + area.h;
+      if (area ? inArea && d >= 6 && d <= 14 : d >= 10) ring.push(c);
       if (d >= 16) continue;
       for (const [dx, dy] of DIRS4) {
         const nx = c % w + dx, ny = ((c / w) | 0) + dy;
@@ -62,7 +72,7 @@
         dist[n] = d + 1; q.push(n);
       }
     }
-    if (!ring.length) return null;
+    if (!ring.length) return area ? spawnSpot(m, px, py, null) : null;
     const c = ring[(Math.random() * ring.length) | 0];
     return [c % w, (c / w) | 0];
   }
@@ -70,7 +80,7 @@
   function spawn(now) {
     const me = hooks.me();
     if (me.map !== 'campus') return false;
-    const at = spawnSpot(campus(), me.x, me.y);
+    const at = spawnSpot(campus(), me.x, me.y, nearLake(me.x, me.y) ? lakeArea() : null);
     if (!at) return false;
     const [x, y] = at;
     sn = {
@@ -87,7 +97,7 @@
   function end(now, why) {
     if (!sn) return;
     sn = null; flash = null;
-    notBefore = now + REST_MS;
+    notBefore = now + REST_MS; notBeforeLake = now + LAKE_REST_MS;
     if (hooks.send) hooks.send({ t: 'snake', off: true });
     if (why === 'escaped') { if (hooks.toast) hooks.toast('You escaped from the snake!'); if (hooks.escaped) hooks.escaped(); SFX.play('select'); }
     else if (why === 'tired' && hooks.toast) hooks.toast('The snake got tired and slithered away.');
@@ -113,7 +123,9 @@
     if (!sn) {
       if (now < nextCheck) return;
       nextCheck = now + CHECK_MS;
-      if (now < notBefore || me.map !== 'campus' || !hooks.allowed() || Math.random() >= CHANCE) return;
+      if (me.map !== 'campus' || !hooks.allowed()) return;
+      const lake = nearLake(me.x, me.y);
+      if (now < (lake ? notBeforeLake : notBefore) || Math.random() >= (lake ? LAKE_CHANCE : CHANCE)) return;
       spawn(now);
       return;
     }
@@ -166,8 +178,7 @@
   // ------------------------------------------------------------------ drawing
   // pixel patterns: o outline, g green, G dark green spots, y yellow belly, w eye white, k pupil
   const HEAD = [                                                       // facing down
-    '..oooooo..', '.oggggggo.', 'oggGggGggo', 'oggggggggo', 'owkggggwko',
-    'oggggggggo', 'oggGggGggo', '.oyyyyyyo.', '..oyyyyo..', '...oooo...'
+    '.oooooo.', 'oggggggo', 'ogGggGgo', 'owkggwko', 'oggggggo', '.oyyyyo.', '..oooo..'
   ];
   const COL = { o: '#16240f', g: '#5aae3a', G: '#2f6a20', y: '#e8d860', w: '#ffffff', k: '#16240f', r: '#e83a3a' };
   const cache = {};
@@ -188,7 +199,7 @@
     const key = 'h' + dir + tongue;
     if (cache[key]) return cache[key];
     let rows = HEAD.slice();
-    if (tongue) rows = rows.concat(['....rr....', '...r..r...']); else rows = rows.concat(['..........', '..........']);
+    if (tongue) rows = rows.concat(['...rr...', '..r..r..']); else rows = rows.concat(['........', '........']);
     return sprite(key, rotate(rows, TURNS[dir] || 0));
   }
   const lerp = (a, b, p) => a + (b - a) * p;
@@ -213,8 +224,8 @@
       if (!len) continue;
       const nx = -(by - ay) / len, ny = (bx - ax) / len;               // sideways, for the slither
       for (let d = 0; d < len; d += 1) {
-        const t = d / len, along = dist + d, wave = Math.sin(now / 130 - along / 9) * 1.6 * Math.min(1, along / 10);
-        samples.push([ax + (bx - ax) * t + nx * wave, ay + (by - ay) * t + ny * wave, Math.max(1.2, 3.4 - (along / total) * 2.4), along]);
+        const t = d / len, along = dist + d, wave = Math.sin(now / 130 - along / 9) * 1.3 * Math.min(1, along / 10);
+        samples.push([ax + (bx - ax) * t + nx * wave, ay + (by - ay) * t + ny * wave, Math.max(1, 2.6 - (along / total) * 1.7), along]);
       }
       dist += len;
     }
@@ -226,7 +237,7 @@
     for (let i = samples.length - 1; i >= 0; i--) disc(samples[i][0], samples[i][1], samples[i][2] + 1, COL.o);
     for (let i = samples.length - 1; i >= 0; i--) disc(samples[i][0], samples[i][1], samples[i][2], COL.g);
     ctx.fillStyle = COL.G;
-    for (const [wx, wy, r, along] of samples) if (r > 1.6 && Math.round(along) % 7 === 0) ctx.fillRect((Math.round(wx) - v.camX) * S, (Math.round(wy) - 1 - v.camY) * S, S, S);
+    for (const [wx, wy, r, along] of samples) if (r > 1.4 && Math.round(along) % 6 === 0) ctx.fillRect((Math.round(wx) - v.camX) * S, (Math.round(wy) - 1 - v.camY) * S, S, S);
     let [hx, hy] = at(0);
     if (mine && now - s.lunge < 170) { const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[s.dir]; hx += dx * 0.3; hy += dy * 0.3; }
     const [x, y] = scr(hx, hy), img = headSprite(s.dir, ((now / 260) | 0) % 3 === 0 ? 1 : 0);
@@ -290,6 +301,7 @@
     active: () => !!sn, bites: () => (sn ? sn.bites : 0),
     stop: () => end(performance.now(), 'stop'),
     spawnNow: () => { if (sn) return true; return spawn(performance.now()); },    // for testing
+    nearLake: () => { const me = hooks.me(); return me.map === 'campus' && nearLake(me.x, me.y); },
     FINE, STEP_MS
   };
 })();

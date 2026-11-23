@@ -34,7 +34,7 @@
       { id: 'lunch', group: 'MINI GAMES', title: 'Lunch Shift', text: 'Serve 10 students in Lunch Rush.', reward: 10, on: 'lunch-served', goal: 10 },
       { id: 'patrol', group: 'MINI GAMES', title: 'Night Watch', text: 'Catch 3 smokers in Night Patrol.', reward: 10, on: 'patrol-catch', goal: 3 },
       { id: 'class', group: 'MINI GAMES', title: 'Good Student', text: 'Make 3 classes on time in Class Rush.', reward: 10, on: 'class-ontime', goal: 3 },
-      { id: 'friend', group: 'MINI GAMES', title: 'Friendly Match', text: 'Play a multiplayer match against a friend (Tasks > any game > Multiplayer).', reward: 15, on: 'mp-match' },
+      { id: 'friend', group: 'MINI GAMES', title: 'Friendly Match', text: 'Play a multiplayer match against a friend (Mini Games > any game > Multiplayer).', reward: 15, on: 'mp-match' },
       // explore the campus
       { id: 'buildings', group: 'EXPLORE', title: 'Campus Explorer', text: 'Walk into every building on campus.', reward: 50, on: 'enter', set: places.map(p => p.id), names: places },
       { id: 'dorms', group: 'EXPLORE', title: 'Dorm Tour', text: 'Visit all six student dorms.', reward: 20, on: 'enter', set: dorms, names: places.filter(p => dorms.includes(p.id)) },

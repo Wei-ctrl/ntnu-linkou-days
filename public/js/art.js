@@ -417,16 +417,18 @@
         break;
       }
       case T.STAIRUP: case T.STAIRDN: {
-        const up = t === T.STAIRUP;
-        R(g, ox, oy, 16, 16, '#4a3a2c');
-        for (let i = 0; i < 4; i++) {                       // four steps per tile; going up they get lighter
-          const yy = oy + i * 4, c = shade('#c8a070', up ? 1.12 - i * 0.07 : 0.98 - i * 0.12);
-          R(g, ox + 1, yy, 14, 3, c); R(g, ox + 1, yy, 14, 1, shade(c, 1.15)); R(g, ox + 1, yy + 3, 14, 1, '#3a2c20');
+        // up: light steps with green rails and a green arrow; down: darker steps with orange rails and arrow
+        const up = t === T.STAIRUP, rail = up ? '#2f8a4a' : '#c8642a', arrow = up ? '#1f6a36' : '#ffb060';
+        R(g, ox, oy, 16, 16, up ? '#4a3a2c' : '#2a2026');
+        for (let i = 0; i < 4; i++) {                       // four steps per tile; up gets lighter, down gets darker
+          const yy = oy + i * 4, c = up ? shade('#d8b878', 1.12 - i * 0.07) : shade('#9a8a80', 0.98 - i * 0.14);
+          R(g, ox + 2, yy, 12, 3, c); R(g, ox + 2, yy, 12, 1, shade(c, 1.15)); R(g, ox + 2, yy + 3, 12, 1, '#2a2018');
         }
-        R(g, ox, oy, 1, 16, '#2e241a'); R(g, ox + 15, oy, 1, 16, '#2e241a');
-        const ax = ox + 7, ay = oy + 5;                     // arrow
-        for (let k = 0; k < 4; k++) R(g, ax - k + (up ? 0 : 0), up ? ay + k : ay + 5 - k, 2 + k * 2, 1, up ? '#ffffff' : '#ffe066');
-        R(g, ax, up ? ay + 4 : ay - 1, 2, 3, up ? '#ffffff' : '#ffe066');
+        R(g, ox, oy, 2, 16, rail); R(g, ox + 14, oy, 2, 16, rail);
+        R(g, ox, oy, 1, 16, shade(rail, 0.6)); R(g, ox + 15, oy, 1, 16, shade(rail, 0.6));
+        const ax = ox + 7, ay = oy + 5;                     // the arrow
+        for (let k = 0; k < 4; k++) R(g, ax - k, up ? ay + k : ay + 5 - k, 2 + k * 2, 1, arrow);
+        R(g, ax, up ? ay + 4 : ay - 1, 2, 3, arrow);
         break;
       }
       case T.MAT: {
@@ -1288,6 +1290,13 @@
       TX(g, 'HOME', X + 6, Y + 4, '#f8d030'); TX(g, 'GUEST', X + 38, Y + 4, '#f8d030');
       TX(g, '21', X + 5, Y + 12, '#ff5040', 2); TX(g, '18', X + 39, Y + 12, '#ff5040', 2);
       TX(g, '4:20', X + 25, Y + 22, '#80e060');
+    },
+    stairsplit(g, o, X, Y) {                 // the post between the stairs up (above) and down (below)
+      box(g, X + 2, Y + 1, 12, 30, '#6a6a7e'); R(g, X + 3, Y + 2, 10, 1, '#9a9ab0');
+      box(g, X + 3, Y + 3, 10, 12, '#2f8a4a'); box(g, X + 3, Y + 17, 10, 12, '#c8642a');
+      for (let k = 0; k < 3; k++) { R(g, X + 7 - k, Y + 5 + k, 2 + k * 2, 1, '#ffffff'); R(g, X + 7 - k, Y + 27 - k, 2 + k * 2, 1, '#ffffff'); }
+      TX(g, 'UP', X + 5, Y + 9, '#ffffff'); TX(g, 'DN', X + 5, Y + 19, '#ffffff');
+      noteSign(X + 3, Y + 3, 10, 12, 'UP', '#2f8a4a', '#ffffff'); noteSign(X + 3, Y + 17, 10, 12, 'DN', '#c8642a', '#ffffff');
     },
     wallsign(g, o, X, Y, f, w) {
       const Wp = w * 16, c = o.color || '#3a5a3a', label = o.label || '';

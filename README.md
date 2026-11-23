@@ -38,7 +38,7 @@ To test multiplayer by yourself, open two browser windows and pick different nam
 | X / Esc | Close the help screen |
 | Enter / T | Open chat (Enter or the SEND button sends; the log then hides) |
 | 1-5 | Emotes: ! ? heart note drop |
-| P | Phone (the Tasks app starts mini games from anywhere) |
+| P | Phone (the Mini Games app starts mini games from anywhere) |
 | I | Backpack |
 | M | Sound on/off |
 | B | Get off a YouBike |
@@ -81,7 +81,8 @@ Roughly 1 tile = 7 m, with north at the top. The forested hillside wraps around 
   400 m track with a football pitch and reviewing stand
 
 You can walk into every building through its door. Buildings with more than one floor have **stairs** at the right
-end of the hallway (the white arrow goes up, the yellow arrow goes down).
+end of the hallway. Stairs **up** have green rails and a green arrow; stairs **down** have orange rails and an orange
+arrow. On floors with both, they are split by a post with **UP** and **DN** signs: up is above the post, down below it.
 
 | Building | Floors | Inside |
 | --- | --- | --- |
@@ -104,7 +105,7 @@ You can't talk to them. There are three mini games to play: Lunch Rush, Night Pa
 
 ## Mini game: Lunch Rush
 
-Open your **phone** (P, or the PHONE button in the top-left corner) and go to **Tasks > Lunch Rush**. You can play
+Open your **phone** (P, or the PHONE button in the top-left corner) and go to **Mini Games > Lunch Rush**. You can play
 from anywhere on campus. You can also walk into the Student Cafeteria kitchen (through the doorway at the east end of
 the counter) and stand on the blinking **yellow mat**.
 
@@ -118,7 +119,7 @@ the counter) and stand on the blinking **yellow mat**.
 
 ### Playing a friend
 
-On the phone: **Tasks > Lunch Rush > Multiplayer**.
+On the phone: **Mini Games > Lunch Rush > Multiplayer**.
 
 - **Create room**: pick a mode, then **set a bet** (10, 25, 50, 100, or type an amount up to what you have). You get a
   4-letter room code. Send it to your friend.
@@ -137,7 +138,7 @@ The server sends the orders, checks every lunch box, keeps score and picks the w
 
 ## Mini game: Night Patrol
 
-A hide and seek game. Open your phone and go to **Tasks > Night Patrol**. You are taken to the Pedestrian Plaza, night falls
+A hide and seek game. Open your phone and go to **Mini Games > Night Patrol**. You are taken to the Pedestrian Plaza, night falls
 and the campus goes dark. Some students have sneaked off to **smoke** in quiet corners, and your job is to catch them.
 
 - You carry a **flashlight**; lamp posts light up the paths. Everything else is dark.
@@ -155,7 +156,7 @@ and the campus goes dark. Some students have sneaked off to **smoke** in quiet c
 - On your own: **8 smokers, 3 minutes**. You earn **5 coins per catch** and **20 more** for catching all 8. Your best is saved.
   **END** stops the patrol early and you keep the coins for what you caught.
 
-**Playing a friend**: **Tasks > Night Patrol > Multiplayer**, then create a room with a bet or join one with a code
+**Playing a friend**: **Mini Games > Night Patrol > Multiplayer**, then create a room with a bet or join one with a code
 (rooms and bets work the same way as in Lunch Rush). You both hunt the **same 8 smokers** and can see each other's
 flashlights; whoever catches more wins the bet. **LEAVE** mid-match loses your bet.
 
@@ -163,7 +164,7 @@ The server moves the smokers and decides every catch.
 
 ## Mini game: Class Rush
 
-You overslept! Open your phone and go to **Tasks > Class Rush**. You wake up in a random dorm room (2F-4F), and the
+You overslept! Open your phone and go to **Mini Games > Class Rush**. You wake up in a random dorm room (2F-4F), and the
 school day has **5 periods**.
 
 - Each period names a class and its room, for example **CHEMISTRY: Chemistry Lab, Science Hall**. Get inside the room
@@ -179,7 +180,7 @@ school day has **5 periods**.
 - On your own: **4 coins** per class on time, **+1** for every 3 seconds to spare, **+10** for a perfect day (5/5). Your best
   is saved. **END** goes home early and you keep what you earned.
 
-**Playing a friend**: **Tasks > Class Rush > Multiplayer**, then create or join a room with a bet. You both wake up in the
+**Playing a friend**: **Mini Games > Class Rush > Multiplayer**, then create or join a room with a bet. You both wake up in the
 same room and race to the same classes: **first** into the room gets **2 points**, second (still on time) gets **1**. A period
 ends when you are both in class or the bell rings. Most points after 5 periods wins the bet.
 
@@ -187,7 +188,7 @@ ends when you are both in class or the bell rings. Most points after 5 periods w
 
 - The **phone** slides up from the bottom-right corner (P, or the PHONE button). Close it with the red **X** at its top
   right, P or Esc. It has four apps:
-  - **Tasks** lists the mini games (Lunch Rush, Night Patrol and Class Rush). **JOIN ROOM** works for any game; the phone
+  - **Mini Games** lists the mini games (Lunch Rush, Night Patrol and Class Rush). **JOIN ROOM** works for any game; the phone
     shows which game the room plays.
   - **Missions**: goals that pay coins (see below). A red number on the app and on the PHONE button shows how many are
     ready to claim.
@@ -213,7 +214,7 @@ ends when you are both in class or the bell rings. Most points after 5 periods w
 
 ## Student ID card
 
-Press **STUDENT ID** in the backpack to see your card: your student's picture, name, student number, account age (how
+Press **STUDENT ID** in the backpack to see your crimson card: your student's picture, name, student number, account age (how
 long ago you made the account) and coins, with a barcode and the date it was issued. **DOWNLOAD JPEG** saves the card
 as a picture, with the game's link printed under it so friends can join you. The link is whatever address the game is
 open at (on your own computer that is `http://localhost:3000/`; once the game is online it is the real address).
@@ -222,6 +223,9 @@ open at (on your own computer that is `http://localhost:3000/`; once the game is
 
 Once in a while (rarely: about once every 8 minutes you spend outside, never in your first 90 seconds and never
 twice within 5 minutes) a **snake** appears on the campus and chases you.
+
+**Near the lake** snakes are much more common: about every 40 seconds, with only 90 seconds between snakes, and
+they come out of the lakeside. "Near" means in The Lake area or up to 3 tiles from it.
 
 - A green **SNAKE!** alert, a hiss and a green arrow at the edge of the screen show where it is.
 - It is faster than walking but slower than running (and much slower than a YouBike), and it can't go through doors.
@@ -233,7 +237,7 @@ twice within 5 minutes) a **snake** appears on the campus and chases you.
 - Other players see your snake chasing you.
 - Mission **Snake Escape**: get away from one by running into a building.
 
-The chance, speed, bites and fine are at the top of `public/js/snake.js`.
+The chance (also near the lake), speed, bites and fine are at the top of `public/js/snake.js`.
 On a test copy you can call up a snake from the browser console with `BAO.snake()`.
 
 ## YouBikes and benches
@@ -362,7 +366,7 @@ public/js/game.js  game loop, movement, camera, chat, networking
 public/js/lunchrush.js  the Lunch Rush canteen mini game (single player and both multiplayer modes)
 public/js/patrol.js     the Night Patrol mini game: darkness, flashlights, smokers, score and results
 public/js/classrush.js  the Class Rush mini game: periods, arrows, glowing classrooms, results
-public/js/phone.js the phone and its Tasks app, including creating and joining rooms
+public/js/phone.js the phone and its Mini Games app, including creating and joining rooms
 public/js/bag.js   the backpack panel (coins, food and drinks, the STUDENT ID button)
 public/js/shop.js  the vending machines and the Fulishe mini mart
 public/js/idcard.js  the student ID card and its JPEG download
