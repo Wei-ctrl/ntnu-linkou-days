@@ -651,6 +651,7 @@
       const sc = o.sc || '#2e4a6e';
       box(g, sign.x, sign.y, sign.w, sign.h, sc); R(g, sign.x + 1, sign.y + 1, sign.w - 2, 1, shade(sc, 1.35));
       TX(g, o.label, sign.x + 4, sign.y + 2, '#f8f0c8');
+      noteSign(sign.x, sign.y, sign.w, sign.h, o.label, sc, '#f8f0c8');
     }
   }
   function forestTile(g, ox, oy, x, y, at) {
@@ -881,6 +882,7 @@
       for (let i = 0; i < 30; i++) P(g, X + 5 + (H(i, 4, 8) * (Wp - 10) | 0), Y - 6 + (H(i, 5, 8) * 13 | 0), i & 1 ? '#7a7e86' : '#a2a6ae');
       TX(g, 'NTNU', X + ((Wp - TW('NTNU')) >> 1), Y - 5, '#f0d070');
       TX(g, 'LINKOU CAMPUS', X + ((Wp - TW('LINKOU CAMPUS')) >> 1), Y + 1, '#f0d070');
+      noteSign(X + 4, Y + 0, Wp - 8, 7, 'LINKOU CAMPUS', '#8c9098', '#f0d070');
     },
     servemat(g, o, X, Y, f) {
       R(g, X + 1, Y + 1, 14, 14, f ? '#f8d838' : '#e0a828'); R(g, X + 2, Y + 2, 12, 12, '#fff0a0');
@@ -1291,6 +1293,7 @@
       const Wp = w * 16, c = o.color || '#3a5a3a', label = o.label || '';
       box(g, X + 3, Y + 4, Wp - 6, 11, c); R(g, X + 4, Y + 5, Wp - 8, 1, shade(c, 1.4));
       TX(g, label, X + (Wp >> 1) - (TW(label) >> 1), Y + 7, '#ffffff');
+      noteSign(X + 3, Y + 4, Wp - 6, 11, label, c, '#ffffff');
     },
     bulletin(g, o, X, Y) {
       box(g, X + 2, Y + 3, 28, 22, '#d4a468', C.wd2);
@@ -1303,6 +1306,7 @@
       for (let i = 0; i < 22; i++) P(g, X + 3 + ((i * 37) % 58), Y + 5 + ((i * 13) % 23), '#b27c48');
       box(g, X + 17, Y, 30, 8, '#c8382e', '#4a2e18'); R(g, X + 18, Y + 1, 28, 1, '#e86a5a');
       TX(g, 'NOTICES', X + 18 + ((28 - TW('NOTICES')) >> 1), Y + 2, '#ffffff');
+      noteSign(X + 17, Y, 30, 8, 'NOTICES', '#c8382e', '#ffffff');
       const paper = (x, y, w, h, c, pin) => {
         R(g, x + 1, y + 1, w, h, 'rgba(0,0,0,0.25)'); box(g, x, y, w, h, c, '#8a7a60');
         for (let k = y + 3; k < y + h - 2; k += 2) R(g, x + 2, k, w - 4 - ((k * 3) % 3), 1, '#9a9a9a');
@@ -1601,6 +1605,10 @@
   };
 
   // ------------------------------------------------------------------ layer building
+  // signs drawn while building a map's layers are listed in m.signs (map pixels); other languages paint
+  // their translation over them, since the pixel font only has English letters
+  let signOut = null;
+  function noteSign(x, y, w, h, text, bg, fg) { if (signOut && text) signOut.push({ x, y, w, h, text, bg, fg }); }
   function drawObj(g, o, f, m) {
     const fn = ART[o.type];
     if (!fn) return;
@@ -1621,11 +1629,14 @@
     // overhangs in depth order, then signs/arches that hang in front of everything
     const topList = solids.filter(o => W.dims(o).ext > 0).sort((a, b) => bottom(a) - bottom(b) || a.x - b.x).concat(tops);
     const base = [], top = [];
+    m.signs = [];
     for (let f = 0; f < 2; f++) {
       const b = mk(Wp, Hp), gb = b.getContext('2d');
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) ground(gb, m, x, y, f);
+      signOut = f === 0 ? m.signs : null;
       for (const o of decals) drawObj(gb, o, f, m);
       for (const o of solids) drawObj(gb, o, f, m);
+      signOut = null;
       const t = mk(Wp, Hp), gt = t.getContext('2d');
       for (const o of topList) {
         if (W.def(o).topOnly) { drawObj(gt, o, f, m); continue; }

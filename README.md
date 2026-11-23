@@ -48,6 +48,21 @@ A chat button (**...**) sits in the bottom-right corner: tap it to open the chat
 
 The **BAG** and **PHONE** buttons are in the top-left corner, one above the other, under the area name.
 
+The **SETTINGS** button (top right, next to HELP) opens a panel with:
+
+- **SOUND**: on or off (the M key does the same).
+- **LANGUAGE**: English or 中文 (see Languages).
+- **CHANGE ACCOUNT / LOG OUT**: goes back to the list of students. Press it twice (the first press asks); your progress is saved first.
+
+### Phones: played sideways
+
+On a phone the game is played in **landscape** (sideways). Held that way the screen shows about 30 tiles of campus
+instead of about 7, the joystick sits under the left thumb and the buttons under the right, and Lunch Rush fits on one
+screen without scrolling. If the phone is held upright, a "Turn your phone sideways to play." screen appears.
+
+The portrait layout is still in `style.css`. To switch back, change `MOBILE_ORIENTATION` near the touch controls in
+`public/js/game.js` from `'landscape'` to `'portrait'` (or `'any'` to allow both).
+
 ## What's on campus
 
 Roughly 1 tile = 7 m, with north at the top. The forested hillside wraps around everything.
@@ -127,11 +142,13 @@ and the campus goes dark. Some students have sneaked off to **smoke** in quiet c
   points to the nearest one you can't see.
 - **Walk right up to a smoker** (stand next to them) to catch them.
 - They notice you a few tiles away if you come **from the front**, closer if you come **from the side**, and hardly at all
-  if you sneak up **from behind**. **Running** (Shift) can be heard from far away.
+  if you sneak up **from behind**. **Running** (Shift) can be heard from far away (6 tiles all around).
+- That **noticing area** is drawn on the ground around every smoker near you: orange squares while you walk (big in
+  front of them, small behind), red and much bigger while you run. Step into it and the smoker runs.
 - A spooked smoker runs off: a quick sprint first (faster than you can run), then they tire (still faster than you walk).
   You get an alert: **SMOKER FLEEING!** on screen, a sound, a red **!** over the runner and a red arrow at the edge of the
-  screen pointing at them. If they get far enough ahead, or duck out of sight behind a building or a tree, they slip away
-  (**GOT AWAY!**) to another hiding spot and light up again a few seconds later.
+  screen pointing at them. Smokers never vanish: once you are out of earshot (more than 7 tiles away) they stop, catch
+  their breath looking back the way you came, and light up again right there.
 - On your own: **8 smokers, 3 minutes**. You earn **5 coins per catch** and **20 more** for catching all 8. Your best is saved.
   **END** stops the patrol early and you keep the coins for what you caught.
 
@@ -223,8 +240,8 @@ right arrow buttons** at the sides (or the arrow keys) turn the page; how many n
 - **SAVE TO PHONE** keeps it in the phone's **Announcements** app (press it again to remove it).
 - Esc or the X closes the board.
 
-The notes come from **`public/announcements.json`**. It has four notices: the 115 academic year teaching calendar, the
-NUPS student leave system, the dorm electricity bill lookup and the 2027 overseas admission quota lookup. Titles
+The notes come from **`public/announcements.json`**. It has five notices: the 115 academic year teaching calendar,
+NTNU Moodle 3.7 (the online learning platform for courses), the NUPS student leave system, the dorm electricity bill lookup and the 2027 overseas admission quota lookup. Titles
 with Chinese characters are shown in a Chinese font. Each notice looks like this:
 
 ```json
@@ -242,6 +259,25 @@ with Chinese characters are shown in a Chinese font. Each notice looks like this
 - `url` is the official announcement page; it must start with `http://` or `https://`. Leave it empty if there is none yet.
 - The newest file is loaded every time someone opens the board, so you can edit it while the server is running.
 
+## Languages
+
+The game can be played in **English** or **Chinese (Traditional, 中文)**.
+
+- When you create a student, pick its language under **LANGUAGE**. Each student remembers its own language.
+- Change it any time in **SETTINGS**; everything switches at once.
+- Everything changes with the language: the HUD and buttons, the help screen, the phone and its apps, missions, the
+  mini games, building names, floor and room names, the name signs on the buildings and the room doors, the
+  clothes, the class subjects and the server's messages.
+- Some things stay as they are: the BRIGHTLEAF ACADEMY logo, players' names and chat, the announcement titles
+  (they are shown as the school wrote them), and small decorations such as the sums on the chalkboards and the
+  canteen menu.
+
+Chinese is drawn in the device's own font (the pixel font only has English letters), a little larger so it is easy to read.
+
+Myanmar, Indonesian, Vietnamese and Malay are translated too (`public/js/lang/my.js`, `id.js`, `vi.js`, `ms.js`)
+but **hidden**. To bring one back, remove `hidden: true` from it at the top of `public/js/i18n.js` and remove the
+comment marks around its `<script>` line near the bottom of `public/index.html`.
+
 ## Accounts and coins
 
 Progress is saved **in the browser** (localStorage), not on the server.
@@ -250,7 +286,7 @@ Progress is saved **in the browser** (localStorage), not on the server.
   (it asks first, and it can't be undone), or press **NEW ACCOUNT** to make another.
 - A new account starts with **100 coins**. Earn more with tasks on your own (Lunch Rush, Night Patrol, Class Rush) or by winning
   multiplayer bets.
-- An account remembers its look, coins, best scores, backpack and where you were standing.
+- An account remembers its look, coins, best scores, backpack, language and where you were standing.
 - Because the save lives in each browser, a different browser or device has its own accounts, and a determined player could
   edit their own coins. Server-side accounts (for example with a Google login) would fix that later.
 
@@ -284,6 +320,8 @@ public/js/account.js  accounts saved in the browser: create, continue, delete, c
 public/js/missions.js the missions: what each one asks for, progress, claiming coins
 public/js/notices.js  the notice board scene, page by page (reads public/announcements.json)
 public/announcements.json  the school announcements pinned on the notice board
+public/js/i18n.js  languages: T('English text') looks up the translation; place names and the page's own text too
+public/js/lang/    one file per language ("English text": "translation"); zh.js is loaded, the others are hidden
 ```
 
 ## Customising
@@ -314,6 +352,9 @@ public/announcements.json  the school announcements pinned on the notice board
 - **Change the clothes**: `CLOTHES` in `public/js/art.js` (name, price, colours and the pixels they change). If you add
   items, raise the matching count (`top`, `hat` or `acc`) in `LOOK_OPTS` in `world.js` so the server accepts them.
 - **Change the announcements**: edit `public/announcements.json` (see The notice board).
+- **Change a translation**: find the English text in `public/js/lang/zh.js` and change the Chinese next to it. A text
+  with no line there is shown in English. Words in `{braces}` (like `{name}` or `{n}`) are filled in by the game
+  and must stay in the translation.
 - **Reset your accounts**: delete them on the title screen, or clear the site's data in your browser.
 
 ## Putting it online

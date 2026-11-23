@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   const SFX = window.SFX;
+  const T = (s, v) => (window.I18N ? I18N.t(s, v) : s);
   const $ = id => document.getElementById(id);
   const PAPER = ['#fbf8ee', '#f8e870', '#a8e0f8', '#f8c0d4', '#c8f0b8', '#fbf8ee'];
   let hooks = {}, root, board, detail, pager, pageEl, prevBtn, nextBtn, list = null, loading = null, openFlag = false, current = null;
@@ -20,6 +21,7 @@
     nextBtn.addEventListener('click', () => turn(1));
     window.addEventListener('resize', () => { if (openFlag && !current && list) { const first = page * perPage; drawPage(first); } });
     root.addEventListener('click', e => { if (e.target === root) close(); });
+    if (window.I18N) I18N.onChange(() => { if (openFlag) { if (current) showDetail(current); else showBoard(); } });
   }
   const safeUrl = u => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');
   // load (once) the list of notices
@@ -64,13 +66,13 @@
     detail.classList.add('hidden'); pager.classList.remove('hidden'); pageEl.classList.remove('hidden');
     board.textContent = '';
     board.style.gridTemplateColumns = board.style.gridTemplateRows = '';
-    board.appendChild(node('p', 'nb-loading', 'Loading notices...'));
+    board.appendChild(node('p', 'nb-loading', T('Loading notices...')));
     prevBtn.disabled = nextBtn.disabled = true; pageEl.textContent = '';
     fetchList().then(l => {
       if (!openFlag || current) return;
       board.textContent = '';
-      if (!l) { board.appendChild(node('p', 'nb-loading', 'Could not load the notices. Try again later.')); return; }
-      if (!l.length) { board.appendChild(node('p', 'nb-loading', 'Nothing pinned up right now.')); return; }
+      if (!l) { board.appendChild(node('p', 'nb-loading', T('Could not load the notices. Try again later.'))); return; }
+      if (!l.length) { board.appendChild(node('p', 'nb-loading', T('Nothing pinned up right now.'))); return; }
       drawPage(page * perPage);
     });
   }
@@ -91,17 +93,17 @@
     board.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
     board.style.gridTemplateRows = 'repeat(' + rows + ', minmax(0, 1fr))';
     prevBtn.disabled = page <= 0; nextBtn.disabled = page >= pages - 1;
-    pageEl.textContent = 'PAGE ' + (page + 1) + ' / ' + pages;
+    pageEl.textContent = T('PAGE {n} / {total}', { n: page + 1, total: pages });
     l.slice(page * perPage, page * perPage + perPage).forEach((n, k) => {
         const i = page * perPage + k;
         const b = node('button', 'nb-note');
         b.type = 'button';
         b.style.background = PAPER[i % PAPER.length];
         b.style.setProperty('--tilt', (((i * 7) % 5) - 2) * 0.8 + 'deg');
-        if (n.tag) b.appendChild(node('span', 'nb-tag', n.tag));
+        if (n.tag) b.appendChild(node('span', 'nb-tag', I18N.tag(n.tag)));
         b.appendChild(title('b', n.title));
         if (n.date) b.appendChild(node('span', 'nb-date', n.date));
-        if (hooks.isSaved && hooks.isSaved(n.id)) b.appendChild(node('span', 'nb-saved', 'SAVED'));
+        if (hooks.isSaved && hooks.isSaved(n.id)) b.appendChild(node('span', 'nb-saved', T('SAVED')));
         b.addEventListener('click', () => { SFX.play('select'); showDetail(n); });
         board.appendChild(b);
     });
@@ -119,18 +121,18 @@
     pager.classList.add('hidden'); pageEl.classList.add('hidden'); detail.classList.remove('hidden');
     detail.textContent = '';
     const paper = node('div', 'nb-paper');
-    if (n.tag) paper.appendChild(node('span', 'nb-tag', n.tag));
+    if (n.tag) paper.appendChild(node('span', 'nb-tag', I18N.tag(n.tag)));
     paper.appendChild(title('h3', n.title));
     if (n.date) paper.appendChild(node('p', 'nb-date', n.date));
     if (n.summary) paper.appendChild(node('p', 'nb-summary', n.summary));
     const btns = node('div', 'nb-btns');
-    const read = node('button', 'lr-btn', 'READ FULL ANNOUNCEMENT');
+    const read = node('button', 'lr-btn', T('READ FULL ANNOUNCEMENT'));
     read.type = 'button';
     read.disabled = !n.url;
     read.addEventListener('click', () => { SFX.play('select'); openPage(n.url); });
     const saveBtn = node('button', 'lr-btn alt');
     saveBtn.type = 'button';
-    const paint = () => { const on = !!(hooks.isSaved && hooks.isSaved(n.id)); saveBtn.textContent = on ? 'SAVED  (REMOVE)' : 'SAVE TO PHONE'; saveBtn.classList.toggle('on', on); };
+    const paint = () => { const on = !!(hooks.isSaved && hooks.isSaved(n.id)); saveBtn.textContent = on ? T('SAVED  (REMOVE)') : T('SAVE TO PHONE'); saveBtn.classList.toggle('on', on); };
     saveBtn.addEventListener('click', () => {
       SFX.play('pick');
       if (hooks.isSaved && hooks.isSaved(n.id)) { if (hooks.unsave) hooks.unsave(n.id); }
@@ -138,12 +140,12 @@
       paint();
     });
     paint();
-    const back = node('button', 'lr-btn alt', 'BACK TO THE BOARD');
+    const back = node('button', 'lr-btn alt', T('BACK TO THE BOARD'));
     back.type = 'button';
     back.addEventListener('click', () => { SFX.play('cursor'); showBoard(); });
     btns.append(read, saveBtn, back);
     paper.appendChild(btns);
-    if (!n.url) paper.appendChild(node('p', 'nb-date', 'The link to this announcement is coming soon.'));
+    if (!n.url) paper.appendChild(node('p', 'nb-date', T('The link to this announcement is coming soon.')));
     detail.appendChild(paper);
     if (hooks.onRead) hooks.onRead(n);
   }

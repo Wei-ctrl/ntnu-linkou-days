@@ -11,7 +11,21 @@
 (function () {
   'use strict';
   const A = window.ART, SFX = window.SFX, W = window.WORLD;
-  const { R, P, E, OE, box, TX, TW, H } = A.px, C = A.C;
+  const { R, P, E, OE, box, TX: PIXEL_TX, TW: PIXEL_TW, H } = A.px, C = A.C;
+  const T = (s, v) => (window.I18N ? I18N.t(s, v) : s);
+  // words on the kitchen picture: the pixel font when it has the letters, otherwise the device's font
+  const SYS = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Myanmar Text", "Noto Sans Myanmar", sans-serif';
+  const pixelOk = s => !window.I18N || I18N.ascii(s);
+  function TW(s, k) {
+    if (pixelOk(s)) return PIXEL_TW(s, k);
+    sg.font = '700 ' + Math.round(7 * (k || 1)) + 'px ' + SYS;
+    return Math.ceil(sg.measureText(s).width);
+  }
+  function TX(g, s, x, y, c, k) {
+    if (pixelOk(s)) return PIXEL_TX(g, s, x, y, c, k);
+    g.font = '700 ' + Math.round(7 * (k || 1)) + 'px ' + SYS; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = c;
+    g.fillText(s, x, y - Math.round(1.5 * (k || 1)));
+  }
 
   const MAINS = [
     { key: 'A', name: 'Chicken Leg', zh: '炸雞腿' },
@@ -46,7 +60,7 @@
 
   const $ = id => document.getElementById(id);
   let hooks = {}, best = 0, root, sg, card, cardTitle, cardBody, goBtn, noBtn, timeEl, scoreEl, scoreLabel, oppWrap, oppNameEl, oppEl;
-  const buttons = { main: [], side: [] };
+  const buttons = { main: [], side: [] }, relabel = [];
   let st = null;                                  // null while closed
 
   // ------------------------------------------------------------------ setup
@@ -59,11 +73,13 @@
     scoreLabel = $('lr-score-label'); oppWrap = $('lr-opp-wrap'); oppNameEl = $('lr-opp-name'); oppEl = $('lr-opp');
     const make = (list, kind, offset, parent) => list.forEach((d, i) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'lr-dish'; b.title = d.name + ' ' + d.zh;
+      b.type = 'button'; b.className = 'lr-dish';
       const k = document.createElement('span'); k.className = 'k'; k.textContent = d.key;
       const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16;
       cv.getContext('2d').drawImage(A.dishIcon(offset + i), 0, 0);
-      const n = document.createElement('span'); n.className = 'n'; n.textContent = d.name;
+      const n = document.createElement('span'); n.className = 'n';
+      const names = () => { n.textContent = T(d.name); b.title = window.I18N && I18N.get() === 'zh' ? d.zh : T(d.name) + ' ' + d.zh; };
+      names(); relabel.push(names);
       b.append(k, cv, n);
       b.addEventListener('pointerdown', e => { e.preventDefault(); SFX.init(); pick(kind, i); });
       parent.appendChild(b);
@@ -74,6 +90,7 @@
     goBtn.addEventListener('click', () => { SFX.init(); if (cardReady() && st.card.go) st.card.go(); });
     noBtn.addEventListener('click', () => { if (cardReady() && st.card.no) st.card.no(); });
     $('lr-x').addEventListener('click', close);
+    if (window.I18N) I18N.onChange(() => { relabel.forEach(fn => fn()); if (st && st.mode === 'single' && st.card) showCard(); if (st) updateHud(performance.now()); });
   }
   const send = m => { if (hooks.send) hooks.send(m); };
   const isMP = () => !!st && st.mode !== 'single';
@@ -117,31 +134,31 @@
 
   function showCard() {                    // single player start / results
     if (st.phase === 'offer') {
-      setCard('LUNCH RUSH', [
-        { html: 'Students are lining up for lunch boxes!' },
-        { html: 'Each one asks for <b>1 MAIN DISH</b> and <b>3 SIDE DISHES</b>, like <b>B + 2, 4, 4</b>.' },
-        { html: 'Serve as many as you can in <b>60 SECONDS</b>. A wrong dish slows you down.' },
-        { html: 'You earn <b>' + REWARD + ' COINS</b> for every student you serve.' },
-        { html: 'Keys: <b>A-E</b> main dish, <b>1-9</b> and <b>0</b> side dishes. Or tap the dishes.', cls: 'dim' },
-        { html: 'YOUR BEST: <b>' + (best | 0) + '</b>' }
-      ], { text: 'START', fn: startRound }, { text: 'NOT NOW', fn: close });
+      setCard(T('LUNCH RUSH'), [
+        { html: T('Students are lining up for lunch boxes!') },
+        { html: T('Each one asks for <b>1 MAIN DISH</b> and <b>3 SIDE DISHES</b>, like <b>B + 2, 4, 4</b>.') },
+        { html: T('Serve as many as you can in <b>60 SECONDS</b>. A wrong dish slows you down.') },
+        { html: T('You earn <b>{n} COINS</b> for every student you serve.', { n: REWARD }) },
+        { html: T('Keys: <b>A-E</b> main dish, <b>1-9</b> and <b>0</b> side dishes. Or tap the dishes.'), cls: 'dim' },
+        { html: T('YOUR BEST: <b>{n}</b>', { n: best | 0 }) }
+      ], { text: T('START'), fn: startRound }, { text: T('NOT NOW'), fn: close });
     } else {
-      setCard("TIME'S UP!", [
+      setCard(T("TIME'S UP!"), [
         { big: String(st.score) },
-        { html: st.score === 1 ? 'student served!' : 'students served!' },
-        { html: '<b>+' + (st.reward | 0) + ' COINS</b>' },
-        { html: st.newBest ? '<b>NEW BEST!</b>' : 'Your best: <b>' + (best | 0) + '</b>' },
+        { html: st.score === 1 ? T('student served!') : T('students served!') },
+        { html: T('<b>+{n} COINS</b>', { n: st.reward | 0 }) },
+        { html: st.newBest ? T('<b>NEW BEST!</b>') : T('Your best: <b>{n}</b>', { n: best | 0 }) },
         { html: rating(st.score) },
-        { html: 'Wrong dishes: ' + (st.wrong | 0), cls: 'dim' }
-      ], { text: 'PLAY AGAIN', fn: startRound }, { text: 'DONE', fn: close });
+        { html: T('Wrong dishes: {n}', { n: st.wrong | 0 }), cls: 'dim' }
+      ], { text: T('PLAY AGAIN'), fn: startRound }, { text: T('DONE'), fn: close });
     }
   }
   function rating(n) {
-    if (n >= 20) return 'Legendary! Gloria wants to hire you.';
-    if (n >= 15) return 'Lunch rush hero!';
-    if (n >= 10) return 'Canteen pro.';
-    if (n >= 5) return 'Getting the hang of it.';
-    return 'Rookie server. Practice makes perfect!';
+    if (n >= 20) return T('Legendary! Gloria wants to hire you.');
+    if (n >= 15) return T('Lunch rush hero!');
+    if (n >= 10) return T('Canteen pro.');
+    if (n >= 5) return T('Getting the hang of it.');
+    return T('Rookie server. Practice makes perfect!');
   }
   function setBest(n) {
     best = Math.max(0, n | 0);
@@ -248,43 +265,43 @@
       case 'lr_end': {
         st.phase = 'done'; st.readyAt = now + 800;
         st.score = msg.scores[st.you] | 0; st.oppScore = msg.scores[1 - st.you] | 0;
-        const result = msg.winner === -1 ? 'DRAW!' : (msg.winner === st.you ? 'YOU WIN!' : 'YOU LOSE');
+        const result = T(msg.winner === -1 ? 'DRAW!' : (msg.winner === st.you ? 'YOU WIN!' : 'YOU LOSE'));
         SFX.play(msg.winner === st.you ? 'end' : 'tick');
         setCard(result, [
           { html: esc(st.names[0]) + ' <b>' + st.score + '</b> &nbsp;-&nbsp; <b>' + st.oppScore + '</b> ' + esc(st.names[1]) },
-          { html: msg.winner === -1 ? 'Both bets returned.' : (msg.winner === st.you ? '<b>+' + st.bet + ' COINS</b>' : '-' + st.bet + ' COINS') },
-          { html: MODE_NAMES[st.mode] + ' - BET ' + st.bet, cls: 'dim' }
-        ], { text: 'REMATCH', fn: askRematch }, { text: 'LEAVE', fn: close });
+          { html: msg.winner === -1 ? T('Both bets returned.') : (msg.winner === st.you ? T('<b>+{n} COINS</b>', { n: st.bet }) : T('-{n} COINS', { n: st.bet })) },
+          { html: T('{mode} - BET {n}', { mode: T(MODE_NAMES[st.mode]), n: st.bet }), cls: 'dim' }
+        ], { text: T('REMATCH'), fn: askRematch }, { text: T('LEAVE'), fn: close });
         updateHud(now);
         break;
       }
       case 'lr_poor': {
-        const p = document.createElement('p'); p.className = 'dim'; p.textContent = msg.text; cardBody.appendChild(p);
+        const p = document.createElement('p'); p.className = 'dim'; p.textContent = T(msg.key || msg.text, msg.vars); cardBody.appendChild(p);
         break;
       }
       case 'lr_rematch':
         if (st.phase === 'done' && st.card) {
-          const p = document.createElement('p'); p.innerHTML = '<b>' + esc(msg.name) + '</b> wants a rematch!'; cardBody.appendChild(p);
+          const p = document.createElement('p'); p.innerHTML = T('<b>{name}</b> wants a rematch!', { name: esc(msg.name) }); cardBody.appendChild(p);
         }
         break;
       case 'lr_left':
         st.roomGone = true; st.phase = 'done'; st.readyAt = now + 300;
-        setCard('MATCH OVER', [
-          { html: msg.expired ? 'The room expired.' : '<b>' + esc(msg.name || 'Your friend') + '</b> left the room.' },
-          { html: msg.during ? 'You win by default! <b>+' + st.bet + ' COINS</b>' : '', cls: 'dim' }
-        ], null, { text: 'DONE', fn: close });
+        setCard(T('MATCH OVER'), [
+          { html: msg.expired ? T('The room expired.') : T('<b>{name}</b> left the room.', { name: esc(msg.name || T('Your friend')) }) },
+          { html: msg.during ? T('You win by default! <b>+{n} COINS</b>', { n: st.bet }) : '', cls: 'dim' }
+        ], null, { text: T('DONE'), fn: close });
         break;
     }
   }
   function askRematch() {
     const have = hooks.coins ? hooks.coins() : 0;
     if (have < st.bet) {
-      const p = document.createElement('p'); p.className = 'dim'; p.textContent = 'You need ' + st.bet + ' coins for a rematch. You have ' + have + '.';
+      const p = document.createElement('p'); p.className = 'dim'; p.textContent = T('You need {n} coins for a rematch. You have {have}.', { n: st.bet, have });
       cardBody.appendChild(p);
       return;
     }
     send({ t: 'lr_rematch', coins: have });
-    setCard('REMATCH', [{ html: 'Waiting for <b>' + esc(st.names[1]) + '</b>...' }], null, { text: 'LEAVE', fn: close });
+    setCard(T('REMATCH'), [{ html: T('Waiting for <b>{name}</b>...', { name: esc(st.names[1]) }) }], null, { text: T('LEAVE'), fn: close });
   }
 
   // ------------------------------------------------------------------ filling the lunch box
@@ -386,7 +403,7 @@
     const set = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
     set(timeEl, Math.ceil(ms / 1000));
     set(scoreEl, st.score | 0);
-    set(scoreLabel, isMP() ? 'YOU' : 'SERVED');
+    set(scoreLabel, isMP() ? T('YOU') : T('SERVED'));
     oppWrap.classList.toggle('hidden', !isMP());
     if (isMP()) { set(oppNameEl, st.names[1].toUpperCase().slice(0, 10)); set(oppEl, st.oppScore | 0); }
   }
@@ -399,7 +416,8 @@
     R(g, 0, 0, KX, SH, '#6a4426');
     for (let y = 3; y < SH; y += 6) R(g, 0, y, KX, 1, '#5c3a20');
     R(g, KX - 1, 0, 1, SH, C.out);
-    TX(g, 'LUNCH BOX', (KX - TW('LUNCH BOX')) >> 1, 6, '#ffe066');
+    const lb = T('LUNCH BOX');
+    TX(g, lb, (KX - TW(lb)) >> 1, 6, '#ffe066');
     const shake = now < st.shakeUntil ? Math.round(Math.sin(now / 16) * 3) : 0;
     drawBox(g, 6 + shake, 16, now);
     drawTimeBar(g, now);
@@ -424,11 +442,11 @@
       if (t < 1) { const y = Math.round(f.y - t * 14); TX(g, '+1', f.x + 1, y + 1, C.out); TX(g, '+1', f.x, y, '#ffe066'); }
     }
     st.floaters = st.floaters.filter(f => now - f.t0 < 700);
-    if (now < st.slowUntil && st.phase === 'play') { const s = 'TOO SLOW!', x = COL.mid - (TW(s, 2) >> 1); TX(g, s, x + 1, 33, C.out, 2); TX(g, s, x, 32, '#ff7a6a', 2); }
+    if (now < st.slowUntil && st.phase === 'play') { const s = T('TOO SLOW!'), x = COL.mid - (TW(s, 2) >> 1); TX(g, s, x + 1, 33, C.out, 2); TX(g, s, x, 32, '#ff7a6a', 2); }
     g.restore();
     if (st.phase === 'count') bigText(g, String(Math.max(1, Math.ceil((st.playAt - now) / 1000))));
-    else if (st.phase === 'play' && now - st.playAt < 600) bigText(g, 'GO!');
-    else if (st.phase === 'done') bigText(g, 'TIME!');
+    else if (st.phase === 'play' && now - st.playAt < 600) bigText(g, T('GO!'));
+    else if (st.phase === 'done') bigText(g, T('TIME!'));
   }
   function drawSoloKitchen(g, now) {
     box(g, 196, 2, 62, 14, '#c8ccd4'); R(g, 197, 3, 60, 2, '#e8ecf0');
@@ -445,7 +463,7 @@
     drawCounter(g);
     R(g, COL.mid + 6, 41, 4, 17, '#6a727e'); R(g, COL.mid + 6, 41, 1, 17, '#aab2be');   // the two counters' divider
     const plate = (s, cx, col) => { const w = TW(s) + 6; box(g, cx - (w >> 1), 49, w, 9, '#2e3a4e'); TX(g, s, cx - (w >> 1) + 3, 51, col); };
-    plate('YOU', COL.me + 8, '#ffe066');
+    plate(T('YOU'), COL.me + 8, '#ffe066');
     plate(st.names[1].toUpperCase().slice(0, 8), COL.opp + 8, '#ffffff');
   }
   function drawCounter(g) {
@@ -491,7 +509,7 @@
     const col = left > 0.5 ? '#58c878' : left > 0.2 ? '#f0c838' : '#e04848';
     R(g, x + 1, y + 1, Math.round((w - 2) * left), h - 2, col);
     R(g, x + 1, y + 1, Math.round((w - 2) * left), 1, '#ffffff');
-    TX(g, 'TIME', x, y + 12, '#e0c8a8');
+    TX(g, T('TIME'), x, y + 12, '#e0c8a8');
   }
   // the order: a speech bubble in single player, an order ticket on the kitchen wall in multiplayer
   function drawOrder(g, bx, by, bubble) {

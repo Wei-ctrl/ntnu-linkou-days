@@ -27,6 +27,7 @@
   }
   const send = m => { if (hooks.send) hooks.send(m); };
   const now0 = () => performance.now();
+  const T = (s, v) => (window.I18N ? I18N.t(s, v) : s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const active = () => !!st && st.phase !== 'offer';
   const playing = () => !!st && (st.phase === 'count' || st.phase === 'play');
@@ -37,19 +38,19 @@
   function setCard(title, lines, go, no) {
     st.card = { go: go && go.fn, no: no && no.fn };
     card.classList.remove('hidden');
-    cardTitle.textContent = title;
+    cardTitle.textContent = T(title);
     cardBody.textContent = '';
     for (const l of lines) {
       if (l.big != null) { const d = document.createElement('div'); d.className = 'big'; d.textContent = l.big; cardBody.appendChild(d); continue; }
-      const p = document.createElement('p'); if (l.cls) p.className = l.cls; p.innerHTML = l.html; cardBody.appendChild(p);
+      const p = document.createElement('p'); if (l.cls) p.className = l.cls; p.innerHTML = T(l.html); cardBody.appendChild(p);
     }
     goBtn.classList.toggle('hidden', !go); noBtn.classList.toggle('hidden', !no);
-    if (go) goBtn.textContent = go.text;
-    if (no) noBtn.textContent = no.text;
+    if (go) goBtn.textContent = T(go.text);
+    if (no) noBtn.textContent = T(no.text);
     if (hooks.onCard) hooks.onCard();
   }
   function hideCard() { card.classList.add('hidden'); if (st) st.card = null; }
-  function addLine(html, cls) { const p = document.createElement('p'); if (cls) p.className = cls; p.innerHTML = html; cardBody.appendChild(p); }
+  function addLine(html, cls) { const p = document.createElement('p'); if (cls) p.className = cls; p.innerHTML = T(html); cardBody.appendChild(p); }
 
   function offer() {                                    // the solo start screen
     if (st) return;
@@ -60,8 +61,8 @@
       { html: 'Each period shows a class and its room. Get inside before the <b>BELL</b> rings. Arrows show the way, through doors and up the stairs.' },
       { html: 'Run (Shift, or drag the stick further) to make it in time!' },
       { html: 'Watch out: sometimes a class <b>CHANGES ROOMS</b> at the last minute.' },
-      { html: '<b>' + REWARD + ' COINS</b> per class on time, +1 for every 3 seconds to spare, <b>+' + PERFECT + '</b> for a perfect day.' },
-      { html: 'YOUR BEST: <b>' + (best | 0) + '/5</b>' }
+      { html: T('<b>{n} COINS</b> per class on time, +1 for every 3 seconds to spare, <b>+{bonus}</b> for a perfect day.', { n: REWARD, bonus: PERFECT }) },
+      { html: T('YOUR BEST: <b>{n}</b>', { n: (best | 0) + '/5' }) }
     ], { text: 'START', fn: requestSolo }, { text: 'NOT NOW', fn: () => close() });
   }
   function requestSolo() {
@@ -75,7 +76,7 @@
       setCard('GO HOME EARLY?', [{ html: 'You keep the coins for the classes you made so far.' }],
         { text: 'GO HOME', fn: () => { hideCard(); send({ t: 'cr_quit' }); } }, { text: 'KEEP GOING', fn: hideCard });
     } else {
-      setCard('LEAVE THE RACE?', [{ html: 'Leaving now counts as a loss: <b>' + esc(st.names[1 - st.you]) + '</b> gets your bet.' }],
+      setCard('LEAVE THE RACE?', [{ html: T('Leaving now counts as a loss: <b>{name}</b> gets your bet.', { name: esc(st.names[1 - st.you]) }) }],
         { text: 'LEAVE', fn: () => close() }, { text: 'KEEP GOING', fn: hideCard });
     }
   }
@@ -92,7 +93,7 @@
     hideCard();
     hud.classList.remove('hidden');
     document.body.classList.add('classrush');
-    hint('You overslept in ' + st.wake + '! Hurry to class!', 4000);
+    hint(T('You overslept in {place}! Hurry to class!', { place: I18N.place(st.wake) }), 4000);
     updateHud(now);
     if (hooks.onStart) hooks.onStart();
   }
@@ -107,7 +108,7 @@
         if (msg.changed) {
           st.flash = { text: 'ROOM CHANGE!', col: '#ffb040', until: now + 1600 };
           SFX.play('spotted');
-          hint(msg.subject + ' moved from ' + msg.from + '!', 3500);
+          hint(T('{subject} moved from {room}!', { subject: T(msg.subject), room: I18N.place(msg.from) }), 3500);
         } else if (msg.n > 1 || now >= st.playAt) SFX.play('bell');
         updateHud(now);
         break;
@@ -120,7 +121,7 @@
           st.marks[msg.n - 1] = { ok: true, place: msg.place, spare: msg.spare };
           st.flash = { text: st.mode === 'mp' && msg.place === 1 ? 'FIRST!' : 'ON TIME!', col: '#7ee08a', until: now + 1400 };
           SFX.play('end');
-        } else if (!mine) hint(st.names[1 - st.you] + (msg.place === 1 ? ' got there first!' : ' made it too.'), 2200);
+        } else if (!mine) hint(T(msg.place === 1 ? '{name} got there first!' : '{name} made it too.', { name: st.names[1 - st.you] }), 2200);
         updateHud(now);
         break;
       }
@@ -147,10 +148,10 @@
         const lines = [
           { big: onTime + '/' + periods },
           { html: onTime === 1 ? 'class on time' : 'classes on time' },
-          { html: '<b>+' + reward + ' COINS</b>' + (onTime >= periods ? ' (with the +' + PERFECT + ' perfect day bonus)' : '') },
-          { html: newBest ? '<b>NEW BEST!</b>' : 'Your best: <b>' + best + '/' + periods + '</b>' }
+          { html: T('<b>+{n} COINS</b>', { n: reward }) + (onTime >= periods ? ' ' + T('(with the +{n} perfect day bonus)', { n: PERFECT }) : '') },
+          { html: newBest ? '<b>NEW BEST!</b>' : T('Your best: <b>{n}</b>', { n: best + '/' + periods }) }
         ];
-        const rows = log.map((l, i) => (i + 1) + '. ' + esc(l.subject) + ' ' + (l.spare >= 0 ? '<b>ON TIME</b> +' + (l.spare / 1000).toFixed(1) + 's' : 'LATE')).join('<br>');
+        const rows = log.map((l, i) => (i + 1) + '. ' + esc(T(l.subject)) + ' ' + (l.spare >= 0 ? '<b>' + T('ON TIME') + '</b> +' + (l.spare / 1000).toFixed(1) + 's' : T('LATE'))).join('<br>');
         if (rows) lines.push({ html: rows, cls: 'dim' });
         lines.push({ html: rating(onTime, periods) });
         setCard(log.length < periods ? 'WENT HOME EARLY' : "SCHOOL'S OUT!", lines, { text: 'PLAY AGAIN', fn: requestSolo }, { text: 'DONE', fn: () => close() });
@@ -167,33 +168,33 @@
         setCard(result, [
           { html: esc(st.names[me]) + ' <b>' + st.scores[me] + '</b> &nbsp;-&nbsp; <b>' + st.scores[op] + '</b> ' + esc(st.names[op]) },
           { html: 'First to class: 2 points. Second, still on time: 1 point.', cls: 'dim' },
-          { html: msg.winner === -1 ? 'Both bets returned.' : (msg.winner === me ? '<b>+' + st.bet + ' COINS</b>' : '-' + st.bet + ' COINS') },
-          { html: 'CLASS RUSH - BET ' + st.bet, cls: 'dim' }
+          { html: msg.winner === -1 ? 'Both bets returned.' : (msg.winner === me ? T('<b>+{n} COINS</b>', { n: st.bet }) : T('-{n} COINS', { n: st.bet })) },
+          { html: T('{mode} - BET {n}', { mode: T('CLASS RUSH'), n: st.bet }), cls: 'dim' }
         ], { text: 'REMATCH', fn: askRematch }, { text: 'LEAVE', fn: () => close() });
         updateHud(now);
         break;
       }
       case 'lr_rematch':
-        if (st.mode === 'mp' && st.phase === 'done' && st.card) addLine('<b>' + esc(msg.name) + '</b> wants a rematch!');
+        if (st.mode === 'mp' && st.phase === 'done' && st.card) addLine(T('<b>{name}</b> wants a rematch!', { name: esc(msg.name) }));
         break;
       case 'lr_poor':
-        if (st.mode === 'mp' && st.card) addLine(esc(msg.text), 'dim');
+        if (st.mode === 'mp' && st.card) addLine(esc(T(msg.key || msg.text, msg.vars)), 'dim');
         break;
       case 'lr_left':
         if (st.mode !== 'mp') return;
         st.roomGone = true; st.phase = 'done'; st.readyAt = now + 300; st.period = null;
         setCard('RACE OVER', [
-          { html: msg.expired ? 'The room expired.' : '<b>' + esc(msg.name || 'Your friend') + '</b> left the race.' },
-          { html: msg.during ? 'You win by default! <b>+' + st.bet + ' COINS</b>' : '', cls: 'dim' }
+          { html: msg.expired ? 'The room expired.' : T('<b>{name}</b> left the race.', { name: esc(msg.name || T('Your friend')) }) },
+          { html: msg.during ? T('You win by default! <b>+{n} COINS</b>', { n: st.bet }) : '', cls: 'dim' }
         ], null, { text: 'DONE', fn: () => close() });
         break;
     }
   }
   function askRematch() {
     const have = hooks.coins ? hooks.coins() : 0;
-    if (have < st.bet) { addLine('You need ' + st.bet + ' coins for a rematch. You have ' + have + '.', 'dim'); return; }
+    if (have < st.bet) { addLine(T('You need {n} coins for a rematch. You have {have}.', { n: st.bet, have }), 'dim'); return; }
     send({ t: 'lr_rematch', coins: have });
-    setCard('REMATCH', [{ html: 'Waiting for <b>' + esc(st.names[1 - st.you]) + '</b>...' }], null, { text: 'LEAVE', fn: () => close() });
+    setCard('REMATCH', [{ html: T('Waiting for <b>{name}</b>...', { name: esc(st.names[1 - st.you]) }) }], null, { text: 'LEAVE', fn: () => close() });
   }
   function rating(n, total) {
     if (n >= total) return 'Perfect attendance! The teachers are impressed.';
@@ -214,7 +215,7 @@
     if (hooks.onClose) hooks.onClose();
   }
   function hint(text, ms) {
-    hintEl.textContent = text;
+    hintEl.textContent = T(text);
     hintEl.classList.add('show');
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => hintEl.classList.remove('show'), ms || 2500);
@@ -248,19 +249,19 @@
     const set = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
     const pd = st.period;
     set(perEl, pd ? 'P' + pd.n + '/' + st.periods : 'P-/' + st.periods);
-    set(subjEl, pd ? pd.subject : (st.phase === 'done' ? "SCHOOL'S OUT" : '...'));
+    set(subjEl, pd ? T(pd.subject) : (st.phase === 'done' ? T("SCHOOL'S OUT") : '...'));
     const ms = !pd ? 0 : st.phase === 'count' ? pd.endAt - st.playAt : Math.max(0, pd.endAt - now);
-    set(timeEl, pd && pd.arrived ? 'IN CLASS' : fmt(ms));
+    set(timeEl, pd && pd.arrived ? T('IN CLASS') : fmt(ms));
     timeEl.classList.toggle('low', !!pd && !pd.arrived && st.phase === 'play' && ms <= 5000);
-    if (st.mode === 'mp') set(marksEl, 'YOU ' + st.scores[st.you] + '  ' + String(st.names[1 - st.you] || 'FRIEND').toUpperCase().slice(0, 8) + ' ' + st.scores[1 - st.you]);
+    if (st.mode === 'mp') set(marksEl, T('YOU {me}  {name} {op}', { me: st.scores[st.you], op: st.scores[1 - st.you], name: String(st.names[1 - st.you] || T('FRIEND')).toUpperCase().slice(0, 8) }));
     else {
       let m = '';
       for (let i = 0; i < st.periods; i++) m += st.marks[i] ? (st.marks[i].ok ? '✓' : '✗') : '·';
       set(marksEl, m);
     }
-    set(destEl, pd ? (pd.arrived ? 'You made it! Next class soon...' : pd.room + (pd.room === pd.building ? '' : ', ' + pd.building)) : '');
+    set(destEl, pd ? (pd.arrived ? T('You made it! Next class soon...') : I18N.place(pd.room) + (pd.room === pd.building ? '' : ', ' + I18N.place(pd.building))) : '');
     destEl.classList.toggle('hidden', !pd);
-    set(endBtn, st.mode === 'solo' ? 'END' : 'LEAVE');
+    set(endBtn, T(st.mode === 'solo' ? 'END' : 'LEAVE'));
     endBtn.disabled = !playing();
   }
 
@@ -296,14 +297,14 @@
         const onRoom = hd.map === pd.target.map && hd.x === pd.target.x && hd.y === pd.target.y;
         const X = (hd.x * 16 + 8 - v.camX) * S, Y = (hd.y * 16 + 8 - v.camY) * S;
         const visible = X > 8 * S && Y > 8 * S && X < w - 8 * S && Y < h - 8 * S;
-        if (visible) marker(ctx, v, X, Y - 14 * S, onRoom ? pd.subject : 'GO', now);
+        if (visible) marker(ctx, v, X, Y - 14 * S, onRoom ? T(pd.subject) : T('GO'), now);
         else arrow(ctx, v, X, Y, now);
       }
     }
     const fl = st.flash;
-    if (fl && now < fl.until) bigText(ctx, v, fl.text, fl.col, Math.min(1, (fl.until - now) / 300));
+    if (fl && now < fl.until) bigText(ctx, v, T(fl.text), fl.col, Math.min(1, (fl.until - now) / 300));
     else if (st.phase === 'count') bigText(ctx, v, String(Math.max(1, Math.ceil((st.playAt - now) / 1000))), '#ffe066', 1);
-    else if (st.phase === 'play' && now - st.playAt < 700) bigText(ctx, v, 'GO!', '#ffe066', 1);
+    else if (st.phase === 'play' && now - st.playAt < 700) bigText(ctx, v, T('GO!'), '#ffe066', 1);
   }
   function marker(ctx, v, x, y, label, now) {           // a bouncing arrow over the door or room to go to
     const S = v.S, bob = Math.round(Math.sin(now / 140) * 2) * S, s = 5 * S;
@@ -313,7 +314,7 @@
     ctx.lineWidth = Math.max(2, S); ctx.strokeStyle = 'rgba(20,20,34,0.95)'; ctx.stroke();
     ctx.fillStyle = '#ffe066'; ctx.fill();
     const fs = Math.max(8, Math.round(S * 2.6));
-    ctx.font = fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.font = I18N.canvasFont(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, Math.round(fs / 2.5));
     ctx.strokeText(label, 0, -s - 2 * S); ctx.fillStyle = '#ffe066'; ctx.fillText(label, 0, -s - 2 * S);
     ctx.restore();
@@ -334,7 +335,7 @@
     const fs = Math.round(v.S * (s.length > 4 ? 8 : 12));
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = I18N.canvasFont(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.round(fs / 4); ctx.strokeStyle = 'rgba(20,20,34,0.95)';
     ctx.strokeText(s, v.w / 2, v.h * 0.38); ctx.fillStyle = col; ctx.fillText(s, v.w / 2, v.h * 0.38);
     ctx.restore();

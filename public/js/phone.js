@@ -2,12 +2,14 @@
    PHONE button). The Tasks app lists the mini games so you can play from anywhere on campus:
    Lunch Rush, Night Patrol and Class Rush, alone or against a friend by creating or joining a room
    with a 4-letter code. Missions lists goals that pay coins once claimed, Announcements keeps the
-   notices you saved from the board in the Administration Building, and NET sells clothes. */
+   notices you saved from the board in the Administration Building, and NET sells clothes.
+   Every text goes through T() so it follows the chosen language. */
 (function () {
   'use strict';
   const A = window.ART, SFX = window.SFX;
   const { R, P, box } = A.px;
   const $ = id => document.getElementById(id);
+  const T = (s, v) => (window.I18N ? I18N.t(s, v) : s), place = s => (window.I18N ? I18N.place(s) : s);
   const MODES = {
     lines: { n: 1, name: 'TWO LINES', text: 'Two counters, two lines. You both get the same orders. Serve more students to win.' },
     shared: { n: 2, name: 'ONE LINE', text: 'Two counters share one line. Finish the box first to get each student.' }
@@ -15,9 +17,12 @@
   let hooks = {}, el, screen, openFlag = false, view = 'home', room = null, joinError = '', notice = '';
   let pickedMode = 'lines', betError = '', peek = null, game = 'lunch';
   const GAME_NAME = { lunch: 'LUNCH RUSH', patrol: 'NIGHT PATROL', class: 'CLASS RUSH' };
-  const modeText = (g, mode) => g === 'patrol' ? 'NIGHT PATROL' : g === 'class' ? 'CLASS RUSH' : (MODES[mode] ? MODES[mode].n + '  ' + MODES[mode].name : 'LUNCH RUSH');
+  const gameName = g => T(GAME_NAME[g] || 'LUNCH RUSH');
+  const modeText = (g, mode) => g === 'patrol' || g === 'class' ? gameName(g) : (MODES[mode] ? MODES[mode].n + '  ' + T(MODES[mode].name) : gameName('lunch'));
   const BETS = [10, 25, 50, 100];
   const coins = () => (hooks.coins ? hooks.coins() : 0);
+  // a server message: translate it (with its numbers) when the server says which sentence it is
+  const serverText = msg => T(msg.key || msg.text || '', msg.vars);
 
   function init(h) {
     hooks = h || {};
@@ -26,6 +31,7 @@
     $('ph-close').addEventListener('click', () => { SFX.play('cursor'); toggle(false); });
     const tick = () => { const d = new Date(); $('ph-clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     tick(); setInterval(tick, 10000);
+    if (window.I18N) I18N.onChange(() => { if (openFlag) show(view); });
   }
   function toggle(force) {
     const want = force == null ? !openFlag : !!force;
@@ -59,7 +65,7 @@
   function header(title) {
     const h = node('div', 'ph-head');
     const b = node('button', 'ph-back', '<');
-    b.type = 'button'; b.setAttribute('aria-label', 'Back');
+    b.type = 'button'; b.setAttribute('aria-label', T('Back'));
     b.addEventListener('click', () => { SFX.play('cursor'); back(); });
     h.append(b, node('span', 't', title));
     return h;
@@ -107,15 +113,17 @@
     for (let i = 0; i < 4; i++) R(g, 1 + i * 3, 12 - i * 3, 2, 3 + i * 3, '#6a7290');
     for (let k = 0; k < 5; k++) { R(g, 9 + k, 9 + k, 2, 1, '#ff6a5a'); R(g, 13 - k, 9 + k, 2, 1, '#ff6a5a'); }
   }
+  const cjkClass = t => (window.Notices && Notices.hasCJK(t) ? 'cjk' : '');
   function show(v) {
     const off = offline();
     el.classList.toggle('offline', off);
-    $('ph-carrier').textContent = off ? 'NO SERVICE' : 'NTNU 5G';
+    $('ph-carrier').textContent = off ? T('NO SERVICE') : 'NTNU 5G';
+    $('ph-close').setAttribute('aria-label', T('Close the phone'));
     screen.textContent = '';
     if (off) {                                                  // nothing on the phone works without a signal
       view = 'offline';
       const box = node('div', 'ph-offline');
-      box.append(icon(noSignalIcon, 64), node('b', '', 'NO INTERNET CONNECTION'), node('span', '', 'There is no signal inside the Auditorium. Step outside to use your phone.'));
+      box.append(icon(noSignalIcon, 64), node('b', '', T('NO INTERNET CONNECTION')), node('span', '', T('There is no signal inside the Auditorium. Step outside to use your phone.')));
       screen.appendChild(box);
       return;
     }
@@ -131,9 +139,9 @@
         b.addEventListener('click', () => { SFX.play('select'); show(to); });
         grid.appendChild(b);
       };
-      app(tasksIcon, 'Tasks', 'tasks');
-      app(missionsIcon, 'Missions', 'missions', hooks.claimable ? hooks.claimable() : 0);
-      app(newsIcon, 'Announce\u00adments', 'news');
+      app(tasksIcon, T('Tasks'), 'tasks');
+      app(missionsIcon, T('Missions'), 'missions', hooks.claimable ? hooks.claimable() : 0);
+      app(newsIcon, window.I18N && I18N.get() !== 'en' ? T('Announcements') : 'Announce­ments', 'news');
       app(netIcon, 'NET', 'net');
       add(node('div', 'ph-hello', 'BRIGHTLEAF OS'), grid);
     } else if (v === 'net') {
@@ -142,12 +150,12 @@
       add(header('NET'));
       const me = node('div', 'net-me');
       const txt = node('div', 'net-me-txt');
-      txt.append(node('b', '', 'YOUR LOOK'), node('span', '', have + ' COINS'));
+      txt.append(node('b', '', T('YOUR LOOK')), node('span', '', T('{n} COINS', { n: have })));
       me.append(icon(sprite(look), 48), txt);
       add(me);
       const tabs = node('div', 'net-tabs');
       for (const [k, label] of [['top', 'TOPS'], ['hat', 'HATS'], ['acc', 'EXTRAS']]) {
-        const t = node('button', 'net-tab' + (netTab === k ? ' on' : ''), label);
+        const t = node('button', 'net-tab' + (netTab === k ? ' on' : ''), T(label));
         t.type = 'button';
         t.addEventListener('click', () => { SFX.play('cursor'); netTab = k; show('net'); });
         tabs.appendChild(t);
@@ -158,55 +166,55 @@
         if (!item) return;
         const owned = !!(hooks.owned && hooks.owned(netTab, i)), wearing = (look[netTab] | 0) === i;
         const card = node('div', 'net-item' + (wearing ? ' wearing' : ''));
-        card.append(icon(sprite(Object.assign({}, look, { [netTab]: i })), 40), node('b', '', item.name),
-          node('span', 'price', wearing ? 'WEARING' : owned ? 'OWNED' : item.price + ' COINS'));
+        card.append(icon(sprite(Object.assign({}, look, { [netTab]: i })), 40), node('b', '', T(item.name)),
+          node('span', 'price', wearing ? T('WEARING') : owned ? T('OWNED') : T('{n} COINS', { n: item.price })));
         const act = (label, cls, fn) => { const b = node('button', 'net-btn ' + cls, label); b.type = 'button'; b.addEventListener('click', fn); return b; };
         let b;
-        if (wearing) b = act('TAKE OFF', 'alt', () => { SFX.play('cursor'); if (hooks.wear) hooks.wear(netTab, 0); show('net'); });
-        else if (owned) b = act('WEAR', '', () => { SFX.play('select'); if (hooks.wear) hooks.wear(netTab, i); show('net'); });
+        if (wearing) b = act(T('TAKE OFF'), 'alt', () => { SFX.play('cursor'); if (hooks.wear) hooks.wear(netTab, 0); show('net'); });
+        else if (owned) b = act(T('WEAR'), '', () => { SFX.play('select'); if (hooks.wear) hooks.wear(netTab, i); show('net'); });
         else {
-          b = act('BUY', 'buy', () => { netMsg = hooks.buy ? hooks.buy(netTab, i) || '' : ''; show('net'); });
+          b = act(T('BUY'), 'buy', () => { netMsg = hooks.buy ? hooks.buy(netTab, i) || '' : ''; show('net'); });
           b.disabled = have < item.price;
         }
         card.appendChild(b);
         grid.appendChild(card);
       });
       add(grid, node('p', 'ph-error', netMsg),
-        node('p', 'ph-note', 'Buy once, wear any time. Everyone on campus sees your new look. Earn coins with tasks and missions.'));
+        node('p', 'ph-note', T('Buy once, wear any time. Everyone on campus sees your new look. Earn coins with tasks and missions.')));
       netMsg = '';
     } else if (v === 'missions') {
-      add(header('MISSIONS'), node('p', 'ph-note', 'Finish a mission, then claim its coins here.'));
+      add(header(T('MISSIONS')), node('p', 'ph-note', T('Finish a mission, then claim its coins here.')));
       let group = '';
       // in each group: ready to claim first, then in progress, then the ones already claimed
       const all = hooks.missions ? hooks.missions() : [], groups = [...new Set(all.map(m => m.group))];
       const rank = m => (m.done && !m.claimed ? 0 : m.claimed ? 2 : 1);
       for (const m of all.slice().sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || rank(a) - rank(b))) {
-        if (m.group !== group) { group = m.group; add(node('div', 'ph-group', group)); }
+        if (m.group !== group) { group = m.group; add(node('div', 'ph-group', T(group))); }
         add(missionRow(m));
       }
     } else if (v === 'mission') {
       const m = (hooks.missions ? hooks.missions() : []).find(x => x.id === pickedMission);
       if (!m) { show('missions'); return; }
-      add(header('MISSION'), missionRow(m, true));
+      add(header(T('MISSION')), missionRow(m, true));
       if (m.missing && m.missing.length && !m.done) {
-        add(node('p', 'ph-note', 'Still to visit:'));
+        add(node('p', 'ph-note', T('Still to visit:')));
         const ul = node('div', 'ph-missing');
-        for (const name of m.missing) ul.appendChild(node('span', '', name));
+        for (const name of m.missing) ul.appendChild(node('span', '', place(name)));
         add(ul);
       }
     } else if (v === 'news') {
       const saved = hooks.saved ? hooks.saved() : [];
-      add(header('ANNOUNCEMENTS'));
+      add(header(T('ANNOUNCEMENTS')));
       if (!saved.length) {
-        add(node('p', 'ph-note', 'No saved announcements yet.'),
-          node('p', 'ph-note', 'Read the notice board in the Administration Building 1F hallway (walk into the board), then press SAVE TO PHONE.'));
+        add(node('p', 'ph-note', T('No saved announcements yet.')),
+          node('p', 'ph-note', T('Read the notice board in the Administration Building 1F hallway (walk into the board), then press SAVE TO PHONE.')));
         return;
       }
       for (const n of saved) {
         const b = node('button', 'ph-news');
         b.type = 'button';
-        if (n.tag) b.appendChild(node('span', 'tag', n.tag));
-        b.append(node('b', window.Notices && Notices.hasCJK(n.title) ? 'cjk' : '', n.title), node('span', 'date', n.date || ''));
+        if (n.tag) b.appendChild(node('span', 'tag', (window.I18N ? I18N.tag(n.tag) : n.tag)));
+        b.append(node('b', cjkClass(n.title), n.title), node('span', 'date', n.date || ''));
         b.addEventListener('click', () => { SFX.play('select'); pickedNews = n.id; show('newsitem'); });
         add(b);
       }
@@ -214,17 +222,17 @@
       const n = (hooks.saved ? hooks.saved() : []).find(x => x.id === pickedNews);
       if (!n) { show('news'); return; }
       const card = node('div', 'ph-paper');
-      if (n.tag) card.appendChild(node('span', 'tag', n.tag));
-      card.append(node('b', window.Notices && Notices.hasCJK(n.title) ? 'cjk' : '', n.title));
+      if (n.tag) card.appendChild(node('span', 'tag', (window.I18N ? I18N.tag(n.tag) : n.tag)));
+      card.append(node('b', cjkClass(n.title), n.title));
       if (n.date) card.appendChild(node('span', 'date', n.date));
       if (n.summary) card.appendChild(node('p', '', n.summary));
-      add(header('ANNOUNCEMENT'), card);
-      const read = button('READ FULL ANNOUNCEMENT', '', () => { if (hooks.openUrl) hooks.openUrl(n.url); }, 'Opens the official page');
+      add(header(T('ANNOUNCEMENT')), card);
+      const read = button(T('READ FULL ANNOUNCEMENT'), '', () => { if (hooks.openUrl) hooks.openUrl(n.url); }, T('Opens the official page'));
       read.disabled = !n.url;
-      add(read, button('REMOVE', 'alt', () => { if (hooks.unsave) hooks.unsave(n.id); show('news'); }, 'Take it off your phone'));
+      add(read, button(T('REMOVE'), 'alt', () => { if (hooks.unsave) hooks.unsave(n.id); show('news'); }, T('Take it off your phone')));
     } else if (v === 'tasks') {
-      add(header('TASKS'));
-      if (hooks.busy && hooks.busy()) { add(node('p', 'ph-error', 'You are in the middle of a game right now. Finish it first.')); return; }
+      add(header(T('TASKS')));
+      if (hooks.busy && hooks.busy()) { add(node('p', 'ph-error', T('You are in the middle of a game right now. Finish it first.'))); return; }
       const task = (title, where, bestText, draw, to) => {
         const item = node('button', 'ph-task');
         item.type = 'button';
@@ -234,42 +242,42 @@
         item.addEventListener('click', () => { SFX.play('select'); game = to; show(to); });
         return item;
       };
-      add(task('LUNCH RUSH', 'Student Cafeteria', 'Best: ' + (hooks.best ? hooks.best() : 0), g => g.drawImage(A.dishIcon(0), 0, 0), 'lunch'),
-        task('NIGHT PATROL', 'All over campus', 'Best: ' + (hooks.patrolBest ? hooks.patrolBest() : 0) + '/8', patrolIcon, 'patrol'),
-        task('CLASS RUSH', 'Every classroom', 'Best: ' + (hooks.classBest ? hooks.classBest() : 0) + '/5', g => { if (hooks.classIcon) hooks.classIcon(g); }, 'class'),
-        node('p', 'ph-note', 'More tasks are coming soon.'));
+      add(task(gameName('lunch'), place('Student Cafeteria'), T('Best: {n}', { n: hooks.best ? hooks.best() : 0 }), g => g.drawImage(A.dishIcon(0), 0, 0), 'lunch'),
+        task(gameName('patrol'), T('All over campus'), T('Best: {n}', { n: (hooks.patrolBest ? hooks.patrolBest() : 0) + '/8' }), patrolIcon, 'patrol'),
+        task(gameName('class'), T('Every classroom'), T('Best: {n}', { n: (hooks.classBest ? hooks.classBest() : 0) + '/5' }), g => { if (hooks.classIcon) hooks.classIcon(g); }, 'class'),
+        node('p', 'ph-note', T('More tasks are coming soon.')));
     } else if (v === 'patrol') {
-      add(header('NIGHT PATROL'),
-        node('p', 'ph-note', 'Night falls. Catch the students smoking on campus: walk right up to them. Sneak up from behind, running is loud! 3 minutes, 5 coins per catch.'),
-        button('SINGLE PLAYER', '', () => { toggle(false); if (hooks.playPatrol) hooks.playPatrol(); }, 'Catch all 8 for a bonus'),
-        button('MULTIPLAYER', 'alt', () => show('mp'), 'Who catches more? Bet coins'));
+      add(header(gameName('patrol')),
+        node('p', 'ph-note', T('Night falls. Catch the students smoking on campus: walk right up to them. Sneak up from behind, running is loud! 3 minutes, 5 coins per catch.')),
+        button(T('SINGLE PLAYER'), '', () => { toggle(false); if (hooks.playPatrol) hooks.playPatrol(); }, T('Catch all 8 for a bonus')),
+        button(T('MULTIPLAYER'), 'alt', () => show('mp'), T('Who catches more? Bet coins')));
     } else if (v === 'class') {
-      add(header('CLASS RUSH'),
-        node('p', 'ph-note', 'You overslept! Get to 5 classes all over campus before each bell. Follow the arrows and run! 4 coins per class on time.'),
-        button('SINGLE PLAYER', '', () => { toggle(false); if (hooks.playClass) hooks.playClass(); }, 'Make every class for a bonus'),
-        button('MULTIPLAYER', 'alt', () => show('mp'), 'Race a friend to class. Bet coins'));
+      add(header(gameName('class')),
+        node('p', 'ph-note', T('You overslept! Get to 5 classes all over campus before each bell. Follow the arrows and run! 4 coins per class on time.')),
+        button(T('SINGLE PLAYER'), '', () => { toggle(false); if (hooks.playClass) hooks.playClass(); }, T('Make every class for a bonus')),
+        button(T('MULTIPLAYER'), 'alt', () => show('mp'), T('Race a friend to class. Bet coins')));
     } else if (v === 'lunch') {
-      add(header('LUNCH RUSH'),
-        node('p', 'ph-note', 'Serve lunch boxes as fast as you can. 1 main dish + 3 side dishes, 60 seconds. Earn 2 coins per student.'),
-        button('SINGLE PLAYER', '', () => { toggle(false); if (hooks.playSingle) hooks.playSingle(); }, 'Beat your best score'),
-        button('MULTIPLAYER', 'alt', () => show('mp'), 'Bet coins against a friend'));
+      add(header(gameName('lunch')),
+        node('p', 'ph-note', T('Serve lunch boxes as fast as you can. 1 main dish + 3 side dishes, 60 seconds. Earn 2 coins per student.')),
+        button(T('SINGLE PLAYER'), '', () => { toggle(false); if (hooks.playSingle) hooks.playSingle(); }, T('Beat your best score')),
+        button(T('MULTIPLAYER'), 'alt', () => show('mp'), T('Bet coins against a friend')));
     } else if (v === 'mp') {
-      add(header(GAME_NAME[game] || 'MULTIPLAYER'));
+      add(header(gameName(game)));
       if (notice) { add(node('p', 'ph-error', notice)); notice = ''; }
-      add(button('CREATE ROOM', '', () => { if (game !== 'lunch') { pickedMode = game === 'patrol' ? 'hunt' : 'race'; betError = ''; show('bet'); } else show('create'); }, 'Get a code for your friend'),
-        button('JOIN ROOM', 'alt', () => { joinError = ''; show('join'); }, "Type your friend's code"));
+      add(button(T('CREATE ROOM'), '', () => { if (game !== 'lunch') { pickedMode = game === 'patrol' ? 'hunt' : 'race'; betError = ''; show('bet'); } else show('create'); }, T('Get a code for your friend')),
+        button(T('JOIN ROOM'), 'alt', () => { joinError = ''; show('join'); }, T("Type your friend's code")));
     } else if (v === 'create') {
-      add(header('PICK A MODE'));
+      add(header(T('PICK A MODE')));
       for (const id of ['lines', 'shared']) {
         const m = MODES[id];
-        add(button(m.n + '  ' + m.name, id === 'lines' ? '' : 'alt', () => { pickedMode = id; betError = ''; show('bet'); }, m.text));
+        add(button(m.n + '  ' + T(m.name), id === 'lines' ? '' : 'alt', () => { pickedMode = id; betError = ''; show('bet'); }, T(m.text)));
       }
     } else if (v === 'bet') {
       const have = coins();
-      add(header('SET YOUR BET'),
-        node('p', 'ph-note', modeText(game, pickedMode) + '. You have ' + have + ' coins.'),
-        node('p', 'ph-note', 'You both bet the same amount. The winner takes the loser\'s bet. A draw gives both back.'));
-      if (have < 1) { add(node('p', 'ph-error', 'You have no coins to bet. Play a task on your own to earn some.')); return; }
+      add(header(T('SET YOUR BET')),
+        node('p', 'ph-note', T('{mode}. You have {n} coins.', { mode: modeText(game, pickedMode), n: have })),
+        node('p', 'ph-note', T("You both bet the same amount. The winner takes the loser's bet. A draw gives both back.")));
+      if (have < 1) { add(node('p', 'ph-error', T('You have no coins to bet. Play a task on your own to earn some.'))); return; }
       const grid = node('div', 'ph-bets');
       for (const b of BETS) {
         const btn = button(b + '', '', () => createRoom(pickedMode, b));
@@ -277,49 +285,49 @@
         grid.appendChild(btn);
       }
       const input = node('input', 'ph-input small');
-      input.type = 'number'; input.min = '1'; input.max = String(have); input.placeholder = 'OTHER';
-      input.setAttribute('aria-label', 'Bet amount');
+      input.type = 'number'; input.min = '1'; input.max = String(have); input.placeholder = T('OTHER');
+      input.setAttribute('aria-label', T('Bet amount'));
       const go = () => {
         const b = Math.floor(Number(input.value));
-        if (!(b >= 1)) { betError = 'Type a bet of at least 1 coin.'; show('bet'); return; }
-        if (b > have) { betError = 'You only have ' + have + ' coins.'; show('bet'); return; }
+        if (!(b >= 1)) { betError = T('Type a bet of at least 1 coin.'); show('bet'); return; }
+        if (b > have) { betError = T('You only have {n} coins.', { n: have }); show('bet'); return; }
         createRoom(pickedMode, b);
       };
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-      add(grid, input, button('BET THIS AMOUNT', 'alt', go), node('p', 'ph-error', betError));
+      add(grid, input, button(T('BET THIS AMOUNT'), 'alt', go), node('p', 'ph-error', betError));
     } else if (v === 'waiting') {
-      add(header('YOUR ROOM'));
-      if (!room || !room.code) { add(node('p', 'ph-note', 'Making a room...')); return; }
-      add(node('p', 'ph-note', 'Room code'), node('div', 'ph-code', room.code),
-        node('p', 'ph-mode', modeText(room.game, room.mode) + ' - BET ' + room.bet + ' COINS'),
-        node('p', 'ph-note', 'Tell your friend to open PHONE > TASKS > ' + (GAME_NAME[room.game] || 'LUNCH RUSH') + ' > MULTIPLAYER > JOIN ROOM and type this code.'),
-        node('p', 'ph-wait', 'Waiting for a friend'),
-        button('CANCEL', 'alt', cancelRoom));
+      add(header(T('YOUR ROOM')));
+      if (!room || !room.code) { add(node('p', 'ph-note', T('Making a room...'))); return; }
+      add(node('p', 'ph-note', T('Room code')), node('div', 'ph-code', room.code),
+        node('p', 'ph-mode', T('{mode} - BET {n} COINS', { mode: modeText(room.game, room.mode), n: room.bet })),
+        node('p', 'ph-note', T('Tell your friend to open PHONE > TASKS > {game} > MULTIPLAYER > JOIN ROOM and type this code.', { game: gameName(room.game) })),
+        node('p', 'ph-wait', T('Waiting for a friend')),
+        button(T('CANCEL'), 'alt', cancelRoom));
     } else if (v === 'join') {
-      add(header('JOIN ROOM'), node('p', 'ph-note', "Type your friend's 4-letter room code."));
+      add(header(T('JOIN ROOM')), node('p', 'ph-note', T("Type your friend's 4-letter room code.")));
       const input = node('input', 'ph-input');
-      input.maxLength = 4; input.autocomplete = 'off'; input.spellcheck = false; input.placeholder = 'CODE';
-      input.setAttribute('aria-label', 'Room code');
+      input.maxLength = 4; input.autocomplete = 'off'; input.spellcheck = false; input.placeholder = T('CODE');
+      input.setAttribute('aria-label', T('Room code'));
       input.addEventListener('input', () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
-      const go = () => { const c = input.value; if (c.length !== 4) { joinError = 'Codes have 4 letters or numbers.'; show('join'); return; } joinError = ''; hooks.send({ t: 'lr_peek', code: c }); err.textContent = 'Looking for the room...'; err.className = 'ph-note'; };
+      const go = () => { const c = input.value; if (c.length !== 4) { joinError = T('Codes have 4 letters or numbers.'); show('join'); return; } joinError = ''; hooks.send({ t: 'lr_peek', code: c }); err.textContent = T('Looking for the room...'); err.className = 'ph-note'; };
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
       const err = node('p', 'ph-error', joinError);
-      add(input, button('FIND ROOM', '', go), err);
+      add(input, button(T('FIND ROOM'), '', go), err);
       setTimeout(() => input.focus(), 30);
     } else if (v === 'confirm' && peek) {
       const have = coins();
-      add(header('JOIN ROOM'),
+      add(header(T('JOIN ROOM')),
         node('div', 'ph-code', peek.code),
-        node('p', 'ph-mode', peek.game === 'lunch' || !GAME_NAME[peek.game] ? 'LUNCH RUSH: ' + modeText('lunch', peek.mode) : GAME_NAME[peek.game]),
-        node('p', 'ph-note', 'Host: ' + peek.host),
-        node('p', 'ph-mode', 'BET: ' + peek.bet + ' COINS'),
-        node('p', 'ph-note', 'You have ' + have + ' coins. Win and you get their bet; lose and they get yours.'));
-      if (have < peek.bet) add(node('p', 'ph-error', 'You need ' + peek.bet + ' coins to join this room.'));
+        node('p', 'ph-mode', peek.game === 'lunch' || !GAME_NAME[peek.game] ? gameName('lunch') + ': ' + modeText('lunch', peek.mode) : gameName(peek.game)),
+        node('p', 'ph-note', T('Host: {name}', { name: peek.host })),
+        node('p', 'ph-mode', T('BET: {n} COINS', { n: peek.bet })),
+        node('p', 'ph-note', T('You have {n} coins. Win and you get their bet; lose and they get yours.', { n: have })));
+      if (have < peek.bet) add(node('p', 'ph-error', T('You need {n} coins to join this room.', { n: peek.bet })));
       else {
         const err = node('p', 'ph-note', '');
-        add(button('JOIN AND BET ' + peek.bet, '', () => { hooks.send({ t: 'lr_join', code: peek.code, coins: coins() }); err.textContent = 'Joining...'; }), err);
+        add(button(T('JOIN AND BET {n}', { n: peek.bet }), '', () => { hooks.send({ t: 'lr_join', code: peek.code, coins: coins() }); err.textContent = T('Joining...'); }), err);
       }
-      add(button('BACK', 'alt', () => show('join')));
+      add(button(T('BACK'), 'alt', () => show('join')));
     }
   }
   let pickedMission = null, pickedNews = null, netTab = 'top', netMsg = '';
@@ -327,16 +335,16 @@
     const row = node(full ? 'div' : 'button', 'ph-mission' + (m.done && !m.claimed ? ' ready' : '') + (m.claimed ? ' claimed' : ''));
     if (!full) { row.type = 'button'; row.addEventListener('click', () => { SFX.play('select'); pickedMission = m.id; show('mission'); }); }
     const top = node('div', 'top');
-    top.append(node('b', '', m.title), node('span', 'rw', '+' + m.reward));
+    top.append(node('b', '', T(m.title)), node('span', 'rw', '+' + m.reward));
     const bar = node('div', 'bar'), fill = node('i');
     fill.style.width = Math.round(100 * m.progress / m.goal) + '%';
     bar.appendChild(fill);
-    row.append(top, node('span', 'txt', m.text));
+    row.append(top, node('span', 'txt', T(m.text)));
     const foot = node('div', 'foot');
-    foot.append(bar, node('span', 'n', m.claimed ? 'CLAIMED' : m.progress + '/' + m.goal));
+    foot.append(bar, node('span', 'n', m.claimed ? T('CLAIMED') : m.progress + '/' + m.goal));
     row.appendChild(foot);
     if (m.done && !m.claimed) {
-      const c = node('button', 'ph-claim', 'CLAIM +' + m.reward + ' COINS');
+      const c = node('button', 'ph-claim', T('CLAIM +{n} COINS', { n: m.reward }));
       c.type = 'button';
       c.addEventListener('click', e => { e.stopPropagation(); if (hooks.claim && hooks.claim(m.id)) { SFX.play('serve'); show(view); } });
       row.appendChild(c);
@@ -366,18 +374,18 @@
       if (openFlag && view === 'join') show('confirm');
     } else if (msg.t === 'lr_error') {
       if (view === 'waiting' && room && !room.code) {          // making the room failed (the bet)
-        room = null; betError = msg.text;
+        room = null; betError = serverText(msg);
         if (openFlag) show('bet');
         return;
       }
-      joinError = msg.text;
+      joinError = serverText(msg);
       if (openFlag && (view === 'join' || view === 'confirm')) show('join');
     } else if (msg.t === 'lr_start') {                   // the match begins: put the phone away
       room = null;
       toggle(false);
     } else if (msg.t === 'lr_left' && room) {            // our waiting room was closed
       room = null;
-      notice = msg.expired ? 'Your room expired. Make a new one.' : 'The room was closed.';
+      notice = msg.expired ? T('Your room expired. Make a new one.') : T('The room was closed.');
       if (openFlag && view === 'waiting') show('mp');
     }
   }

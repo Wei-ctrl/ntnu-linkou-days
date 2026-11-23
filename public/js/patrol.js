@@ -6,7 +6,8 @@
      - walk up from BEHIND and they don't notice you; from the side or the front they see you coming,
        and RUNNING can be heard from far away
      - a spooked smoker runs off, faster than you walk but slower than you run
-     - once you fall far enough behind, they sneak off to another hiding spot and light up again
+     - they never vanish: out of earshot they stop, look back, and light up again where they are
+     - the "noticing area" around each smoker is drawn on the ground (bigger while you run)
    Modes
      solo - 8 smokers in 3 minutes, 5 coins each and 20 more for catching them all; your best is saved.
      mp   - a room with a bet: both players hunt the same smokers, whoever catches more wins. */
@@ -18,6 +19,9 @@
   const REWARD = 5, BONUS = 20, FLEE_MS = 140;
   const DARK = 0.9;                                     // how dark the night gets
   const HAND = { down: [11, 10], up: [12, 9], left: [3, 10], right: [12, 10] };   // where the cigarette is held
+  // how far away a smoker notices you (the same numbers as the server): in front, at the side, behind, and running
+  const SEE_FRONT = 4, SEE_SIDE = 2.5, SEE_BACK = 1.5, SEE_RUN = 6, ZONE_SHOW = 12;
+  const FACING = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 
   let hooks = {}, st = null, best = 0, nightLv = 0, lastTs = 0, lampCache = null, hintTimer = null;
   let hud, scoreEl, timeEl, endBtn, hintEl, card, cardTitle, cardBody, goBtn, noBtn;
@@ -34,6 +38,7 @@
   }
   const send = m => { if (hooks.send) hooks.send(m); };
   const now0 = () => performance.now();
+  const T = (s, v) => (window.I18N ? I18N.t(s, v) : s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const active = () => !!st && st.phase !== 'offer';
   const playing = () => !!st && (st.phase === 'count' || st.phase === 'play');
@@ -43,19 +48,19 @@
   function setCard(title, lines, go, no) {
     st.card = { go: go && go.fn, no: no && no.fn };
     card.classList.remove('hidden');
-    cardTitle.textContent = title;
+    cardTitle.textContent = T(title);
     cardBody.textContent = '';
     for (const l of lines) {
       if (l.big != null) { const d = document.createElement('div'); d.className = 'big'; d.textContent = l.big; cardBody.appendChild(d); continue; }
-      const p = document.createElement('p'); if (l.cls) p.className = l.cls; p.innerHTML = l.html; cardBody.appendChild(p);
+      const p = document.createElement('p'); if (l.cls) p.className = l.cls; p.innerHTML = T(l.html); cardBody.appendChild(p);
     }
     goBtn.classList.toggle('hidden', !go); noBtn.classList.toggle('hidden', !no);
-    if (go) goBtn.textContent = go.text;
-    if (no) noBtn.textContent = no.text;
+    if (go) goBtn.textContent = T(go.text);
+    if (no) noBtn.textContent = T(no.text);
     if (hooks.onCard) hooks.onCard();
   }
   function hideCard() { card.classList.add('hidden'); if (st) st.card = null; }
-  function addLine(html, cls) { const p = document.createElement('p'); if (cls) p.className = cls; p.innerHTML = html; cardBody.appendChild(p); }
+  function addLine(html, cls) { const p = document.createElement('p'); if (cls) p.className = cls; p.innerHTML = T(html); cardBody.appendChild(p); }
 
   function offer() {                                    // the solo start screen
     if (st) return;
@@ -65,9 +70,10 @@
       { html: 'Night falls on campus, and some students sneak off to <b>SMOKE</b> in quiet corners.' },
       { html: 'Look for the glowing cigarettes and walk right up to a smoker to <b>CATCH</b> them.' },
       { html: 'Sneak up from <b>BEHIND</b>. From the front they see you coming, and <b>RUNNING</b> (Shift) is loud.' },
+      { html: 'The <b>ORANGE AREA</b> around a smoker shows where they will notice you. Stay out of it, or come from behind.' },
       { html: 'A spooked smoker runs off. Only running is fast enough to catch up.' },
-      { html: 'Catch <b>8</b> in <b>3 MINUTES</b>: <b>' + REWARD + ' COINS</b> each, <b>+' + BONUS + '</b> for catching them all.' },
-      { html: 'YOUR BEST: <b>' + (best | 0) + '/8</b>' }
+      { html: T('Catch <b>8</b> in <b>3 MINUTES</b>: <b>{n} COINS</b> each, <b>+{bonus}</b> for catching them all.', { n: REWARD, bonus: BONUS }) },
+      { html: T('YOUR BEST: <b>{n}</b>', { n: (best | 0) + '/8' }) }
     ], { text: 'START', fn: requestSolo }, { text: 'NOT NOW', fn: () => close() });
   }
   function requestSolo() {
@@ -81,7 +87,7 @@
       setCard('END PATROL?', [{ html: 'You keep the coins for the smokers you caught so far.' }],
         { text: 'END PATROL', fn: () => { hideCard(); send({ t: 'np_quit' }); } }, { text: 'KEEP GOING', fn: hideCard });
     } else {
-      setCard('LEAVE THE PATROL?', [{ html: 'Leaving now counts as a loss: <b>' + esc(st.names[1 - st.you]) + '</b> gets your bet.' }],
+      setCard('LEAVE THE PATROL?', [{ html: T('Leaving now counts as a loss: <b>{name}</b> gets your bet.', { name: esc(st.names[1 - st.you]) }) }],
         { text: 'LEAVE', fn: () => close() }, { text: 'KEEP GOING', fn: hideCard });
     }
   }
@@ -121,10 +127,8 @@
             st.flash = { text: 'SMOKER FLEEING!', col: '#ff8a3a', until: now + 1500 };
             SFX.play('spotted');
             hint(mine ? 'A smoker spotted you and is running away! Run after them!' : 'A smoker is running away! Follow the red arrow.', 3000);
-          } else if (e.state === 'flee' && s.state === 'settle') {  // ...and got away to another hiding spot
-            st.flash = { text: 'GOT AWAY!', col: '#ff6a5a', until: now + 1300 };
-            SFX.play('buzz');
-            hint('The smoker escaped. They will hide and light up again somewhere else.', 3000);
+          } else if (e.state === 'flee' && s.state === 'settle') {  // ...and stopped running, out of earshot
+            hint('The smoker stopped running and is catching their breath. Sneak up from behind!', 3000);
           }
           if (e.x !== s.x || e.y !== s.y) {
             if (Math.abs(s.x - e.x) + Math.abs(s.y - e.y) === 1 && hooks.startMove) hooks.startMove(e, s.x, s.y, s.ms || FLEE_MS, now);
@@ -139,10 +143,10 @@
         const mine = msg.by === st.you;
         if (e) {
           e.state = 'caught'; e.caughtAt = now; e.dir = 'down';
-          st.floaters.push({ x: e.x, y: e.y, t0: now, text: mine ? '+1' : 'BUSTED', col: mine ? '#ffe066' : '#ffffff' });
+          st.floaters.push({ x: e.x, y: e.y, t0: now, text: mine ? '+1' : T('BUSTED'), col: mine ? '#ffe066' : '#ffffff' });
         }
         SFX.play(mine ? 'whistle' : 'bump');
-        if (!mine && st.mode === 'mp') hint(st.names[1 - st.you] + ' caught one!', 2200);
+        if (!mine && st.mode === 'mp') hint(T('{name} caught one!', { name: st.names[1 - st.you] }), 2200);
         updateHud(now);
         break;
       }
@@ -158,8 +162,8 @@
         setCard(caught >= total ? 'ALL CAUGHT!' : (msg.timeLeft > 0 ? 'PATROL ENDED' : "TIME'S UP!"), [
           { big: caught + '/' + total },
           { html: caught === 1 ? 'smoker caught' : 'smokers caught' },
-          { html: '<b>+' + reward + ' COINS</b>' + (caught >= total ? ' (with the +' + BONUS + ' bonus)' : '') },
-          { html: newBest ? '<b>NEW BEST!</b>' : 'Your best: <b>' + best + '/' + total + '</b>' },
+          { html: T('<b>+{n} COINS</b>', { n: reward }) + (caught >= total ? ' ' + T('(with the +{n} bonus)', { n: BONUS }) : '') },
+          { html: newBest ? '<b>NEW BEST!</b>' : T('Your best: <b>{n}</b>', { n: best + '/' + total }) },
           { html: rating(caught, total) }
         ], { text: 'PATROL AGAIN', fn: requestSolo }, { text: 'DONE', fn: () => close() });
         updateHud(now);
@@ -174,33 +178,33 @@
         SFX.play(msg.winner === me ? 'end' : 'tick');
         setCard(result, [
           { html: esc(st.names[me]) + ' <b>' + st.scores[me] + '</b> &nbsp;-&nbsp; <b>' + st.scores[op] + '</b> ' + esc(st.names[op]) },
-          { html: msg.winner === -1 ? 'Both bets returned.' : (msg.winner === me ? '<b>+' + st.bet + ' COINS</b>' : '-' + st.bet + ' COINS') },
-          { html: 'NIGHT PATROL - BET ' + st.bet, cls: 'dim' }
+          { html: msg.winner === -1 ? 'Both bets returned.' : (msg.winner === me ? T('<b>+{n} COINS</b>', { n: st.bet }) : T('-{n} COINS', { n: st.bet })) },
+          { html: T('{mode} - BET {n}', { mode: T('NIGHT PATROL'), n: st.bet }), cls: 'dim' }
         ], { text: 'REMATCH', fn: askRematch }, { text: 'LEAVE', fn: () => close() });
         updateHud(now);
         break;
       }
       case 'lr_rematch':
-        if (st.mode === 'mp' && st.phase === 'done' && st.card) addLine('<b>' + esc(msg.name) + '</b> wants a rematch!');
+        if (st.mode === 'mp' && st.phase === 'done' && st.card) addLine(T('<b>{name}</b> wants a rematch!', { name: esc(msg.name) }));
         break;
       case 'lr_poor':
-        if (st.mode === 'mp' && st.card) addLine(esc(msg.text), 'dim');
+        if (st.mode === 'mp' && st.card) addLine(esc(T(msg.key || msg.text, msg.vars)), 'dim');
         break;
       case 'lr_left':
         if (st.mode !== 'mp') return;
         st.roomGone = true; st.phase = 'done'; st.readyAt = now + 300;
         setCard('PATROL OVER', [
-          { html: msg.expired ? 'The room expired.' : '<b>' + esc(msg.name || 'Your friend') + '</b> left the patrol.' },
-          { html: msg.during ? 'You win by default! <b>+' + st.bet + ' COINS</b>' : '', cls: 'dim' }
+          { html: msg.expired ? 'The room expired.' : T('<b>{name}</b> left the patrol.', { name: esc(msg.name || T('Your friend')) }) },
+          { html: msg.during ? T('You win by default! <b>+{n} COINS</b>', { n: st.bet }) : '', cls: 'dim' }
         ], null, { text: 'DONE', fn: () => close() });
         break;
     }
   }
   function askRematch() {
     const have = hooks.coins ? hooks.coins() : 0;
-    if (have < st.bet) { addLine('You need ' + st.bet + ' coins for a rematch. You have ' + have + '.', 'dim'); return; }
+    if (have < st.bet) { addLine(T('You need {n} coins for a rematch. You have {have}.', { n: st.bet, have }), 'dim'); return; }
     send({ t: 'lr_rematch', coins: have });
-    setCard('REMATCH', [{ html: 'Waiting for <b>' + esc(st.names[1 - st.you]) + '</b>...' }], null, { text: 'LEAVE', fn: () => close() });
+    setCard('REMATCH', [{ html: T('Waiting for <b>{name}</b>...', { name: esc(st.names[1 - st.you]) }) }], null, { text: 'LEAVE', fn: () => close() });
   }
   function rating(n, total) {
     if (n >= total) return 'Not a single cigarette left burning. Legendary!';
@@ -223,7 +227,7 @@
     if (hooks.onClose) hooks.onClose();
   }
   function hint(text, ms) {
-    hintEl.textContent = text;
+    hintEl.textContent = T(text);
     hintEl.classList.add('show');
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => hintEl.classList.remove('show'), ms || 2500);
@@ -261,12 +265,12 @@
     const sec = Math.ceil(ms / 1000);
     set(timeEl, Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'));
     timeEl.classList.toggle('low', st.phase === 'play' && sec <= 20);
-    if (st.mode === 'solo') set(scoreEl, 'CAUGHT ' + st.scores[0] + '/' + st.total);
+    if (st.mode === 'solo') set(scoreEl, T('CAUGHT {n}', { n: st.scores[0] + '/' + st.total }));
     else {
       const me = st.scores[st.you], op = st.scores[1 - st.you], left = st.total - me - op;
-      set(scoreEl, 'YOU ' + me + '  ' + String(st.names[1 - st.you] || 'FRIEND').toUpperCase().slice(0, 8) + ' ' + op + '  LEFT ' + left);
+      set(scoreEl, T('YOU {me}  {name} {op}  LEFT {left}', { me, op, left, name: String(st.names[1 - st.you] || T('FRIEND')).toUpperCase().slice(0, 8) }));
     }
-    set(endBtn, st.mode === 'solo' ? 'END' : 'LEAVE');
+    set(endBtn, T(st.mode === 'solo' ? 'END' : 'LEAVE'));
     endBtn.disabled = !playing();
   }
 
@@ -329,10 +333,33 @@
     }
     ctx.restore();
   }
+  // the noticing area: every tile where standing (or running) makes that smoker run off
+  function drawZones(ctx, v) {
+    if (st.phase !== 'play' && st.phase !== 'count') return;
+    const { S, now } = v, m = hooks.campus ? hooks.campus() : null, run = !!v.running;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+    ctx.fillStyle = run ? 'rgba(255, 70, 50, ' + (0.2 + 0.08 * pulse).toFixed(3) + ')' : 'rgba(255, 150, 60, ' + (0.18 + 0.08 * pulse).toFixed(3) + ')';
+    for (const e of st.smokers.values()) {
+      if (e.state !== 'smoke' && e.state !== 'settle') continue;
+      if (Math.hypot(e.x - v.meX, e.y - v.meY) > ZONE_SHOW) continue;
+      const [fx, fy] = FACING[e.dir] || FACING.down, R = Math.ceil(SEE_RUN);
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (!d) continue;
+        const facing = (dx * fx + dy * fy) / d;
+        const sight = run ? SEE_RUN : facing > 0.3 ? SEE_FRONT : facing < -0.3 ? SEE_BACK : SEE_SIDE;
+        if (d > sight) continue;
+        const tx = e.x + dx, ty = e.y + dy;
+        if (m && window.WORLD.isSolid(m, tx, ty)) continue;
+        ctx.fillRect(Math.round((tx * 16 + 1 - v.camX) * S), Math.round((ty * 16 + 1 - v.camY) * S), 14 * S, 14 * S);   // one square per tile
+      }
+    }
+  }
   // embers, smoke, "!" alerts, floating text, the arrow to the nearest smoker and the countdown: drawn on top of the dark
   function drawOver(ctx, v) {
     if (!st || st.phase === 'offer' || st.phase === 'wait') return;
     const { S, w, h, now } = v;
+    drawZones(ctx, v);
     const R = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), ww, hh); };
     let nearest = null, nd = Infinity, runner = null, rd = Infinity;
     for (const e of smokers()) {
@@ -369,7 +396,7 @@
       }
     }
     const fs = Math.max(8, Math.round(S * 2.8));
-    ctx.font = fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.font = I18N.canvasFont(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, Math.round(fs / 2.5)); ctx.strokeStyle = 'rgba(20,20,34,0.95)';
     for (const f of st.floaters) {
       const t = (now - f.t0) / 1100, x = (f.x * 16 + 8 - v.camX) * S, y = (f.y * 16 - 6 - v.camY - t * 16) * S;
@@ -400,8 +427,9 @@
     const fs = Math.round(v.S * (s.length > 4 ? 7 : 12));
     ctx.save();
     ctx.globalAlpha = alpha == null ? 1 : alpha;
-    ctx.font = fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = I18N.canvasFont(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.round(fs / 4); ctx.strokeStyle = 'rgba(20,20,34,0.95)';
+    s = T(s);
     ctx.strokeText(s, v.w / 2, v.h * 0.38); ctx.fillStyle = col || '#ffe066'; ctx.fillText(s, v.w / 2, v.h * 0.38);
     ctx.restore();
   }

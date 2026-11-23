@@ -249,16 +249,16 @@ setInterval(() => {
 // ------------------------------------------------------------------ Night Patrol
 // Night falls over the campus and students sneak off to smoke in quiet corners. Get right next to one
 // to catch them. Walk up from behind and they won't notice you; from the front or side they spot you a
-// few tiles away, and running can be heard from far off. A spooked smoker sprints off (faster than you
-// can run), then tires (slower than you run, faster than you walk). If they get far enough ahead, or
-// duck out of your sight behind a building or a tree, they slip off to another hiding spot and light
-// up again a few seconds later. The server moves the smokers, so in multiplayer both players hunt the
-// same ones; a solo patrol is the same thing with one player.
+// few tiles away, and running can be heard from far off (that is their "noticing area"; the game draws it
+// on the ground). A spooked smoker sprints off (faster than you can run), then tires (slower than you run,
+// faster than you walk). They never vanish: once everyone is out of earshot they stop, catch their breath
+// looking back the way you came, and light up again right there. The server moves the smokers, so in
+// multiplayer both players hunt the same ones; a solo patrol is the same thing with one player.
 const NP_COUNT_MS = 3000, NP_ROUND_MS = 180000, NP_SMOKERS = 8;
 // how far away a smoker notices you: walking up in front of them, from the side, from behind; running is noisy
 const NP_SEE_FRONT = 4, NP_SEE_SIDE = 2.5, NP_SEE_BACK = 1.5, NP_SEE_RUN = 6;
 const NP_SPRINT = 5, NP_SPRINT_MS = 115, NP_FLEE_MS = 150;   // ms per tile; you walk at 230 and run at 125
-const NP_HIDE_DIST = 4, NP_LOSE_DIST = 8, NP_SETTLE_MS = 4000;
+const NP_SAFE_DIST = 7, NP_SETTLE_MS = 2500;   // they stop running past 7 tiles (out of earshot) and rest before lighting up
 const NP_START = { x: 54, y: 47 };            // everyone starts a patrol on the Pedestrian Plaza
 const patrols = new Set();                     // patrols being played right now (solo sessions and rooms)
 const campusMap = maps.campus;
@@ -342,23 +342,6 @@ function npSight(s, q, d, now) {
   const [fx, fy] = WORLD.DIRS[s.dir], facing = ((q.x - s.x) * fx + (q.y - s.y) * fy) / (d || 1);
   return facing > 0.3 ? NP_SEE_FRONT : facing < -0.3 ? NP_SEE_BACK : NP_SEE_SIDE;
 }
-// can hunter q see the tile the smoker is on? (nothing solid on the line between them)
-function npSees(q, s) {
-  let x = q.x, y = q.y;
-  const dx = Math.abs(s.x - x), dy = -Math.abs(s.y - y), sx = x < s.x ? 1 : -1, sy = y < s.y ? 1 : -1;
-  let err = dx + dy;
-  for (;;) {
-    if (x === s.x && y === s.y) return true;
-    if (!(x === q.x && y === q.y) && WORLD.isSolid(campusMap, x, y)) return false;
-    const e2 = 2 * err;
-    if (e2 >= dy) { err += dy; x += sx; }
-    if (e2 <= dx) { err += dx; y += sy; }
-  }
-}
-function npHide(pt, s, now) {                      // slip away to a new hiding spot and light up again later
-  [s.x, s.y] = npFarSpot(pt, s);
-  s.state = 'settle'; s.settleUntil = now + NP_SETTLE_MS;
-}
 // everyone in the patrol goes to the start, outside on the campus
 function npGather(pt) {
   for (const q of pt.players) {
@@ -408,16 +391,21 @@ setInterval(() => {
     for (const s of pt.smokers) {
       if (s.caught) continue;
       if (s.state === 'settle' && now >= s.settleUntil) { s.state = 'smoke'; changed.add(s); }
-      if (s.state === 'smoke' && hunters.some(q => { const d = Math.hypot(q.x - s.x, q.y - s.y); return d <= npSight(s, q, d, now); })) {
+      // someone stepped into their noticing area: run (resting smokers are on the lookout too)
+      if ((s.state === 'smoke' || s.state === 'settle') && hunters.some(q => { const d = Math.hypot(q.x - s.x, q.y - s.y); return d <= npSight(s, q, d, now); })) {
         s.state = 'flee'; s.steps = 0; s.nextMove = now; changed.add(s);
       }
       if (s.state === 'flee' && now >= s.nextMove) {
         s.ms = s.steps < NP_SPRINT ? NP_SPRINT_MS : NP_FLEE_MS;   // a quick sprint, then they tire
         s.nextMove = now + s.ms;
         if (npFlee(pt, s, hunters)) { changed.add(s); s.steps++; }
-        const nd = nearest(s);
-        // got away: far enough ahead, or out of everyone's sight behind something
-        if (nd > NP_LOSE_DIST || (nd > NP_HIDE_DIST && !hunters.some(q => npSees(q, s)))) { npHide(pt, s, now); changed.add(s); }
+        if (nearest(s) > NP_SAFE_DIST) {             // out of earshot: stop and rest, looking back the way they came
+          s.state = 'settle'; s.settleUntil = now + NP_SETTLE_MS;
+          let q = null, qd = 99;
+          for (const h of hunters) { const d = Math.hypot(h.x - s.x, h.y - s.y); if (d < qd) { qd = d; q = h; } }
+          if (q) { const dx = q.x - s.x, dy = q.y - s.y; s.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); }
+          changed.add(s);
+        }
       }
       if (s.state === 'smoke' && Math.random() < 0.01) { s.dir = ['down', 'left', 'right', 'up'][npRand(4)]; changed.add(s); }
     }
@@ -739,7 +727,7 @@ function handle(p, msg) {
       if (!room) { p.conn.send({ t: 'lr_error', text: 'No room with that code.' }); return; }
       if (room.players.includes(p)) { p.conn.send({ t: 'lr_error', text: 'That is your own room. Send the code to a friend!' }); return; }
       if (room.players.length >= 2 || room.state !== 'waiting') { p.conn.send({ t: 'lr_error', text: 'That room is already full.' }); return; }
-      if (reportedCoins(msg) < room.bet) { p.conn.send({ t: 'lr_error', text: 'You need ' + room.bet + ' coins to join this room.' }); return; }
+      if (reportedCoins(msg) < room.bet) { p.conn.send({ t: 'lr_error', text: 'You need ' + room.bet + ' coins to join this room.', key: 'You need {n} coins to join this room.', vars: { n: room.bet } }); return; }
       if (p.patrol || p.cr) { p.conn.send({ t: 'lr_error', text: 'Finish the game you are playing first.' }); return; }
       if (p.room) leaveRoom(p);
       room.players.push(p); p.room = room.code;
@@ -765,7 +753,7 @@ function handle(p, msg) {
     case 'lr_rematch': {
       const room = rooms.get(p.room);
       if (!room || room.state !== 'done') return;
-      if (reportedCoins(msg) < room.bet) { p.conn.send({ t: 'lr_poor', text: 'You need ' + room.bet + ' coins for a rematch.' }); return; }
+      if (reportedCoins(msg) < room.bet) { p.conn.send({ t: 'lr_poor', text: 'You need ' + room.bet + ' coins for a rematch.', key: 'You need {n} coins for a rematch.', vars: { n: room.bet } }); return; }
       room.rematch.add(p);
       if (room.rematch.size === room.players.length && room.players.length === 2) startMatch(room);
       else for (const q of room.players) if (q !== p) q.conn.send({ t: 'lr_rematch', name: p.name });

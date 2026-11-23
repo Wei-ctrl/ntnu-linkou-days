@@ -12,18 +12,19 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Texts marked data-i18n / data-i18n-html / data-i18n-ph / data-i18n-aria follow the chosen language (js/i18n.js) -->
   <canvas id="game"></canvas>
 
-  <div id="loading">LOADING CAMPUS...</div>
+  <div id="loading" data-i18n>LOADING CAMPUS...</div>
 
   <!-- HUD -->
   <div id="hud" class="ui-play">
     <div id="hud-loc-wrap" class="panel small"><span id="hud-loc">Brightleaf Campus</span></div>
     <div id="hud-right">
-      <div class="panel small stat" title="Players online"><span class="dot"></span><span id="hud-online">0</span> ONLINE</div>
+      <div class="panel small stat"><span class="dot"></span><span id="hud-online">0</span> <span data-i18n>ONLINE</span></div>
       <div class="hud-btns">
-        <button type="button" id="btn-sound" class="panel small btn">SOUND ON</button>
-        <button type="button" id="btn-help" class="panel small btn">HELP</button>
+        <button type="button" id="btn-settings" class="panel small btn" data-i18n>SETTINGS</button>
+        <button type="button" id="btn-help" class="panel small btn" data-i18n>HELP</button>
       </div>
     </div>
   </div>
@@ -38,50 +39,62 @@
   <div id="chat" class="ui-play">
     <div id="chat-log"></div>
     <div id="chat-row" class="hidden">
-      <input id="chat-input" maxlength="120" autocomplete="off" placeholder="Say something... (Esc to cancel)">
-      <button type="button" id="chat-send">SEND</button>
+      <input id="chat-input" maxlength="120" autocomplete="off" placeholder="Say something... (Esc to cancel)" data-i18n-ph>
+      <button type="button" id="chat-send" data-i18n>SEND</button>
     </div>
   </div>
 
   <!-- help -->
   <div id="help" class="hidden">
     <div class="panel help-box">
-      <h2>HOW TO PLAY</h2>
+      <h2 data-i18n>HOW TO PLAY</h2>
       <div class="keys">
-        <div><kbd>ARROWS</kbd> / <kbd>WASD</kbd><span>Walk (tap to turn)</span></div>
-        <div><kbd>SHIFT</kbd><span>Run</span></div>
-        <div><kbd>X</kbd> / <kbd>ESC</kbd><span>Close this help</span></div>
-        <div><kbd>ENTER</kbd> / <kbd>T</kbd><span>Chat with everyone</span></div>
-        <div><kbd>1</kbd>-<kbd>5</kbd><span>Emotes ! ? &#9829; &#9834; drop</span></div>
-        <div><kbd>P</kbd><span>Phone: play mini games from anywhere</span></div>
-        <div><kbd>I</kbd><span>Backpack</span></div>
-        <div><kbd>M</kbd><span>Sound on / off</span></div>
-        <div><kbd>B</kbd><span>Get off a YouBike</span></div>
+        <div><kbd>ARROWS</kbd> / <kbd>WASD</kbd><span data-i18n>Walk (tap to turn)</span></div>
+        <div><kbd>SHIFT</kbd><span data-i18n>Run</span></div>
+        <div><kbd>X</kbd> / <kbd>ESC</kbd><span data-i18n>Close this help</span></div>
+        <div><kbd>ENTER</kbd> / <kbd>T</kbd><span data-i18n>Chat with everyone</span></div>
+        <div><kbd>1</kbd>-<kbd>5</kbd><span data-i18n>Emotes ! ? &#9829; &#9834; drop</span></div>
+        <div><kbd>P</kbd><span data-i18n>Phone: play mini games from anywhere</span></div>
+        <div><kbd>I</kbd><span data-i18n>Backpack</span></div>
+        <div><kbd>M</kbd><span data-i18n>Sound on / off</span></div>
+        <div><kbd>B</kbd><span data-i18n>Get off a YouBike</span></div>
       </div>
-      <p class="touch-only">On a phone or tablet: touch the lower-left corner and <b class="gold">drag</b> to walk. Drag further to <b class="gold">run</b> (the knob turns gold).</p>
-      <p>Explore the campus with your friends. Walk into any building through its door; <b class="gold">stairs</b> at the end of a hallway lead to the other floors. Visit <b class="gold">Fulishe</b> for the mini mart and canteen.</p>
-      <p>Play <b class="gold">LUNCH RUSH</b> from your phone (P &gt; Tasks) or on the yellow mat behind the cafeteria counter. On your own you earn <b class="gold">2 COINS</b> per student; against a friend you bet coins and the winner takes the loser's bet. Your coins are in your backpack (I).</p>
-      <p>On a <b class="gold">NIGHT PATROL</b> (P &gt; Tasks) the campus goes dark and students sneak off to smoke. Follow the glowing cigarettes and walk right up to a smoker to catch them. Sneak up from behind: from the front they see you, and running is loud. <b class="gold">5 COINS</b> per catch.</p>
-      <p>In <b class="gold">CLASS RUSH</b> (P &gt; Tasks) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and run!</p>
-      <p>Walk into a <b class="gold">YouBike</b> rack to ride a bike outside (B or GET OFF to stop), and walk into a <b class="gold">bench</b> to sit down.</p>
-      <p>Open <b class="gold">MISSIONS</b> on your phone for goals that pay coins, spend them on clothes in the <b class="gold">NET</b> app, and walk into the <b class="gold">notice board</b> in the Administration Building 1F to read school announcements.</p>
-      <p class="dim">Press any key or tap to close.</p>
+      <p class="touch-only" data-i18n-html>On a phone or tablet: touch the lower-left corner and <b class="gold">drag</b> to walk. Drag further to <b class="gold">run</b> (the knob turns gold).</p>
+      <p data-i18n-html>Explore the campus with your friends. Walk into any building through its door; <b class="gold">stairs</b> at the end of a hallway lead to the other floors. Visit <b class="gold">Fulishe</b> for the mini mart and canteen.</p>
+      <p data-i18n-html>Play <b class="gold">LUNCH RUSH</b> from your phone (P &gt; Tasks) or on the yellow mat behind the cafeteria counter. On your own you earn <b class="gold">2 COINS</b> per student; against a friend you bet coins and the winner takes the loser's bet. Your coins are in your backpack (I).</p>
+      <p data-i18n-html>On a <b class="gold">NIGHT PATROL</b> (P &gt; Tasks) the campus goes dark and students sneak off to smoke. Follow the glowing cigarettes and walk right up to a smoker to catch them. Sneak up from behind: from the front they see you, and running is loud. The orange squares around a smoker show where they will notice you. <b class="gold">5 COINS</b> per catch.</p>
+      <p data-i18n-html>In <b class="gold">CLASS RUSH</b> (P &gt; Tasks) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and run!</p>
+      <p data-i18n-html>Walk into a <b class="gold">YouBike</b> rack to ride a bike outside (B or GET OFF to stop), and walk into a <b class="gold">bench</b> to sit down.</p>
+      <p data-i18n-html>Open <b class="gold">MISSIONS</b> on your phone for goals that pay coins, spend them on clothes in the <b class="gold">NET</b> app, and walk into the <b class="gold">notice board</b> in the Administration Building 1F to read school announcements.</p>
+      <p data-i18n-html><b class="gold">SETTINGS</b> (top right) has the sound, the language, and a button to change to another student.</p>
+      <p class="dim" data-i18n>Press any key or tap to close.</p>
+    </div>
+  </div>
+
+  <!-- settings: sound, language, change account -->
+  <div id="settings" class="hidden">
+    <div class="panel set-box">
+      <div class="set-top"><span data-i18n>SETTINGS</span><button type="button" id="set-x" class="lr-x" aria-label="Close" data-i18n-aria>X</button></div>
+      <div class="set-row"><span class="set-lab" data-i18n>SOUND</span><button type="button" id="set-sound" class="set-btn">ON</button></div>
+      <div class="set-row col"><span class="set-lab" data-i18n>LANGUAGE</span><div id="set-langs" class="lang-grid"></div></div>
+      <div class="set-row col"><span class="set-lab" data-i18n>ACCOUNT</span><span id="set-who" class="set-who"></span>
+        <button type="button" id="set-logout" class="set-btn wide danger" data-i18n>CHANGE ACCOUNT / LOG OUT</button></div>
     </div>
   </div>
 
   <!-- top-left dock: backpack and phone, one above the other -->
   <div id="dock" class="ui-play">
-    <button type="button" id="btn-bag" class="dock-btn" aria-label="Backpack (I)">
+    <button type="button" id="btn-bag" class="dock-btn" aria-label="Backpack (I)" data-i18n-aria>
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1c28" d="M5 1h6v1h1v1h1v12H3V3h1V2h1z"/><path fill="#b8703a" d="M4 4h8v10H4z"/><path fill="#1c1c28" d="M6 2h4v2H6z"/><path fill="#d8925a" d="M5 8h6v5H5z"/><path fill="#8a4e24" d="M5 8h6v1H5z"/><path fill="#ffe066" d="M7 9h2v1H7z"/><path fill="#e8a878" d="M4 4h1v4H4z"/></svg>
-      <span>BAG</span><kbd>I</kbd>
+      <span data-i18n>BAG</span><kbd>I</kbd>
     </button>
-    <button type="button" id="btn-getoff" class="dock-btn getoff hidden" aria-label="Get off the YouBike (B)">
+    <button type="button" id="btn-getoff" class="dock-btn getoff hidden" aria-label="Get off the YouBike (B)" data-i18n-aria>
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1c28" d="M1 9h5v1H1zM10 9h5v1h-5zM0 10h1v4H0zM6 10h1v4H6zM9 10h1v4H9zM15 10h1v4h-1zM1 14h5v1H1zM10 14h5v1h-5z"/><path fill="#f0a020" d="M3 12h1v1H3zM4 11h1v1H4zM5 8h6v1H5zM5 9h1v2H5zM8 9h1v3H8zM11 7h1v4h-1zM12 11h1v1h-1z"/><path fill="#1c1c28" d="M4 7h3v1H4zM10 5h3v1h-3z"/></svg>
-      <span>GET OFF</span><kbd>B</kbd>
+      <span data-i18n>GET OFF</span><kbd>B</kbd>
     </button>
-    <button type="button" id="btn-phone" class="dock-btn" aria-label="Phone (P)">
+    <button type="button" id="btn-phone" class="dock-btn" aria-label="Phone (P)" data-i18n-aria>
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1c28" d="M4 0h8v1h1v14h-1v1H4v-1H3V1h1z"/><path fill="#3a3a55" d="M4 1h8v14H4z"/><path fill="#7ec8f0" d="M5 3h6v9H5z"/><path fill="#b8e4f8" d="M5 3h6v2H5z"/><path fill="#9aa2ae" d="M7 13h2v1H7zM7 1h2v1H7z"/></svg>
-      <span>PHONE</span><kbd>P</kbd>
+      <span data-i18n>PHONE</span><kbd>P</kbd>
     </button>
   </div>
 
@@ -94,17 +107,17 @@
         <div class="ph-status"><span id="ph-clock">12:00</span><span id="ph-carrier">NTNU 5G</span><span class="ph-batt"></span></div>
         <div id="ph-screen"></div>
       </div>
-      <button type="button" id="ph-home" class="ph-home" aria-label="Home"></button>
+      <button type="button" id="ph-home" class="ph-home" aria-label="Home" data-i18n-aria></button>
     </div>
   </div>
 
   <!-- the backpack -->
   <div id="bag" class="hidden">
     <div class="bag-box">
-      <div class="bag-top"><span>BACKPACK</span><button type="button" id="bag-x" class="lr-x" aria-label="Close">X</button></div>
-      <div class="bag-coins"><span class="coin" aria-hidden="true"></span><b id="bag-coins">0</b> COINS</div>
+      <div class="bag-top"><span data-i18n>BACKPACK</span><button type="button" id="bag-x" class="lr-x" aria-label="Close" data-i18n-aria>X</button></div>
+      <div class="bag-coins"><span class="coin" aria-hidden="true"></span><b id="bag-coins">0</b> <span data-i18n>COINS</span></div>
       <div id="bag-grid"></div>
-      <p id="bag-empty">Your backpack is empty. Things you collect will show up here.</p>
+      <p id="bag-empty" data-i18n>Your backpack is empty. Things you collect will show up here.</p>
     </div>
   </div>
 
@@ -112,16 +125,16 @@
   <div id="lunch" class="hidden">
     <div class="lr-box panel">
       <div class="lr-top">
-        <span class="lr-title">LUNCH RUSH</span>
-        <span>TIME <b id="lr-time">60</b></span>
-        <span><i id="lr-score-label">SERVED</i> <b id="lr-score">0</b></span>
+        <span class="lr-title" data-i18n>LUNCH RUSH</span>
+        <span><span data-i18n>TIME</span> <b id="lr-time">60</b></span>
+        <span><i id="lr-score-label" data-i18n>SERVED</i> <b id="lr-score">0</b></span>
         <span id="lr-opp-wrap" class="hidden"><i id="lr-opp-name">FRIEND</i> <b id="lr-opp">0</b></span>
-        <button type="button" id="lr-x" class="lr-x" aria-label="Stop playing">X</button>
+        <button type="button" id="lr-x" class="lr-x" aria-label="Stop playing" data-i18n-aria>X</button>
       </div>
       <canvas id="lr-scene" width="264" height="120"></canvas>
-      <div class="lr-label">MAIN DISH <span>KEYS A-E</span></div>
+      <div id="lr-ml" class="lr-label"><span data-i18n>MAIN DISH</span> <span data-i18n>KEYS A-E</span></div>
       <div id="lr-mains" class="lr-row"></div>
-      <div class="lr-label">SIDE DISHES <span>KEYS 1-9, 0 = 10</span></div>
+      <div id="lr-sl" class="lr-label"><span data-i18n>SIDE DISHES</span> <span data-i18n>KEYS 1-9, 0 = 10</span></div>
       <div id="lr-sides" class="lr-row"></div>
       <div id="lr-card" class="lr-card hidden">
         <div class="lr-card-in panel">
@@ -139,7 +152,7 @@
   <!-- Night Patrol: the hide and seek mini game (the darkness is drawn on the game canvas) -->
   <div id="np-hud" class="hidden">
     <div class="np-bar panel small">
-      <span class="np-title">NIGHT PATROL</span>
+      <span class="np-title" data-i18n>NIGHT PATROL</span>
       <span id="np-score">CAUGHT 0/8</span>
       <b id="np-time">3:00</b>
       <button type="button" id="np-end" class="np-end">END</button>
@@ -160,7 +173,7 @@
   <!-- Class Rush: race to class before the bell -->
   <div id="cr-hud" class="hidden">
     <div class="np-bar panel small">
-      <span class="np-title">CLASS RUSH</span>
+      <span class="np-title" data-i18n>CLASS RUSH</span>
       <span id="cr-period">P1/5</span>
       <span id="cr-subject" class="cr-subject">...</span>
       <span id="cr-marks" class="cr-marks"></span>
@@ -185,14 +198,14 @@
   <div id="notice" class="hidden">
     <div class="nb-frame">
       <div class="nb-head">
-        <span class="nb-title">NOTICE BOARD</span>
-        <span class="nb-sub">Administration Building 1F</span>
-        <button type="button" id="nb-close" class="nb-close" aria-label="Close the notice board">X</button>
+        <span class="nb-title" data-i18n>NOTICE BOARD</span>
+        <span class="nb-sub" data-i18n>Administration Building 1F</span>
+        <button type="button" id="nb-close" class="nb-close" aria-label="Close the notice board" data-i18n-aria>X</button>
       </div>
       <div id="nb-pager" class="nb-pager">
-        <button type="button" id="nb-prev" class="nb-arrow left" aria-label="Previous page"></button>
+        <button type="button" id="nb-prev" class="nb-arrow left" aria-label="Previous page" data-i18n-aria></button>
         <div id="nb-board" class="nb-board"></div>
-        <button type="button" id="nb-next" class="nb-arrow right" aria-label="Next page"></button>
+        <button type="button" id="nb-next" class="nb-arrow right" aria-label="Next page" data-i18n-aria></button>
       </div>
       <div id="nb-page" class="nb-page">PAGE 1 / 1</div>
       <div id="nb-detail" class="nb-detail hidden"></div>
@@ -202,23 +215,29 @@
   <!-- opened in another tab -->
   <div id="kicked" class="hidden">
     <div class="panel help-box">
-      <h2>OPENED ELSEWHERE</h2>
-      <p>You are playing as this student in another window or tab, so this one paused.</p>
-      <button type="button" id="btn-playhere">PLAY HERE INSTEAD</button>
+      <h2 data-i18n>OPENED ELSEWHERE</h2>
+      <p data-i18n>You are playing as this student in another window or tab, so this one paused.</p>
+      <button type="button" id="btn-playhere" data-i18n>PLAY HERE INSTEAD</button>
     </div>
   </div>
 
   <!-- touch -->
   <div id="touch" class="ui-play">
     <!-- joystick: touch anywhere in this area and drag; a short drag walks, a long drag runs -->
-    <div id="stick-zone" aria-label="Movement joystick: drag to walk, drag further to run"></div>
+    <div id="stick-zone" aria-label="Movement joystick: drag to walk, drag further to run" data-i18n-aria></div>
     <div id="stick" class="stick" aria-hidden="true">
       <div class="stick-walk"></div>
       <div id="stick-knob" class="stick-knob"></div>
     </div>
     <div class="ab">
-      <button type="button" id="btn-chat" class="round small-round" aria-label="Chat">...</button>
+      <button type="button" id="btn-chat" class="round small-round" aria-label="Chat" data-i18n-aria>...</button>
     </div>
+  </div>
+
+  <!-- shown on phones held the wrong way (see MOBILE_ORIENTATION in game.js) -->
+  <div id="rotate" aria-live="polite">
+    <div class="rot-phone"></div>
+    <p class="rot-text" data-i18n>Turn your phone sideways to play.</p>
   </div>
 
   <!-- title screen -->
@@ -230,28 +249,36 @@
         <div class="logo-sub">&#9733; ONLINE &#9733;</div>
       </div>
       <div id="accounts" class="panel creator hidden">
-        <div class="acc-title">CHOOSE YOUR STUDENT</div>
+        <div class="acc-title" data-i18n>CHOOSE YOUR STUDENT</div>
         <div id="acc-list"></div>
-        <button type="button" id="acc-new" class="mini">+ NEW ACCOUNT</button>
+        <button type="button" id="acc-new" class="mini" data-i18n>+ NEW ACCOUNT</button>
       </div>
       <form id="login-form" class="panel creator hidden" autocomplete="off">
-        <div class="acc-title" id="creator-title">CREATE YOUR STUDENT</div>
+        <div class="acc-title" id="creator-title" data-i18n>CREATE YOUR STUDENT</div>
+        <div class="name-label" data-i18n>LANGUAGE</div>
+        <div id="lang-pick" class="lang-grid"></div>
         <div class="creator-row">
           <div class="preview-box"><canvas id="preview" width="96" height="96"></canvas></div>
           <div id="opts"></div>
         </div>
-        <button type="button" id="btn-random" class="mini">RANDOM LOOK</button>
-        <label class="name-label" for="name-input">YOUR NAME</label>
-        <input id="name-input" maxlength="12" placeholder="Type a name" spellcheck="false">
+        <button type="button" id="btn-random" class="mini" data-i18n>RANDOM LOOK</button>
+        <label class="name-label" for="name-input" data-i18n>YOUR NAME</label>
+        <input id="name-input" maxlength="12" placeholder="Type a name" spellcheck="false" data-i18n-ph>
         <button type="submit" id="enter-btn">CREATE ACCOUNT</button>
-        <button type="button" id="acc-back" class="mini hidden">BACK TO MY STUDENTS</button>
+        <button type="button" id="acc-back" class="mini hidden" data-i18n>BACK TO MY STUDENTS</button>
       </form>
       <div id="status">Connecting to server...</div>
-      <div class="foot">Explore the campus - chat - play with friends</div>
+      <div class="foot" data-i18n>Explore the campus - chat - play with friends</div>
     </div>
   </div>
 
   <script src="js/world.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/lang/zh.js"></script>
+  <!-- hidden language: <script src="js/lang/my.js"></script> -->
+  <!-- hidden language: <script src="js/lang/id.js"></script> -->
+  <!-- hidden language: <script src="js/lang/vi.js"></script> -->
+  <!-- hidden language: <script src="js/lang/ms.js"></script> -->
   <script src="js/art.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/account.js"></script>

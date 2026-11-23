@@ -3,6 +3,7 @@
   'use strict';
   const W = window.WORLD, A = window.ART, SFX = window.SFX, LR = window.LunchRush, Phone = window.Phone, Bag = window.Bag, Patrol = window.Patrol, Class = window.ClassRush;
   const Missions = window.Missions, Notices = window.Notices;
+  const T = (s, v) => I18N.t(s, v), place = s => I18N.place(s);              // the chosen language (js/i18n.js)
   const maps = W.buildAll();
   const $ = id => document.getElementById(id);
   const canvas = $('game'), ctx = canvas.getContext('2d');
@@ -83,7 +84,7 @@
   let bannerTimer = null;
   function showBanner(text) {
     const b = $('banner');
-    b.textContent = text;
+    b.textContent = place(text);
     b.classList.remove('show');
     void b.offsetWidth;
     b.classList.add('show');
@@ -93,7 +94,7 @@
   let toastTimer = null;
   function toast(text) {
     const t = $('toast');
-    t.textContent = text;
+    t.textContent = T(text);
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
@@ -102,7 +103,7 @@
     const name = W.regionAt(maps[me.map], me.x, me.y);
     if (name !== currentRegion) { currentRegion = name; showBanner(name); Missions.track('region', name); }
     else if (force) showBanner(name);
-    $('hud-loc').textContent = name;
+    $('hud-loc').textContent = place(name);
   }
 
   // ------------------------------------------------------------------ chat
@@ -145,7 +146,7 @@
     chatLog.scrollTop = chatLog.scrollHeight;
     if (!quiet) bumpChatFade();                        // your own message does not bring the log back
   }
-  const logSys = t => logLine('sys', '', t);
+  const logSys = t => logLine('sys', '', T(t));
 
   // ------------------------------------------------------------------ HUD
   function updateHud() {
@@ -159,13 +160,40 @@
   function toggleMute() {
     SFX.init();
     SFX.setMuted(!SFX.isMuted());
-    $('btn-sound').textContent = SFX.isMuted() ? 'SOUND OFF' : 'SOUND ON';
     store.set('muted', SFX.isMuted());
+    paintSettings();
   }
   $('btn-help').addEventListener('click', () => toggleHelp());
-  $('btn-sound').addEventListener('click', toggleMute);
   $('help').addEventListener('click', () => toggleHelp(false));
-  if (store.get('muted', false)) { SFX.setMuted(true); $('btn-sound').textContent = 'SOUND OFF'; }
+  if (store.get('muted', false)) SFX.setMuted(true);
+
+  // ------------------------------------------------------------------ settings: sound, language, change account
+  let settingsOpen = false, logoutArmed = false;
+  function paintSettings() {
+    $('set-sound').textContent = SFX.isMuted() ? T('OFF') : T('ON');
+    $('set-sound').classList.toggle('off', SFX.isMuted());
+    const a = Account.current();
+    $('set-who').textContent = a ? T('Playing as {name}', { name: a.name }) : '';
+    $('set-logout').textContent = logoutArmed ? T('PRESS AGAIN TO LOG OUT') : T('CHANGE ACCOUNT / LOG OUT');
+    langButtons('set-langs');
+  }
+  function toggleSettings(force) {
+    settingsOpen = force == null ? !settingsOpen : !!force;
+    logoutArmed = false;
+    $('settings').classList.toggle('hidden', !settingsOpen);
+    if (settingsOpen) { SFX.init(); SFX.play('cursor'); stopWalking(); Phone.toggle(false); Bag.toggle(false); paintSettings(); }
+  }
+  $('btn-settings').addEventListener('click', () => toggleSettings());
+  $('set-x').addEventListener('click', () => toggleSettings(false));
+  $('settings').addEventListener('click', e => { if (e.target === $('settings')) toggleSettings(false); });
+  $('set-sound').addEventListener('click', toggleMute);
+  $('set-logout').addEventListener('click', () => {
+    if (!logoutArmed) { logoutArmed = true; SFX.play('cursor'); paintSettings(); return; }
+    // back to the list of students: save, then start the page fresh (this also leaves any game or room)
+    savePos(); Account.save();
+    try { localStorage.removeItem('bao_last'); } catch (e) { /* storage blocked */ }
+    location.reload();
+  });
 
   // ------------------------------------------------------------------ input
   const KEYDIR = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
@@ -189,6 +217,7 @@
       return;
     }
     if (LR.isOpen()) { if (e.code === 'KeyM' && !e.repeat) toggleMute(); else LR.key(e); return; }
+    if (settingsOpen) { if (e.code === 'Escape' || e.code === 'KeyX') { e.preventDefault(); toggleSettings(false); } else if (e.code === 'KeyM' && !e.repeat) toggleMute(); return; }
     if (Patrol.hasCard()) { Patrol.key(e); return; }
     if (Class.hasCard()) { Class.key(e); return; }
     if (Notices.isOpen()) { Notices.key(e); return; }
@@ -225,7 +254,7 @@
   });
 
   function canControl() {
-    return mode === 'play' && me.id != null && !fade.busy && !helpOpen && !LR.isOpen() && !Patrol.hasCard() && !Class.hasCard() && !Class.frozen() && !Notices.isOpen() && !Phone.isOpen() && !Bag.isOpen() && document.activeElement !== chatInput;
+    return mode === 'play' && me.id != null && !fade.busy && !helpOpen && !LR.isOpen() && !Patrol.hasCard() && !Class.hasCard() && !Class.frozen() && !Notices.isOpen() && !settingsOpen && !Phone.isOpen() && !Bag.isOpen() && document.activeElement !== chatInput;
   }
   function cancel() {
     if (helpOpen) toggleHelp(false);
@@ -300,7 +329,7 @@
     me.bike = false;
     net.send({ t: 'ride', on: false });
     $('btn-getoff').classList.add('hidden');
-    if (note) { toast(note); SFX.play('cursor'); }
+    if (note) { toast(T(note)); SFX.play('cursor'); }
   }
   function sitDown(x, y) {
     if (me.bike) { toast('Get off the YouBike first.'); return; }
@@ -357,9 +386,11 @@
   }
 
   // ------------------------------------------------------------------ networking
+  let lastStatus = ['Connecting to server...', false];
   function setStatus(t, ok) {
+    lastStatus = [t, ok];
     const el = $('status');
-    el.textContent = t;
+    el.textContent = T(t);
     el.classList.toggle('ok', !!ok);
   }
   const net = {
@@ -480,11 +511,11 @@
       }
       case 'join':
         addOther(msg.player); onlineCount = msg.online; updateHud();
-        logSys(msg.player.name + ' arrived on campus.'); SFX.play('join');
+        logSys(T('{name} arrived on campus.', { name: msg.player.name })); SFX.play('join');
         break;
       case 'leave':
         others.delete(msg.id); onlineCount = msg.online; updateHud();
-        logSys(msg.name + ' headed home.');
+        logSys(T('{name} headed home.', { name: msg.name }));
         break;
       case 'move': {
         const o = others.get(msg.id);
@@ -519,7 +550,7 @@
       case 'chat': {
         const ent = msg.id === me.id ? me : others.get(msg.id);
         if (ent && ent.map === me.map) ent.bubble = { text: msg.text, until: now + 6000 };
-        logLine(msg.id === me.id ? 'mine' : '', msg.name, msg.text, msg.map !== me.map && maps[msg.map] ? maps[msg.map].name : null, msg.id === me.id);
+        logLine(msg.id === me.id ? 'mine' : '', msg.name, msg.text, msg.map !== me.map && maps[msg.map] ? place(maps[msg.map].name) : null, msg.id === me.id);
         if (msg.id !== me.id) SFX.play('chat');
         break;
       }
@@ -585,7 +616,7 @@
   function fontSize() { return Math.max(Math.round(8 * dpr), Math.round(S * 2.6)); }
   function drawBubble(text, cx, bottom) {
     const fs = fontSize();
-    ctx.font = fs + 'px ' + FONT;
+    ctx.font = I18N.canvasFont(fs);
     const lines = wrap(text, 20), lh = Math.round(fs * 1.5), pad = Math.round(fs * 0.7);
     let w = 0;
     for (const l of lines) w = Math.max(w, ctx.measureText(l).width);
@@ -612,7 +643,7 @@
     let y = e._sy - S;
     const fs = fontSize();
     if (label) {
-      ctx.font = fs + 'px ' + FONT;
+      ctx.font = I18N.canvasFont(fs);
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.lineWidth = Math.max(3, Math.round(fs / 2.5));
       ctx.lineJoin = 'round';
@@ -630,6 +661,26 @@
     }
     if (e.bubble && now < e.bubble.until) drawBubble(e.bubble.text, cx, y + 2 * S);
   }
+  // building names and room signs are drawn in the pixel font when the map is made; in other languages a
+  // translated sign is painted over each one, sharp at screen size
+  const SIGN_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Myanmar Text", "Noto Sans Myanmar", "Segoe UI", sans-serif';
+  function drawSigns(m) {
+    if (I18N.get() === 'en' || !m.signs) return;
+    const sys = I18N.systemFont();
+    for (const sg of m.signs) {
+      const text = T(sg.text);
+      if (text === sg.text) continue;                                    // numbers and codes stay as they are
+      const cx = (sg.x + sg.w / 2 - cam.x) * S, cy = (sg.y + sg.h / 2 - cam.y) * S, h = Math.round(sg.h * S);
+      if (cx < -300 || cy < -60 || cx > canvas.width + 300 || cy > canvas.height + 60) continue;
+      const fs = Math.max(8, Math.round(sys ? h * 0.74 : h * 0.5));
+      ctx.font = sys ? '700 ' + fs + 'px ' + SIGN_FONT : fs + 'px "Press Start 2P", monospace';
+      const w = Math.round(Math.max(sg.w * S, ctx.measureText(text).width + 6 * S)), x = Math.round(cx - w / 2), y = Math.round(cy - h / 2);
+      ctx.fillStyle = '#1c1c28'; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = sg.bg; ctx.fillRect(x + S, y + S, w - 2 * S, h - 2 * S);
+      ctx.fillStyle = sg.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, Math.round(cx), Math.round(cy + S * 0.5));
+    }
+  }
   function drawUseHints(m, now) {                     // a bouncing tag over things you can walk into when you are close
     for (const o of m.objects) {
       const use = W.useAt(m, o.x, o.y);
@@ -638,9 +689,9 @@
       const near = use === 'notices' ? 4 : use === 'youbike' ? 2 : 0.5;          // benches: only when you stand right by one
       if (Math.abs(me.x + 0.5 - cx) > w / 2 + near || Math.abs(me.y - o.y) > Math.max(1, near + 2) || (use === 'bench' && (me.sit || me.bike))) continue;
       const fs = fontSize(), x = Math.round((cx * 16 - cam.x) * S), y = Math.round((o.y * 16 - 3 - cam.y) * S) + Math.round(Math.sin(now / 160) * 2) * S;
-      ctx.font = fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.font = I18N.canvasFont(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, Math.round(fs / 2.5)); ctx.strokeStyle = 'rgba(20,20,34,0.92)';
-      const label = use === 'notices' ? 'WALK IN TO READ' : use === 'youbike' ? (me.bike ? 'WALK IN TO RETURN' : 'WALK IN TO RIDE') : 'WALK IN TO SIT';
+      const label = T(use === 'notices' ? 'WALK IN TO READ' : use === 'youbike' ? (me.bike ? 'WALK IN TO RETURN' : 'WALK IN TO RIDE') : 'WALK IN TO SIT');
       ctx.strokeText(label, x, y); ctx.fillStyle = '#ffe066'; ctx.fillText(label, x, y);
     }
   }
@@ -673,7 +724,7 @@
     let view = null;
     if (mode === 'play') {
       const [mx, my] = entPos(me, now);
-      view = { S, camX: cam.x, camY: cam.y, w: canvas.width, h: canvas.height, now, dt: rdt, lights: [], entPos, meX: mx, meY: my, map: m.id, tx: me.x, ty: me.y };
+      view = { S, camX: cam.x, camY: cam.y, w: canvas.width, h: canvas.height, now, dt: rdt, lights: [], entPos, meX: mx, meY: my, map: m.id, tx: me.x, ty: me.y, running: !me.bike && isRunning() };
       Class.drawWorld(ctx, view);                                  // the classroom to reach glows on the floor
     }
     const list = [];
@@ -690,6 +741,7 @@
     list.sort((a, b) => depth(a) - depth(b));
     for (const e of list) drawEntity(e, now);
     blit(L.top[frame], mw, mh);
+    drawSigns(m);
     const night = !!view && m.id === 'campus' && Patrol.night() > 0;
     if (night) {
       view.lights.push({ key: 'me', x: view.meX, y: view.meY, dir: me.dir });
@@ -712,19 +764,21 @@
   const OPTS = [
     { k: 'skin', label: 'SKIN', n: W.LOOK_OPTS.skin, color: i => A.PALETTE.skin[i] },
     { k: 'hair', label: 'HAIR', n: W.LOOK_OPTS.hair, color: i => A.PALETTE.hair[i] },
-    { k: 'hs', label: 'STYLE', n: W.LOOK_OPTS.hs, text: i => ['SHORT', 'LONG', 'CAP'][i] },
+    { k: 'hs', label: 'STYLE', n: W.LOOK_OPTS.hs, text: i => T(['SHORT', 'LONG', 'CAP'][i]) },
     { k: 'shirt', label: 'SHIRT', n: W.LOOK_OPTS.shirt, color: i => A.PALETTE.shirt[i] },
     { k: 'bag', label: 'BAG', n: W.LOOK_OPTS.bag, color: i => A.PALETTE.bag[i] }
   ];
-  const painters = [];
+  const painters = [], relabel = [];
   function buildCreator() {
     const box = $('opts');
     OPTS.forEach(o => {
       const row = document.createElement('div'); row.className = 'opt';
-      const lab = document.createElement('span'); lab.className = 'lab'; lab.textContent = o.label;
-      const prev = document.createElement('button'); prev.type = 'button'; prev.textContent = '<'; prev.setAttribute('aria-label', 'Previous ' + o.label);
+      const lab = document.createElement('span'); lab.className = 'lab';
+      const prev = document.createElement('button'); prev.type = 'button'; prev.textContent = '<';
       const val = document.createElement('span'); val.className = 'val';
-      const next = document.createElement('button'); next.type = 'button'; next.textContent = '>'; next.setAttribute('aria-label', 'Next ' + o.label);
+      const next = document.createElement('button'); next.type = 'button'; next.textContent = '>';
+      const names = () => { lab.textContent = T(o.label); prev.setAttribute('aria-label', T('Previous {what}', { what: T(o.label) })); next.setAttribute('aria-label', T('Next {what}', { what: T(o.label) })); };
+      names(); relabel.push(names);
       const paint = () => {
         const i = me.look[o.k] || 0;
         if (o.color) { val.textContent = ''; val.style.background = o.color(i); val.classList.add('sw'); }
@@ -771,11 +825,11 @@
     const cv = el('canvas'); cv.width = 16; cv.height = 16;
     cv.getContext('2d').drawImage(A.charSheet(a.look), 0, 0, 16, 16, 0, 0, 16, 16);
     const who = el('div', 'who');
-    who.append(el('b', '', a.name), el('span', '', (a.coins | 0) + ' COINS'));
-    const go = el('button', 'go', 'CONTINUE'); go.type = 'button';
+    who.append(el('b', '', a.name), el('span', '', T('{n} COINS', { n: a.coins | 0 })));
+    const go = el('button', 'go', T('CONTINUE')); go.type = 'button';
     go.addEventListener('click', () => playAs(a, go));
     const del = el('button', 'del', 'X'); del.type = 'button';
-    del.title = 'Delete ' + a.name; del.setAttribute('aria-label', 'Delete ' + a.name);
+    del.title = T('Delete {name}', { name: a.name }); del.setAttribute('aria-label', del.title);
     del.addEventListener('click', () => askDelete(row, a));
     row.append(cv, who, go, del);
     return row;
@@ -783,11 +837,11 @@
   function askDelete(row, a) {
     SFX.init(); SFX.play('cursor');
     row.className = 'acc ask'; row.textContent = '';
-    const yes = el('button', 'del', 'DELETE'), no = el('button', 'keep', 'KEEP');
+    const yes = el('button', 'del', T('DELETE')), no = el('button', 'keep', T('KEEP'));
     yes.type = no.type = 'button';
     yes.addEventListener('click', () => { Account.remove(a.id); SFX.play('bump'); showAccounts(); });
     no.addEventListener('click', () => { SFX.play('cursor'); showAccounts(); });
-    row.append(el('span', '', 'Delete ' + a.name + '? Their coins and progress will be gone for good.'), yes, no);
+    row.append(el('span', '', T('Delete {name}? Their coins and progress will be gone for good.', { name: a.name })), yes, no);
   }
   function showCreator(canGoBack) {
     $('accounts').classList.add('hidden');
@@ -798,6 +852,7 @@
   }
   function playAs(a, btn) {
     SFX.init(); SFX.play('select');
+    if (a.lang) I18N.set(a.lang);                       // each student keeps the language it was made with
     Account.use(a);
     me.name = a.name; me.look = Object.assign({}, a.look);
     startJoining(btn);
@@ -805,14 +860,14 @@
   function startJoining(btn) {
     net.wantJoin = true;
     document.querySelectorAll('#login button').forEach(b => { b.disabled = true; });
-    if (btn) btn.textContent = 'JOINING...';
+    if (btn) btn.textContent = T('JOINING...');
     if (net.connected) net.join();
     else setStatus('Waiting for the server...');
     setTimeout(() => {
       if (mode !== 'title') return;
       net.wantJoin = false;
       document.querySelectorAll('#login button').forEach(b => { b.disabled = false; });
-      $('enter-btn').textContent = 'CREATE ACCOUNT';
+      $('enter-btn').textContent = T('CREATE ACCOUNT');
       if (!$('accounts').classList.contains('hidden')) showAccounts();
     }, 6000);
   }
@@ -822,9 +877,10 @@
     const name = input.value.replace(/[^\p{L}\p{N} _\-.]/gu, '').trim().slice(0, 12);
     const nope = text => { if (text) setStatus(text); input.focus(); input.classList.add('shake'); setTimeout(() => input.classList.remove('shake'), 400); };
     if (!name) { nope(); return; }
-    if (Account.nameTaken(name)) { nope('You already have a student called ' + name + '.'); return; }
+    if (Account.nameTaken(name)) { nope(T('You already have a student called {name}.', { name })); return; }
     SFX.init(); SFX.play('select');
     const a = Account.create(name, me.look);
+    a.lang = I18N.get();
     Account.use(a);
     me.name = a.name;
     startJoining($('enter-btn'));
@@ -836,17 +892,40 @@
     fade.v = 1; fadeTo(0, 600);
     SFX.startMusic();
     if (!store.get('seenHelp', false)) { toggleHelp(true); store.set('seenHelp', true); }
-    logSys(returning ? 'Welcome back, ' + me.name + '!' : 'Welcome to Brightleaf Academy, ' + me.name + '!');
+    logSys(returning ? T('Welcome back, {name}!', { name: me.name }) : T('Welcome to Brightleaf Academy, {name}!', { name: me.name }));
     logSys('Explore the campus with your friends. Press H for help.');
   }
   $('login-form').addEventListener('submit', submit);
   buildCreator();
+  // the language buttons (on the creator and in Settings)
+  function langButtons(boxId) {
+    const box = $(boxId);
+    box.textContent = '';
+    for (const l of I18N.LANGS) {
+      const b = el('button', 'lang-btn' + (l.id === I18N.get() ? ' on' : ''), l.name);
+      b.type = 'button'; b.lang = l.id;
+      b.addEventListener('click', () => { SFX.init(); SFX.play('cursor'); I18N.set(l.id); });
+      box.appendChild(b);
+    }
+  }
+  langButtons('lang-pick');
+  $('enter-btn').textContent = T('CREATE ACCOUNT');
+  setStatus('Connecting to server...');
   $('acc-new').addEventListener('click', () => { SFX.init(); SFX.play('cursor'); showCreator(true); });
   $('acc-back').addEventListener('click', () => { SFX.init(); SFX.play('cursor'); showAccounts(); });
   if (Account.all().length) showAccounts(); else showCreator(false);
 
   // ------------------------------------------------------------------ touch controls
+  // Which way phones are held. 'landscape' (chosen: a much wider view of the campus, the stick under the left
+  // thumb, buttons under the right), 'portrait', or 'any'. Holding the phone the other way shows a
+  // "turn your phone" screen. Both layouts are kept in style.css, so switching back is just this line.
+  const MOBILE_ORIENTATION = 'landscape';
+  document.body.dataset.orient = MOBILE_ORIENTATION;
   if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
+  function lockOrientation() {                         // only works in full screen on some phones; harmless otherwise
+    try { if (MOBILE_ORIENTATION !== 'any' && screen.orientation && screen.orientation.lock) screen.orientation.lock(MOBILE_ORIENTATION).catch(() => {}); } catch (e) { /* not supported */ }
+  }
+  document.addEventListener('pointerdown', lockOrientation, { once: true });
   // The joystick: put a thumb down anywhere in the lower-left area and drag. The stick jumps to your thumb;
   // a short drag walks, a long drag runs (the knob turns gold). It goes back to its corner when you let go.
   const STICK_R = 60, STICK_DEAD = 10, STICK_RUN = 38, STICK_MAX = 42;
@@ -915,7 +994,7 @@
       Missions.track('lunch-served', score);
       if (score > (a.best.lunchrush || 0)) a.best.lunchrush = score;
       Account.save();
-      changeCoins(reward, reward ? '+' + reward + ' coins!' : '');
+      changeCoins(reward, reward ? T('+{n} coins!', { n: reward }) : '');
     }
   });
   Patrol.init({
@@ -936,7 +1015,7 @@
       if (!a) return;
       if (caught > (a.best.patrol || 0)) a.best.patrol = caught;
       Account.save();
-      changeCoins(reward, reward ? '+' + reward + ' coins!' : '');
+      changeCoins(reward, reward ? T('+{n} coins!', { n: reward }) : '');
     }
   });
   let navCache = null;
@@ -957,7 +1036,7 @@
       if (!a) return;
       if (onTime > (a.best.classrush || 0)) a.best.classrush = onTime;
       Account.save();
-      changeCoins(reward, reward ? '+' + reward + ' coins!' : '');
+      changeCoins(reward, reward ? T('+{n} coins!', { n: reward }) : '');
     }
   });
   Phone.init({
@@ -975,7 +1054,7 @@
     onOpen: () => { stopWalking(); Bag.toggle(false); if (me.map === 'auditorium') Missions.track('nosignal'); },
     missions: () => Missions.list(),
     claimable: () => Missions.claimable(),
-    claim: id => { const r = Missions.claim(id); if (r) { changeCoins(r, '+' + r + ' coins!'); updateBadge(); } return r; },
+    claim: id => { const r = Missions.claim(id); if (r) { changeCoins(r, T('+{n} coins!', { n: r })); updateBadge(); } return r; },
     saved: () => savedNotices(),
     unsave: id => unsaveNotice(id),
     openUrl: url => Notices.openPage(url),
@@ -984,15 +1063,15 @@
     owned: (kind, i) => ownedClothes().includes(kind + ':' + i),
     buy: (kind, i) => {
       const item = (A.CLOTHES[kind] || [])[i], a = Account.current();
-      if (!item || !a) return 'That is not for sale.';
+      if (!item || !a) return T('That is not for sale.');
       if (ownedClothes().includes(kind + ':' + i)) { wearLook(kind, i); return ''; }
-      if ((a.coins | 0) < item.price) return 'You need ' + item.price + ' coins for the ' + item.name + '.';
+      if ((a.coins | 0) < item.price) return T('You need {n} coins for the {item}.', { n: item.price, item: T(item.name) });
       changeCoins(-item.price);
       a.owned.push(kind + ':' + i);
       Account.save();
       wearLook(kind, i);
       SFX.play('serve');
-      toast('You bought the ' + item.name + '! -' + item.price + ' coins');
+      toast(T('You bought the {item}! -{n} coins', { item: T(item.name), n: item.price }));
       Missions.track('buy');
       return '';
     },
@@ -1017,11 +1096,24 @@
   let miniTimer = null;
   function miniPop(text) {                                     // a small popup next to the phone button
     const el = $('mini-pop');
-    el.textContent = text;
+    el.textContent = T(text);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(miniTimer);
     miniTimer = setTimeout(() => el.classList.remove('show'), 2200);
   }
+  I18N.onChange(id => {
+    relabel.forEach(fn => fn()); painters.forEach(fn => fn());
+    langButtons('lang-pick');
+    if (mode === 'title') {
+      if (!$('accounts').classList.contains('hidden')) showAccounts();
+      if (!$('enter-btn').disabled) $('enter-btn').textContent = T('CREATE ACCOUNT');
+    }
+    setStatus(lastStatus[0], lastStatus[1]);
+    if (settingsOpen) paintSettings();
+    const a = Account.current();
+    if (a && mode === 'play') { a.lang = id; Account.save(); checkRegion(); }
+    if (Bag.refresh) Bag.refresh();
+  });
   function updateBadge() {
     const n = Missions.claimable(), btn = $('btn-phone');
     let b = btn.querySelector('.dock-badge');
@@ -1101,7 +1193,7 @@
     me, others, npcs, maps, net,
     zoom(s) { forcedS = s || null; resize(); },
     stick,
-    state: () => ({ mode, fadeBusy: fade.busy, helpOpen, canControl: canControl() }),
+    state: () => ({ mode, fadeBusy: fade.busy, helpOpen, settingsOpen, canControl: canControl() }),
     patrol: Patrol,
     classRush: Class,
     missions: Missions,
