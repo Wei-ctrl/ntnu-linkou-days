@@ -21,6 +21,7 @@
       { id: 'run', group: 'GETTING STARTED', title: 'In a Hurry', text: 'Run 30 steps: hold Shift, or drag the stick further on a phone.', reward: 5, on: 'run', goal: 30 },
       { id: 'stairs', group: 'GETTING STARTED', title: 'Up the Stairs', text: 'Climb to Lequn Hall 3F. Stairs are at the right end of every hallway.', reward: 10, on: 'enter', match: 'lequn3' },
       { id: 'locked', group: 'GETTING STARTED', title: 'Locked Out', text: 'Find a building whose door is locked.', reward: 5, on: 'locked' },
+      { id: 'shop', group: 'GETTING STARTED', title: 'New Look', text: 'Buy something to wear in the NET app on your phone.', reward: 10, on: 'buy' },
       { id: 'nosignal', group: 'GETTING STARTED', title: 'No Signal', text: 'Open your phone inside the Auditorium.', reward: 5, on: 'nosignal' },
       // the mini games
       { id: 'lunch', group: 'MINI GAMES', title: 'Lunch Shift', text: 'Serve 10 students in Lunch Rush.', reward: 10, on: 'lunch-served', goal: 10 },

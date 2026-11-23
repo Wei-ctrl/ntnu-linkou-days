@@ -97,7 +97,7 @@
       mode: msg.t === 'np_start' ? 'solo' : 'mp', phase: 'count', you, code: msg.code,
       playAt: now + msg.startIn, endAt: now + msg.startIn + msg.duration, duration: msg.duration, total: msg.total | 0,
       names: (msg.names || []).map(String), ids: msg.ids || [], bet: msg.bet | 0, scores: [0, 0],
-      smokers: new Map(), floaters: [], lastCount: 4, card: null, readyAt: 0
+      smokers: new Map(), floaters: [], flash: null, lastCount: 4, card: null, readyAt: 0
     };
     for (const s of msg.smokers || []) st.smokers.set(s.id, makeSmoker(s));
     hideCard();
@@ -115,9 +115,16 @@
         for (const s of msg.s || []) {
           let e = st.smokers.get(s.id);
           if (!e) { st.smokers.set(s.id, makeSmoker(s)); continue; }
-          if (e.state === 'smoke' && s.state === 'flee') {
-            e.alertUntil = now + 1000;
-            if (hooks.near && hooks.near(s.x, s.y, 7)) { SFX.play('spotted'); hint('Spotted! Run after them!', 2200); }
+          if (e.state === 'smoke' && s.state === 'flee') {         // a smoker saw someone and is running off
+            e.alertUntil = now + 1500;
+            const mine = !hooks.near || hooks.near(s.x, s.y, 8);
+            st.flash = { text: 'SMOKER FLEEING!', col: '#ff8a3a', until: now + 1500 };
+            SFX.play('spotted');
+            hint(mine ? 'A smoker spotted you and is running away! Run after them!' : 'A smoker is running away! Follow the red arrow.', 3000);
+          } else if (e.state === 'flee' && s.state === 'settle') {  // ...and got away to another hiding spot
+            st.flash = { text: 'GOT AWAY!', col: '#ff6a5a', until: now + 1300 };
+            SFX.play('buzz');
+            hint('The smoker escaped. They will hide and light up again somewhere else.', 3000);
           }
           if (e.x !== s.x || e.y !== s.y) {
             if (Math.abs(s.x - e.x) + Math.abs(s.y - e.y) === 1 && hooks.startMove) hooks.startMove(e, s.x, s.y, s.ms || FLEE_MS, now);
@@ -327,7 +334,7 @@
     if (!st || st.phase === 'offer' || st.phase === 'wait') return;
     const { S, w, h, now } = v;
     const R = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), ww, hh); };
-    let nearest = null, nd = Infinity;
+    let nearest = null, nd = Infinity, runner = null, rd = Infinity;
     for (const e of smokers()) {
       const [px, py] = v.entPos(e, now);
       const X = (px * 16 - v.camX) * S, Y = (py * 16 - 4 - v.camY) * S;       // sprite top-left on screen
@@ -352,10 +359,11 @@
           }
         } else if (st.phase === 'play') {
           const d = Math.hypot(px - v.meX, py - v.meY);
-          if (d < nd) { nd = d; nearest = [X + 8 * S, Y + 8 * S]; }
+          if (e.state === 'flee') { if (d < rd) { rd = d; runner = [X + 8 * S, Y + 8 * S]; } }
+          else if (d < nd) { nd = d; nearest = [X + 8 * S, Y + 8 * S]; }
         }
       }
-      if (onScreen && now < e.alertUntil) {
+      if (onScreen && (now < e.alertUntil || e.state === 'flee')) {           // a "!" over a smoker who is running away
         const bob = Math.round(Math.sin(now / 90)) * S;
         ctx.drawImage(A.emoteIcon('!'), X + S, Y - 15 * S + bob, 14 * S, 14 * S);
       }
@@ -369,11 +377,14 @@
       ctx.strokeText(f.text, x, y); ctx.fillStyle = f.col; ctx.fillText(f.text, x, y);
       ctx.globalAlpha = 1;
     }
-    if (nearest && nd < 60) drawArrow(ctx, v, nearest, now);
-    if (st.phase === 'count') bigText(ctx, v, String(Math.max(1, Math.ceil((st.playAt - now) / 1000))));
+    if (runner) drawArrow(ctx, v, runner, now, '#ff4a3a');                // a smoker running away: red arrow
+    else if (nearest && nd < 60) drawArrow(ctx, v, nearest, now, '#ff9a3a');
+    const fl = st.flash;
+    if (fl && now < fl.until && st.phase === 'play') bigText(ctx, v, fl.text, fl.col, Math.min(1, (fl.until - now) / 300));
+    else if (st.phase === 'count') bigText(ctx, v, String(Math.max(1, Math.ceil((st.playAt - now) / 1000))));
     else if (st.phase === 'play' && now - st.playAt < 700) bigText(ctx, v, 'GO!');
   }
-  function drawArrow(ctx, v, [tx, ty], now) {           // points at the nearest glowing cigarette off screen
+  function drawArrow(ctx, v, [tx, ty], now, col) {      // points at the nearest glowing cigarette (or runaway) off screen
     const { S, w, h } = v, cx = w / 2, cy = h / 2, dx = tx - cx, dy = ty - cy;
     const m = 22 * S, k = Math.min((cx - m) / Math.abs(dx || 1e-6), (cy - m) / Math.abs(dy || 1e-6));
     const x = cx + dx * k, y = cy + dy * k, a = Math.atan2(dy, dx), s = 6 * S;
@@ -382,14 +393,17 @@
     ctx.globalAlpha = 0.55 + 0.35 * Math.sin(now / 200);
     ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(-s * 0.8, -s * 0.75); ctx.lineTo(-s * 0.4, 0); ctx.lineTo(-s * 0.8, s * 0.75); ctx.closePath();
     ctx.lineWidth = Math.max(2, S); ctx.strokeStyle = 'rgba(20,20,34,0.95)'; ctx.stroke();
-    ctx.fillStyle = '#ff9a3a'; ctx.fill();
+    ctx.fillStyle = col || '#ff9a3a'; ctx.fill();
     ctx.restore();
   }
-  function bigText(ctx, v, s) {
-    const fs = Math.round(v.S * 12);
+  function bigText(ctx, v, s, col, alpha) {
+    const fs = Math.round(v.S * (s.length > 4 ? 7 : 12));
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
     ctx.font = fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.round(fs / 4); ctx.strokeStyle = 'rgba(20,20,34,0.95)';
-    ctx.strokeText(s, v.w / 2, v.h * 0.38); ctx.fillStyle = '#ffe066'; ctx.fillText(s, v.w / 2, v.h * 0.38);
+    ctx.strokeText(s, v.w / 2, v.h * 0.38); ctx.fillStyle = col || '#ffe066'; ctx.fillText(s, v.w / 2, v.h * 0.38);
+    ctx.restore();
   }
 
   window.Patrol = {

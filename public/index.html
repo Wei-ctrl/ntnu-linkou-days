@@ -55,8 +55,8 @@
       <p>Explore the campus with your friends. Walk into any building through its door; <b class="gold">stairs</b> at the end of a hallway lead to the other floors. Visit <b class="gold">Fulishe</b> for the mini mart and canteen.</p>
       <p>Play <b class="gold">LUNCH RUSH</b> from your phone (P &gt; Tasks) or on the yellow mat behind the cafeteria counter. On your own you earn <b class="gold">2 COINS</b> per student; against a friend you bet coins and the winner takes the loser's bet. Your coins are in your backpack (I).</p>
       <p>On a <b class="gold">NIGHT PATROL</b> (P &gt; Tasks) the campus goes dark and students sneak off to smoke. Follow the glowing cigarettes and walk right up to a smoker to catch them. Sneak up from behind: from the front they see you, and running is loud. <b class="gold">5 COINS</b> per catch.</p>
-      <p>In <b class="gold">CLASS RUSH</b> (P &gt; Tasks) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and don't run near the <b class="gold">hall monitors</b>!</p>
-      <p>Open <b class="gold">MISSIONS</b> on your phone for goals that pay coins, and walk into the <b class="gold">notice board</b> in the Administration Building 1F to read school announcements.</p>
+      <p>In <b class="gold">CLASS RUSH</b> (P &gt; Tasks) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and run!</p>
+      <p>Open <b class="gold">MISSIONS</b> on your phone for goals that pay coins, spend them on clothes in the <b class="gold">NET</b> app, and walk into the <b class="gold">notice board</b> in the Administration Building 1F to read school announcements.</p>
       <p class="dim">Press any key or tap to close.</p>
     </div>
   </div>
@@ -177,7 +177,12 @@
         <span class="nb-sub">Administration Building 1F</span>
         <button type="button" id="nb-close" class="nb-close" aria-label="Close the notice board">X</button>
       </div>
-      <div id="nb-board" class="nb-board"></div>
+      <div id="nb-pager" class="nb-pager">
+        <button type="button" id="nb-prev" class="nb-arrow left" aria-label="Previous page"></button>
+        <div id="nb-board" class="nb-board"></div>
+        <button type="button" id="nb-next" class="nb-arrow right" aria-label="Next page"></button>
+      </div>
+      <div id="nb-page" class="nb-page">PAGE 1 / 1</div>
       <div id="nb-detail" class="nb-detail hidden"></div>
     </div>
   </div>

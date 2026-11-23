@@ -127,9 +127,10 @@ and the campus goes dark. Some students have sneaked off to **smoke** in quiet c
 - **Walk right up to a smoker** (stand next to them) to catch them.
 - They notice you a few tiles away if you come **from the front**, closer if you come **from the side**, and hardly at all
   if you sneak up **from behind**. **Running** (Shift) can be heard from far away.
-- A spooked smoker shows **!** and runs off: a quick sprint first (faster than you can run), then they tire (still faster
-  than you walk). If they get far enough ahead, or duck out of sight behind a building or a tree, they slip away to
-  another hiding spot and light up again a few seconds later.
+- A spooked smoker runs off: a quick sprint first (faster than you can run), then they tire (still faster than you walk).
+  You get an alert: **SMOKER FLEEING!** on screen, a sound, a red **!** over the runner and a red arrow at the edge of the
+  screen pointing at them. If they get far enough ahead, or duck out of sight behind a building or a tree, they slip away
+  (**GOT AWAY!**) to another hiding spot and light up again a few seconds later.
 - On your own: **8 smokers, 3 minutes**. You earn **5 coins per catch** and **20 more** for catching all 8. Your best is saved.
   **END** stops the patrol early and you keep the coins for what you caught.
 
@@ -150,8 +151,7 @@ school day has **5 periods**.
   screen. When you reach the right floor, the classroom glows.
 - The time for each period is worked out from the real route (through doors and up stairs), so it is tight but always
   possible if you run. Walking all the way is too slow.
-- **Hall monitors** walk up and down the hallways of Lequn Hall, Jingye Hall and the Science Hall. **Run** within 3 tiles
-  of one and you are stopped for a moment ("NO RUNNING IN THE HALLWAY!"). Walk past them.
+- You can run everywhere, indoors too.
 - **Room change!** Sometimes a class moves to another building halfway through a period, and the bell is reset.
 - Classes are held in about 20 rooms: classrooms and labs in Lequn and Jingye Hall, the Science Hall labs, P.E. in the
   Gymnasium, Reading in the Library, Assembly in the Auditorium and Swimming in the pool's changing rooms.
@@ -165,13 +165,28 @@ ends when you are both in class or the bell rings. Most points after 5 periods w
 ## Phone and backpack
 
 - The **phone** slides up from the bottom-right corner (P, or the PHONE button). Close it with the red **X** at its top
-  right, P or Esc. It has three apps:
+  right, P or Esc. It has four apps:
   - **Tasks** lists the mini games (Lunch Rush, Night Patrol and Class Rush). **JOIN ROOM** works for any game; the phone
     shows which game the room plays.
   - **Missions**: goals that pay coins (see below). A red number on the app and on the PHONE button shows how many are
     ready to claim.
   - **Announcements**: the school notices you saved from the notice board. Open one to read it or to open the official page.
+  - **NET**: a clothes shop (see below).
 - The **backpack** shows your **coins** and has 12 item slots. Nothing in the game hands out items yet, so the slots are empty.
+
+## NET: the clothes shop
+
+Open **Phone > NET** to spend your coins on clothes. Buy something once and you own it: wear it, take it off and put it
+back on whenever you like. Everyone on campus sees what you are wearing.
+
+| Kind | Items |
+| --- | --- |
+| Tops | School Uniform 60, Raincoat 70, Hoodie 80, Track Jacket 90, Sports Jersey 100, Lab Coat 120, Varsity Jacket 150 |
+| Hats | Beanie 40, Straw Hat 60, Graduation Cap 200 |
+| Extras | Glasses 50, Scarf 60, Sunglasses 80 |
+
+You can wear one top, one hat and one extra at a time. A top replaces your shirt colour; a hat replaces a cap hairstyle.
+What you own and wear is saved with your account.
 
 ## Missions
 
@@ -180,7 +195,7 @@ Missions teach you the game and send you all over campus. When you finish one, a
 
 | Group | Missions |
 | --- | --- |
-| Getting started | Say Hello (chat), Express Yourself (emote), Check Your Bag, In a Hurry (run 30 steps), Up the Stairs (Lequn Hall 3F), Locked Out (find a locked door), No Signal (open the phone in the Auditorium) |
+| Getting started | Say Hello (chat), Express Yourself (emote), Check Your Bag, In a Hurry (run 30 steps), Up the Stairs (Lequn Hall 3F), Locked Out (find a locked door), New Look (buy clothes in NET), No Signal (open the phone in the Auditorium) |
 | Mini games | Lunch Shift (serve 10 students), Night Watch (catch 3 smokers), Good Student (3 classes on time), Friendly Match (play a friend) |
 | Explore | Campus Explorer (walk into every building, 50 coins), Dorm Tour (all six dorms), Fresh Air (the Lake, Athletic Field, Tennis Courts and Lotus Pond), Stay Informed (read the notice board), Bookmark It (save an announcement) |
 
@@ -189,7 +204,8 @@ Tap a mission to see its details; Campus Explorer and Dorm Tour list the places 
 ## The notice board
 
 The school **notice board** hangs on the hallway wall of the **Administration Building 1F** (a "WALK IN TO READ" sign
-floats over it when you are close). Walk into it to open the board: the announcements are pinned up as paper notes.
+floats over it when you are close). Walk into it to open the board: the announcements are pinned up as paper notes, one page at a time. The **left and
+right arrow buttons** at the sides (or the arrow keys) turn the page; how many notes fit on a page depends on the screen.
 
 - Tap a note to read it. **READ FULL ANNOUNCEMENT** opens the official announcement page in a new browser tab.
 - **SAVE TO PHONE** keeps it in the phone's **Announcements** app (press it again to remove it).
@@ -248,12 +264,12 @@ public/js/audio.js chiptune sound effects and the background music loop
 public/js/game.js  game loop, movement, camera, chat, networking
 public/js/lunchrush.js  the Lunch Rush canteen mini game (single player and both multiplayer modes)
 public/js/patrol.js     the Night Patrol mini game: darkness, flashlights, smokers, score and results
-public/js/classrush.js  the Class Rush mini game: periods, arrows, glowing classrooms, hall monitors, results
+public/js/classrush.js  the Class Rush mini game: periods, arrows, glowing classrooms, results
 public/js/phone.js the phone and its Tasks app, including creating and joining rooms
 public/js/bag.js   the backpack panel (coins and items)
 public/js/account.js  accounts saved in the browser: create, continue, delete, coins
 public/js/missions.js the missions: what each one asks for, progress, claiming coins
-public/js/notices.js  the notice board scene (reads public/announcements.json)
+public/js/notices.js  the notice board scene, page by page (reads public/announcements.json)
 public/announcements.json  the school announcements pinned on the notice board
 ```
 
@@ -261,8 +277,8 @@ public/announcements.json  the school announcements pinned on the notice board
 
 - **Change Lunch Rush**: the dish names, round length (`ROUND_MS`) and wrong-dish pause (`LOCK_MS`) are at the top of
   `public/js/lunchrush.js`; the dish pictures are `DISH` in `art.js`.
-- **Change Class Rush**: the number of periods, how much slack the bell gives (`CR_SLACK`, `CR_EXTRA_MS`), the hall
-  monitors (`CR_MON_MAPS`, `CR_MON_SEE`, `CR_FREEZE_MS`), the room-change chance and the list of classes (`CR_CLASSES`)
+- **Change Class Rush**: the number of periods, how much slack the bell gives (`CR_SLACK`, `CR_EXTRA_MS`), the
+  room-change chance (`CR_CHANGE_CHANCE`) and the list of classes (`CR_CLASSES`)
   are at the top of the Class Rush section in `server.js`. Coins are `REWARD`, `SPARE_PER_COIN` and `PERFECT` in
   `public/js/classrush.js`. Routes across maps come from `makeNav()` in `world.js`.
 - **Change Night Patrol**: the number of smokers, round length, how far they see you (`NP_SEE_FRONT`, `NP_SEE_SIDE`,
@@ -282,6 +298,8 @@ public/announcements.json  the school announcements pinned on the notice board
   `public/js/lunchrush.js`; coins per smoker caught are `REWARD` in `public/js/patrol.js`; coins per class are `REWARD` in `public/js/classrush.js`; the bet choices are `BETS` in `public/js/phone.js`.
 - **Change the missions**: they are listed in `build()` in `public/js/missions.js` (title, text, reward, and which
   event completes them). The events are sent from `game.js` with `Missions.track(...)`.
+- **Change the clothes**: `CLOTHES` in `public/js/art.js` (name, price, colours and the pixels they change). If you add
+  items, raise the matching count (`top`, `hat` or `acc`) in `LOOK_OPTS` in `world.js` so the server accepts them.
 - **Change the announcements**: edit `public/announcements.json` (see The notice board).
 - **Reset your accounts**: delete them on the title screen, or clear the site's data in your browser.
 

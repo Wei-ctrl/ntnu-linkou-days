@@ -51,7 +51,8 @@
   };
 
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-  const LOOK_OPTS = { skin: 4, hair: 8, hs: 3, shirt: 8, bag: 6 };
+  // top / hat / acc are clothes bought in the phone's NET app (0 = none); keep the counts in step with CLOTHES in art.js
+  const LOOK_OPTS = { skin: 4, hair: 8, hs: 3, shirt: 8, bag: 6, top: 8, hat: 4, acc: 4 };
 
   function def(o) { return OBJ[o.type] || {}; }
   function dims(o) {

@@ -2,7 +2,6 @@
    You overslept! The school day has 5 periods. Each period names a class and its room somewhere on
    campus; get inside the room before the bell rings. Arrows show the way (doors and stairs included)
    and the classroom glows when you are on its floor.
-     - Hall monitors pace the hallways of the teaching buildings. Run near one and you are stopped.
      - Room change: now and then a class moves to another room halfway through the period.
    Modes
      solo - 4 coins per class on time, +1 for every 3 seconds to spare, +10 for a perfect day.
@@ -13,7 +12,6 @@
   const $ = id => document.getElementById(id);
   const FONT = '"Press Start 2P", monospace';
   const REWARD = 4, SPARE_PER_COIN = 3000, PERFECT = 10;
-  const MONITOR_LOOK = { skin: 1, hair: 7, hs: 0, shirt: 6, bag: 0 };
 
   let hooks = {}, st = null, best = 0, hintTimer = null;
   let hud, perEl, subjEl, marksEl, timeEl, endBtn, destEl, hintEl, card, cardTitle, cardBody, goBtn, noBtn;
@@ -60,7 +58,7 @@
     setCard('CLASS RUSH', [
       { html: 'You overslept! Today you have <b>5 CLASSES</b> all over campus.' },
       { html: 'Each period shows a class and its room. Get inside before the <b>BELL</b> rings. Arrows show the way, through doors and up the stairs.' },
-      { html: '<b>HALL MONITORS</b> watch the hallways. Don\'t run (Shift) near them or they stop you!' },
+      { html: 'Run (Shift, or drag the stick further) to make it in time!' },
       { html: 'Watch out: sometimes a class <b>CHANGES ROOMS</b> at the last minute.' },
       { html: '<b>' + REWARD + ' COINS</b> per class on time, +1 for every 3 seconds to spare, <b>+' + PERFECT + '</b> for a perfect day.' },
       { html: 'YOUR BEST: <b>' + (best | 0) + '/5</b>' }
@@ -83,18 +81,14 @@
   }
 
   // ------------------------------------------------------------------ the day (from the server)
-  function makeMonitor(m) {
-    return { id: 'mon' + m.id, mid: m.id, look: MONITOR_LOOK, map: m.map, x: m.x, y: m.y, fromX: m.x, fromY: m.y, dir: m.dir, moving: false, t0: 0, dur: 450, foot: 0, monitor: true };
-  }
   function start(msg) {                                 // cr_start (solo) or lr_start with game: 'class'
     const now = now0(), you = msg.you | 0;
     st = {
       mode: msg.t === 'cr_start' ? 'solo' : 'mp', phase: 'count', you, code: msg.code,
       playAt: now + msg.startIn, periods: msg.periods | 0 || 5, names: (msg.names || []).map(String), ids: msg.ids || [],
       bet: msg.bet | 0, scores: [0, 0], wake: String(msg.wake || ''), period: null, marks: [], to: null, headKey: '', head: null,
-      monitors: new Map(), flash: null, frozenUntil: 0, lastCount: 4, lastTick: 99, card: null, readyAt: 0
+      flash: null, lastCount: 4, lastTick: 99, card: null, readyAt: 0
     };
-    for (const m of msg.monitors || []) st.monitors.set(m.id, makeMonitor(m));
     hideCard();
     hud.classList.remove('hidden');
     document.body.classList.add('classrush');
@@ -139,28 +133,6 @@
         if (st.period) st.period.endAt = now;
         updateHud(now);
         break;
-      case 'cr_mon':
-        for (const m of msg.m || []) {
-          let e = st.monitors.get(m.id);
-          if (!e) { st.monitors.set(m.id, makeMonitor(m)); continue; }
-          if (e.x !== m.x || e.y !== m.y) {
-            if (Math.abs(m.x - e.x) + Math.abs(m.y - e.y) === 1 && hooks.startMove) hooks.startMove(e, m.x, m.y, 420, now);
-            else { e.x = e.fromX = m.x; e.y = e.fromY = m.y; e.moving = false; }
-          }
-          e.dir = m.dir;
-        }
-        break;
-      case 'cr_caught': {
-        const e = st.monitors.get(msg.id);
-        if (e) { e.emote = { e: '!', until: now + 1600 }; if (msg.mon) e.dir = msg.mon.dir; }
-        if (msg.by === st.you) {
-          st.frozenUntil = now + (msg.ms | 0);
-          SFX.play('whistle');
-          hint('NO RUNNING IN THE HALLWAY!', 2000);
-          if (hooks.onFrozen) hooks.onFrozen();
-        }
-        break;
-      }
       case 'cr_end': {                                  // solo results
         if (st.mode !== 'solo') return;
         const log = msg.log || [], onTime = msg.onTime | 0, periods = msg.periods | 0 || st.periods;
@@ -226,7 +198,7 @@
   function rating(n, total) {
     if (n >= total) return 'Perfect attendance! The teachers are impressed.';
     if (n >= 4) return 'Almost perfect. Set an extra alarm tomorrow!';
-    if (n >= 2) return 'Tip: walk past the hall monitors, run everywhere else.';
+    if (n >= 2) return 'Tip: run all the way, and take the stairs the arrows show.';
     return 'Tip: follow the arrows, they know the stairs.';
   }
   function close(silent) {
@@ -293,12 +265,6 @@
   }
 
   // ------------------------------------------------------------------ drawing (called by game.js)
-  function monitors(mapId) { return st && st.monitors && st.phase !== 'offer' && st.phase !== 'wait' ? [...st.monitors.values()].filter(e => e.map === mapId) : []; }
-  function blockedAt(mapId, x, y) {
-    if (!st || !st.monitors) return false;
-    for (const e of st.monitors.values()) if (e.map === mapId && e.x === x && e.y === y) return true;
-    return false;
-  }
   function head(v) {                                   // where to go next on this map (cached per tile)
     const pd = st.period;
     if (!pd || !st.to) return null;
@@ -338,11 +304,6 @@
     if (fl && now < fl.until) bigText(ctx, v, fl.text, fl.col, Math.min(1, (fl.until - now) / 300));
     else if (st.phase === 'count') bigText(ctx, v, String(Math.max(1, Math.ceil((st.playAt - now) / 1000))), '#ffe066', 1);
     else if (st.phase === 'play' && now - st.playAt < 700) bigText(ctx, v, 'GO!', '#ffe066', 1);
-    if (now < st.frozenUntil) {                            // stopped by a monitor: a small bar shows how long
-      const left = (st.frozenUntil - now) / 1500, bw = 40 * S, bx = w / 2 - bw / 2, by = h / 2 + 14 * S;
-      ctx.fillStyle = 'rgba(20,20,34,0.9)'; ctx.fillRect(bx - S, by - S, bw + 2 * S, 4 * S);
-      ctx.fillStyle = '#ff7a6a'; ctx.fillRect(bx, by, Math.round(bw * Math.max(0, left)), 2 * S);
-    }
   }
   function marker(ctx, v, x, y, label, now) {           // a bouncing arrow over the door or room to go to
     const S = v.S, bob = Math.round(Math.sin(now / 140) * 2) * S, s = 5 * S;
@@ -390,9 +351,9 @@
   }
 
   window.ClassRush = {
-    init, offer, start, onNet, key, update, close, drawWorld, drawOver, monitors, blockedAt, icon,
+    init, offer, start, onNet, key, update, close, drawWorld, drawOver, icon,
     setBest: n => { best = Math.max(0, n | 0); }, getBest: () => best,
-    active, hasCard: () => !!(st && st.card), frozen: () => !!st && (st.phase === 'count' || now0() < st.frozenUntil),
+    active, hasCard: () => !!(st && st.card), frozen: () => !!st && st.phase === 'count',          // no walking during the countdown
     others: () => (st && st.mode === 'mp' ? st.ids.filter((id, i) => i !== st.you) : []),
     state: () => st                                       // for debugging
   };

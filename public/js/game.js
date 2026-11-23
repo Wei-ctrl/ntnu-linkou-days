@@ -245,7 +245,6 @@
   function blocked(x, y) {
     if (W.isSolid(maps[me.map], x, y)) return true;
     if (me.map === 'campus' && Patrol.smokerAt(x, y)) return true;
-    if (Class.blockedAt(me.map, x, y)) return true;                // hall monitors
     return !!npcAt(me.map, x, y) || !!playerAt(me.map, x, y);   // other students block you like walls do
   }
   let closedNoteAt = 0, noticeAt = 0;
@@ -394,7 +393,7 @@
         Phone.toggle(false); Bag.toggle(false); if (LR.isOpen()) LR.close();
         Class.start(msg);
         break;
-      case 'cr_period': case 'cr_arrive': case 'cr_late': case 'cr_mon': case 'cr_caught': case 'cr_end':
+      case 'cr_period': case 'cr_arrive': case 'cr_late': case 'cr_end':
         if (msg.t === 'cr_arrive' && Class.state() && msg.by === Class.state().you) Missions.track('class-ontime');
         Class.onNet(msg);
         break;
@@ -452,6 +451,7 @@
         break;
       }
       case 'turn': { const o = others.get(msg.id); if (o) o.dir = msg.dir; break; }
+      case 'look': { const o = others.get(msg.id); if (o && msg.look) o.look = msg.look; break; }   // someone changed clothes
       case 'pos':
         me.map = msg.map; me.x = me.fromX = msg.x; me.y = me.fromY = msg.y; me.dir = msg.dir; me.moving = false;
         layers(me.map); checkRegion(); savePos();
@@ -615,7 +615,6 @@
         if (e.state === 'caught' && now - e.caughtAt > 900 && ((now / 90) | 0) & 1) continue;   // blink, then gone
         list.push(e);
       }
-      for (const e of Class.monitors(m.id)) list.push(e);
     }
     list.sort((a, b) => entPos(a, now)[1] - entPos(b, now)[1]);
     for (const e of list) drawEntity(e, now);
@@ -631,7 +630,6 @@
     }
     if (mode === 'play') {
       for (const o of others.values()) if (o.map === m.id) drawLabel(o, now, o.name, '#ffffff');
-      for (const e of Class.monitors(m.id)) drawLabel(e, now, 'MONITOR', '#ffb060');
       drawLabel(me, now, me.name, '#ffe066');
     }
     if (view) drawUseHints(m, now);
@@ -878,7 +876,6 @@
     nav: () => navCache || (navCache = W.makeNav(maps)),
     onOpen: () => { stopWalking(); Phone.toggle(false); Bag.toggle(false); },
     onCard: () => stopWalking(),
-    onFrozen: () => stopWalking(),
     onStart: () => {                                             // the server put us in a dorm room: fade in
       stopWalking(); Phone.toggle(false); Bag.toggle(false);
       fade.v = Math.max(fade.v, 0.85); fadeTo(0, 700);
@@ -909,8 +906,33 @@
     claim: id => { const r = Missions.claim(id); if (r) { changeCoins(r, '+' + r + ' coins!'); updateBadge(); } return r; },
     saved: () => savedNotices(),
     unsave: id => unsaveNotice(id),
-    openUrl: url => Notices.openPage(url)
+    openUrl: url => Notices.openPage(url),
+    // the NET shop
+    look: () => Object.assign({}, me.look),
+    owned: (kind, i) => ownedClothes().includes(kind + ':' + i),
+    buy: (kind, i) => {
+      const item = (A.CLOTHES[kind] || [])[i], a = Account.current();
+      if (!item || !a) return 'That is not for sale.';
+      if (ownedClothes().includes(kind + ':' + i)) { wearLook(kind, i); return ''; }
+      if ((a.coins | 0) < item.price) return 'You need ' + item.price + ' coins for the ' + item.name + '.';
+      changeCoins(-item.price);
+      a.owned.push(kind + ':' + i);
+      Account.save();
+      wearLook(kind, i);
+      SFX.play('serve');
+      toast('You bought the ' + item.name + '! -' + item.price + ' coins');
+      Missions.track('buy');
+      return '';
+    },
+    wear: (kind, i) => { if (!i || ownedClothes().includes(kind + ':' + i)) wearLook(kind, i); }
   });
+  function ownedClothes() { const a = Account.current(); return a ? (a.owned = Array.isArray(a.owned) ? a.owned : []) : []; }
+  function wearLook(kind, i) {                                   // put on (or take off, i = 0) clothes; everyone sees it
+    me.look = Object.assign({}, me.look, { [kind]: i | 0 });
+    const a = Account.current();
+    if (a) { a.look = Object.assign({}, me.look); Account.save(); }
+    net.send({ t: 'look', look: me.look });
+  }
   Bag.init({ onOpen: () => { stopWalking(); Phone.toggle(false); Missions.track('bag'); } });
 
   // ------------------------------------------------------------------ missions + saved announcements

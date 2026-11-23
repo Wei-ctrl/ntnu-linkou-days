@@ -1687,6 +1687,52 @@
     left: { 1: '....o' + rep('c', 6) + 'oo...', 2: '...o' + rep('c', 9) + 'o..', 3: '.oCCCC' + rep('c', 8) + 'o.' }
   };
   const GLASSES = { down: { 5: '..osgeggggegso..' }, left: { 5: '..ogegshhhhhhho.' } };
+  const SHADES = { down: { 5: '..osggggggggso..' }, left: { 5: '..ogggshhhhhhho.' } };
+
+  // ------------------------------------------------------------------ clothes (the phone's NET shop)
+  // index 0 of each list is "nothing". Tops recolour the shirt and add a few marks ([row, col, key] per
+  // direction; 'right' is the mirror of 'left'). Hats replace the top rows of the head like the cap does.
+  // Keys: x / y accents, a / A / b hat colours, q / Q the scarf.
+  const CLOTHES = {
+    top: [null,
+      { id: 'uniform', name: 'School Uniform', price: 60, main: '#f4f4f4', shade: '#c8ccd8', x: '#2a3a78',
+        marks: { down: [[10, 7, 'x'], [10, 8, 'x'], [11, 7, 'x'], [11, 8, 'x']], left: [[10, 5, 'x']] } },
+      { id: 'raincoat', name: 'Raincoat', price: 70, main: '#f0d020', shade: '#c8a810', x: '#3a3a3a',
+        marks: { down: [[10, 7, 'x'], [12, 7, 'x']], up: [[8, 6, 't'], [8, 7, 't'], [8, 8, 't'], [8, 9, 't']] } },
+      { id: 'hoodie', name: 'Hoodie', price: 80, main: '#8a8f9a', shade: '#6a6e78', x: '#f4f4f4',
+        marks: { down: [[10, 6, 'x'], [10, 9, 'x'], [11, 6, 'x'], [11, 9, 'x']], up: [[8, 6, 't'], [8, 7, 't'], [8, 8, 't'], [8, 9, 't']] } },
+      { id: 'track', name: 'Track Jacket', price: 90, main: '#2a5ac8', shade: '#1e4090', x: '#f4f4f4',
+        marks: { down: [[10, 3, 'x'], [10, 12, 'x'], [10, 8, 'x'], [11, 8, 'x']], left: [[9, 6, 'x'], [10, 6, 'x']] } },
+      { id: 'jersey', name: 'Sports Jersey', price: 100, main: '#d83838', shade: '#a82828', x: '#f4f4f4',
+        marks: { down: [[10, 6, 'x'], [10, 7, 'x'], [10, 8, 'x'], [11, 8, 'x'], [12, 7, 'x']] } },
+      { id: 'labcoat', name: 'Lab Coat', price: 120, main: '#f8f8f8', shade: '#d0d4dc', x: '#3878e0',
+        marks: { down: [[10, 10, 'x'], [13, 4, 'T'], [13, 5, 'T'], [13, 6, 'T'], [13, 9, 'T'], [13, 10, 'T'], [13, 11, 'T']],
+          up: [[13, 4, 'T'], [13, 5, 'T'], [13, 6, 'T'], [13, 7, 'T'], [13, 8, 'T'], [13, 9, 'T'], [13, 10, 'T'], [13, 11, 'T']],
+          left: [[13, 6, 'T'], [13, 7, 'T'], [13, 10, 'T'], [13, 11, 'T']] } },
+      { id: 'varsity', name: 'Varsity Jacket', price: 150, main: '#2f8a4a', shade: '#1f6a36', x: '#f0e6c8', y: '#ffd040',
+        marks: { down: [[10, 3, 'x'], [10, 12, 'x'], [9, 4, 'x'], [9, 11, 'x'], [10, 6, 'y'], [11, 6, 'y']], left: [[9, 6, 'x'], [10, 6, 'x']] } }
+    ],
+    hat: [null,
+      { id: 'beanie', name: 'Beanie', price: 40, a: '#d83838', A: '#a82828',
+        rows: { down: { 1: '...oaaaaaaaao...', 2: '..oaaaaaaaaaao..', 3: '..oAAAAAAAAAAo..' },
+          up: { 1: '...oaaaaaaaao...', 2: '..oaaaaaaaaaao..', 3: '..oAAAAAAAAAAo..' },
+          left: { 1: '....oaaaaaaoo...', 2: '...oaaaaaaaaao..', 3: '...oAAAAAAAAAAo.' } } },
+      { id: 'straw', name: 'Straw Hat', price: 60, a: '#e8c870', A: '#c8a050', b: '#c83838',
+        rows: { down: { 1: '...oaaaaaaaao...', 2: '...obbbbbbbbo...', 3: 'oAAAAAAAAAAAAAAo' },
+          up: { 1: '...oaaaaaaaao...', 2: '...obbbbbbbbo...', 3: 'oAAAAAAAAAAAAAAo' },
+          left: { 1: '....oaaaaaaoo...', 2: '....obbbbbbbo...', 3: 'oAAAAAAAAAAAAAAo' } } },
+      { id: 'gradcap', name: 'Graduation Cap', price: 200, a: '#2a2a3a', A: '#3a3a50', b: '#f0c030',
+        rows: { down: { 0: '.oaaaaaaaaaaaao.', 1: 'oAAAAAAAAAAAAAAo', 2: '...oaaaaaaaaob..', 3: '..ohhhhhhhhhhob.' },
+          up: { 0: '.oaaaaaaaaaaaao.', 1: 'oAAAAAAAAAAAAAAo', 2: '...oaaaaaaaao...' },
+          left: { 0: '.oaaaaaaaaaaaao.', 1: 'oAAAAAAAAAAAAAAo', 2: '....oaaaaaaoo...', 3: '..bohhhhhhhhhho.' } } }
+    ],
+    acc: [null,
+      { id: 'glasses', name: 'Glasses', price: 50, kind: 'glasses' },
+      { id: 'scarf', name: 'Scarf', price: 60, kind: 'scarf', q: '#e04848', Q: '#a83030' },
+      { id: 'shades', name: 'Sunglasses', price: 80, kind: 'shades' }
+    ]
+  };
+  const SCARF = { down: { 8: '...oqqqqqqqqo...' }, up: { 8: '...oqqqqqqqqo...' }, left: { 8: '....oqqqqqqo....' } };
   const HILITE = { down: [[2, 4], [2, 5], [3, 4]], up: [[2, 4], [2, 5], [3, 4]], left: [[2, 5], [2, 6], [3, 5]] };
 
   const CAT = {
@@ -1719,10 +1765,12 @@
     if (look.fur) return { cat: true, fur: look.fur };
     if (typeof look.skin === 'number') {
       const bag = PALETTE.bag[look.bag] || PALETTE.bag[0];
+      const top = CLOTHES.top[look.top | 0] || null, hat = CLOTHES.hat[look.hat | 0] || null, acc = CLOTHES.acc[look.acc | 0] || null;
       return {
         skin: PALETTE.skin[look.skin] || PALETTE.skin[0], hair: PALETTE.hair[look.hair] || PALETTE.hair[0],
-        hs: PALETTE.hs[look.hs] || 'short', shirt: PALETTE.shirt[look.shirt] || PALETTE.shirt[0],
-        pants: '#384878', bag, cap: bag, glasses: false
+        hs: PALETTE.hs[look.hs] || 'short', shirt: top ? top.main : PALETTE.shirt[look.shirt] || PALETTE.shirt[0],
+        pants: '#384878', bag, cap: bag, glasses: !!acc && acc.kind === 'glasses', shades: !!acc && acc.kind === 'shades',
+        top, hat, scarf: acc && acc.kind === 'scarf' ? acc : null
       };
     }
     return Object.assign({ skin: '#f8d0b0', hair: '#583828', hs: 'short', shirt: '#e04848', pants: '#384878', bag: null, glasses: false }, look, { cap: look.cap || look.bag || '#c84848' });
@@ -1735,12 +1783,17 @@
     }
     const rows = BASE[dir].slice();
     if (c.hs === 'long') for (const k in LONG[dir]) rows[k] = LONG[dir][k];
-    if (c.hs === 'cap') for (const k in CAP[dir]) rows[k] = CAP[dir][k];
+    if (c.hs === 'cap' && !c.hat) for (const k in CAP[dir]) rows[k] = CAP[dir][k];
+    if (c.hat) for (const k in c.hat.rows[dir]) rows[k] = c.hat.rows[dir][k];          // a hat from the NET shop
     if (c.glasses && GLASSES[dir]) for (const k in GLASSES[dir]) rows[k] = c.hs === 'long' && dir === 'down' ? '..ohgeggggegho..' : GLASSES[dir][k];
+    if (c.shades && SHADES[dir]) for (const k in SHADES[dir]) rows[k] = c.hs === 'long' && dir === 'down' ? '..ohggggggggho..' : SHADES[dir][k];
+    if (c.scarf) for (const k in SCARF[dir]) rows[k] = SCARF[dir][k];
     if (frame > 0) { const wk = WALK[dir][frame - 1]; for (const k in wk) rows[k] = wk[k]; }
     const out = rows.map(r => r.split(''));
     if (c.hs !== 'cap') for (const [r, k] of HILITE[dir]) if (out[r][k] === 'h') out[r][k] = 'H';
     if (!c.bag) for (const row of out) for (let i = 0; i < 16; i++) if (row[i] === 'k') row[i] = 't';
+    if (c.top && c.top.marks && c.top.marks[dir]) for (const [r, k, ch] of c.top.marks[dir]) if (out[r][k] !== 'o' && out[r][k] !== '.') out[r][k] = ch;
+    if (c.scarf && dir === 'down') { if (out[9][5] === 't') out[9][5] = 'Q'; if (out[10][5] === 't' || out[10][5] === 'k') out[10][5] = 'Q'; }
     return out;
   }
   const sheetCache = {};
@@ -1752,8 +1805,10 @@
     const map = c.cat
       ? { o: C.out, f: c.fur, F: shade(c.fur, 0.75), w: '#fafafa', e: C.out, n: '#f08890' }
       : {
-        o: C.out, e: C.out, h: c.hair, H: shade(c.hair, 1.35), s: c.skin, w: '#f8f8f8', t: c.shirt, T: shade(c.shirt, 0.75),
-        k: c.bag || c.shirt, p: c.pants, c: c.cap, C: shade(c.cap, 0.72), g: '#2a2a3a'
+        o: C.out, e: C.out, h: c.hair, H: shade(c.hair, 1.35), s: c.skin, w: '#f8f8f8', t: c.shirt, T: c.top ? c.top.shade : shade(c.shirt, 0.75),
+        k: c.bag || c.shirt, p: c.pants, c: c.cap, C: shade(c.cap, 0.72), g: '#2a2a3a',
+        x: c.top && c.top.x, y: c.top && c.top.y, a: c.hat && c.hat.a, A: c.hat && c.hat.A, b: c.hat && c.hat.b,
+        q: c.scarf && c.scarf.q, Q: c.scarf && c.scarf.Q
       };
     ['down', 'up', 'left', 'right'].forEach((dir, row) => {
       for (let fr = 0; fr < 3; fr++) {
@@ -1883,6 +1938,6 @@
     return (dishCache[i] = cv);
   }
 
-  window.ART = { TS, C, PALETTE, buildLayers, charSheet, lookColors, emoteIcon, shade, dishIcon,
+  window.ART = { TS, C, PALETTE, CLOTHES, buildLayers, charSheet, lookColors, emoteIcon, shade, dishIcon,
     px: { R, P, E, OE, box, L, TX, TW, H } };
 })();
