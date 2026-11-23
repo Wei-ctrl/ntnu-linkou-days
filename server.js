@@ -151,7 +151,7 @@ function broadcast(msg, except) {
   const data = Buffer.from(JSON.stringify(msg));
   for (const p of players.values()) if (p !== except && p.joined) p.conn.frame(0x1, data);
 }
-function publicPlayer(p) { return { id: p.id, name: p.name, look: p.look, map: p.map, x: p.x, y: p.y, dir: p.dir }; }
+function publicPlayer(p) { return { id: p.id, name: p.name, look: p.look, map: p.map, x: p.x, y: p.y, dir: p.dir, bike: !!p.bike, sit: p.sit || null }; }
 function cleanName(s) {
   s = String(s || '').replace(/[^\p{L}\p{N} _\-.]/gu, '').trim().slice(0, 12);
   return s || 'Student';
@@ -365,7 +365,7 @@ function npGather(pt) {
     if (q.gone) continue;
     q.map = 'campus'; q.x = -1; q.y = -1;
     [q.x, q.y] = freeTileNear('campus', NP_START.x, NP_START.y, q);
-    q.dir = 'down';
+    q.dir = 'down'; q.bike = false; q.sit = null;
     q.conn.send({ t: 'pos', map: q.map, x: q.x, y: q.y, dir: q.dir });
     broadcast({ t: 'move', id: q.id, map: q.map, x: q.x, y: q.y, dir: q.dir, warp: true }, q);
   }
@@ -494,7 +494,7 @@ function startClass(rt) {
     if (q.gone) continue;
     q.map = bedMap; q.x = -1; q.y = -1;
     [q.x, q.y] = freeTileNear(bedMap, bx, by, q);
-    q.dir = 'down';
+    q.dir = 'down'; q.bike = false; q.sit = null;
     q.conn.send({ t: 'pos', map: q.map, x: q.x, y: q.y, dir: q.dir });
     broadcast({ t: 'move', id: q.id, map: q.map, x: q.x, y: q.y, dir: q.dir, warp: true }, q);
   }
@@ -665,9 +665,30 @@ function handle(p, msg) {
       if (!ok) { p.conn.send({ t: 'pos', map: p.map, x: p.x, y: p.y, dir: p.dir }); return; }
       p.map = msg.map; p.x = x; p.y = y; p.dir = dir;
       if (msg.run) p.runUntil = now + 300;            // smokers can hear running
-      broadcast({ t: 'move', id: p.id, map: p.map, x, y, dir, run: !!msg.run, warp: !!msg.warp }, p);
+      p.sit = null;                                   // walking off a bench stands you up
+      if (p.map !== 'campus') p.bike = false;         // YouBikes stay outside
+      broadcast({ t: 'move', id: p.id, map: p.map, x, y, dir, run: !!msg.run, bike: !!p.bike, warp: !!msg.warp }, p);
       if (p.patrol) npCatch(p.patrol);
       if (p.cr) crMoved(p.cr, p, now);
+      break;
+    }
+    case 'ride': {                                      // got on or off a YouBike (only outside)
+      const on = !!msg.on && p.map === 'campus' && !p.patrol && !p.cr;
+      if (on === !!p.bike) return;
+      p.bike = on; if (on) p.sit = null;
+      broadcast({ t: 'ride', id: p.id, on });
+      break;
+    }
+    case 'sit': {                                       // sat down on the bench next to you, or stood up
+      let sit = null;
+      if (!msg.off) {
+        const x = msg.x | 0, y = msg.y | 0;
+        if (WORLD.useAt(maps[p.map], x, y) !== 'bench' || Math.abs(x - p.x) + Math.abs(y - p.y) !== 1 || p.bike) return;
+        sit = { x, y };
+      }
+      if (JSON.stringify(sit) === JSON.stringify(p.sit || null)) return;
+      p.sit = sit;
+      broadcast({ t: 'sit', id: p.id, sit });
       break;
     }
     case 'look': {                                      // new clothes from the NET app: tell everyone

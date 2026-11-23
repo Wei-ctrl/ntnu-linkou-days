@@ -99,12 +99,14 @@
     for (const w of m.warps) m.warpAt[w.x + ',' + w.y] = w;
     m.gameAt = {};
     for (const g of m.games) m.gameAt[g.x + ',' + g.y] = g.game;
-    // things you can use by walking into them (the notice board)
+    // things you can use by walking into them (the notice board, benches, YouBike racks)
     m.useAt = {};
     for (const o of m.objects) {
-      if (!o.use) continue;
+      // walk into a bench to sit down, into a YouBike rack to take (or return) a bike
+      const use = o.use || (o.type === 'bench' ? 'bench' : o.type === 'bikerack' && o.v === 'youbike' ? 'youbike' : null);
+      if (!use) continue;
       const { w, h } = dims(o);
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) m.useAt[(o.x + i) + ',' + (o.y + j)] = o.use;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) m.useAt[(o.x + i) + ',' + (o.y + j)] = use;
     }
     // buildings that are locked: bumping into them says the door is closed
     m.closed = {};

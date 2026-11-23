@@ -39,11 +39,12 @@ To test multiplayer by yourself, open two browser windows and pick different nam
 | P | Phone (the Tasks app starts mini games from anywhere) |
 | I | Backpack |
 | M | Sound on/off |
+| B | Get off a YouBike |
 | H | Help |
 
 On phones and tablets, a **joystick** appears in the lower-left corner. Put your thumb down anywhere there and drag:
 the stick jumps to your thumb, a short drag **walks** and a longer drag **runs** (the knob turns gold). Let go to stop.
-A chat button sits in the bottom-right corner.
+A chat button (**...**) sits in the bottom-right corner: tap it to open the chat, tap it again to close the chat and its log.
 
 The **BAG** and **PHONE** buttons are in the top-left corner, one above the other, under the area name.
 
@@ -174,6 +175,16 @@ ends when you are both in class or the bell rings. Most points after 5 periods w
   - **NET**: a clothes shop (see below).
 - The **backpack** shows your **coins** and has 12 item slots. Nothing in the game hands out items yet, so the slots are empty.
 
+## YouBikes and benches
+
+- **YouBikes**: walk into one of the YouBike racks (by the main gate car park, by the dorms and by the volleyball courts)
+  to take a bike. Riding is much faster than running, but only outside: ride into a building door and the bike is
+  parked for you. Get off by walking into a rack again, pressing **B**, or tapping the **GET OFF** button that appears
+  under the BAG button. YouBikes can't be taken during Night Patrol or Class Rush.
+- **Benches**: walk into a bench to sit on it (a "WALK IN TO SIT" tag shows when you are right next to one). Walk
+  away in any other direction to stand up. Benches are on campus and in dorm lobbies, the Health Center and the pool.
+- Everyone sees who is riding and who is sitting.
+
 ## NET: the clothes shop
 
 Open **Phone > NET** to spend your coins on clothes. Buy something once and you own it: wear it, take it off and put it
@@ -196,7 +207,7 @@ appears next to the PHONE button; open
 
 | Group | Missions |
 | --- | --- |
-| Getting started | Say Hello (chat), Express Yourself (emote), Check Your Bag, In a Hurry (run 30 steps), Up the Stairs (Lequn Hall 3F), Locked Out (find a locked door), New Look (buy clothes in NET), No Signal (open the phone in the Auditorium) |
+| Getting started | Say Hello (chat), Express Yourself (emote), Check Your Bag, In a Hurry (run 30 steps), Up the Stairs (Lequn Hall 3F), Locked Out (find a locked door), New Look (buy clothes in NET), Pedal Power (ride a YouBike 50 tiles), Take a Break (sit on a bench), No Signal (open the phone in the Auditorium) |
 | Mini games | Lunch Shift (serve 10 students), Night Watch (catch 3 smokers), Good Student (3 classes on time), Friendly Match (play a friend) |
 | Explore | Campus Explorer (walk into every building, 50 coins), Dorm Tour (all six dorms), Fresh Air (the Lake, Athletic Field, Tennis Courts and Lotus Pond), Stay Informed (read the notice board), Bookmark It (save an announcement) |
 

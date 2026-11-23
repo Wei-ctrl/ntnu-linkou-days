@@ -8,7 +8,7 @@
   const canvas = $('game'), ctx = canvas.getContext('2d');
   const FONT = '"Press Start 2P", monospace';
   const DIR_ROW = { down: 0, up: 1, left: 2, right: 3 };
-  const WALK_MS = 230, RUN_MS = 125, NPC_MS = 420;
+  const WALK_MS = 230, RUN_MS = 125, BIKE_MS = 85, NPC_MS = 420;
 
   // ------------------------------------------------------------------ canvas sizing
   let S = 3, VW = 320, VH = 224, forcedS = null, dpr = 1;
@@ -70,7 +70,7 @@
     e.fromX = p[0]; e.fromY = p[1]; e.x = nx; e.y = ny; e.t0 = now; e.dur = dur; e.moving = true; e.foot ^= 1;
   }
   function addOther(p) {
-    others.set(p.id, { id: p.id, name: p.name, look: p.look, map: p.map, x: p.x, y: p.y, fromX: p.x, fromY: p.y, dir: p.dir, moving: false, t0: 0, dur: WALK_MS, foot: 0 });
+    others.set(p.id, { id: p.id, name: p.name, look: p.look, map: p.map, x: p.x, y: p.y, fromX: p.x, fromY: p.y, dir: p.dir, moving: false, t0: 0, dur: WALK_MS, foot: 0, bike: !!p.bike, sit: p.sit || null });
   }
 
   // ------------------------------------------------------------------ fades & banners
@@ -210,6 +210,7 @@
       case 'KeyP': Phone.toggle(); break;
       case 'KeyI': Bag.toggle(); break;
       case 'KeyM': toggleMute(); break;
+      case 'KeyB': if (me.bike) getOff('You got off the YouBike.'); break;
       case 'Digit1': emote('!'); break;
       case 'Digit2': emote('?'); break;
       case 'Digit3': emote('heart'); break;
@@ -251,6 +252,11 @@
   }
   let closedNoteAt = 0, noticeAt = 0;
   function tryStep(d, now) {
+    if (me.sit) {                                       // seated: pushing toward the bench does nothing, any other way stands up
+      const [sdx, sdy] = W.DIRS[d];
+      if (blocked(me.x + sdx, me.y + sdy)) return;
+      standUp();
+    }
     const fresh = now - pressedAt[d] < 110 && now - lastStepEnd > 90;
     if (me.dir !== d) {
       me.dir = d;
@@ -265,14 +271,50 @@
       if (now > me.bumpUntil) { me.bumpUntil = now + 320; SFX.play('bump'); }
       const shut = W.closedAt(maps[me.map], nx, ny);               // a locked building
       if (shut && now > closedNoteAt + 1500) { closedNoteAt = now; toast(shut); Missions.track('locked'); }
-      if (W.useAt(maps[me.map], nx, ny) === 'notices' && now > noticeAt + 800) { noticeAt = now; Notices.open(); }   // walk into the board to read it
+      const use = W.useAt(maps[me.map], nx, ny);
+      if (use === 'notices' && now > noticeAt + 800) { noticeAt = now; Notices.open(); }   // walk into the board to read it
+      else if (use === 'youbike' && now > lastUseAt + 700) { lastUseAt = now; useRack(); }          // take or return a YouBike
+      else if (use === 'bench' && now > lastUseAt + 400) { lastUseAt = now; sitDown(nx, ny); }       // sit on the bench
       return;
     }
     me.fromX = me.x; me.fromY = me.y; me.x = nx; me.y = ny;
-    const run = isRunning();
-    me.t0 = now; me.dur = run ? RUN_MS : WALK_MS; me.moving = true; me.foot ^= 1;
-    net.send({ t: 'move', map: me.map, x: nx, y: ny, dir: d, run });
-    if (run) Missions.track('run');
+    const run = !me.bike && isRunning();
+    me.t0 = now; me.dur = me.bike ? BIKE_MS : run ? RUN_MS : WALK_MS; me.moving = true; me.foot ^= 1;
+    net.send({ t: 'move', map: me.map, x: nx, y: ny, dir: d, run, bike: !!me.bike });
+    if (me.bike) Missions.track('bike'); else if (run) Missions.track('run');
+  }
+  // ------------------------------------------------------------------ YouBikes and benches
+  let lastUseAt = 0;
+  function useRack() {
+    if (me.bike) { getOff('You returned the YouBike.'); return; }
+    if (me.map !== 'campus') return;
+    if (Patrol.active() || Class.active()) { toast('No YouBikes during a game!'); SFX.play('bump'); return; }
+    me.bike = true; me.sit = null;
+    net.send({ t: 'ride', on: true });
+    SFX.play('select');
+    toast('You took a YouBike! Return it at a rack, press B or tap GET OFF.');
+    $('btn-getoff').classList.remove('hidden');
+  }
+  function getOff(note) {                                // the bike goes back to the rack by itself
+    if (!me.bike) return;
+    me.bike = false;
+    net.send({ t: 'ride', on: false });
+    $('btn-getoff').classList.add('hidden');
+    if (note) { toast(note); SFX.play('cursor'); }
+  }
+  function sitDown(x, y) {
+    if (me.bike) { toast('Get off the YouBike first.'); return; }
+    for (const o of others.values()) if (o.map === me.map && o.sit && o.sit.x === x && o.sit.y === y) { toast('Someone is sitting there.'); return; }
+    me.sit = { x, y };
+    dirStack.length = 0; tap = null; running = false;
+    net.send({ t: 'sit', x, y });
+    SFX.play('pick');
+    Missions.track('sit');
+  }
+  function standUp() {
+    if (!me.sit) return;
+    me.sit = null;
+    net.send({ t: 'sit', off: true });
   }
   function savePos() {
     const a = Account.current();
@@ -284,7 +326,7 @@
     lastStepEnd = now;
     savePos();
     const w = W.warpAt(maps[me.map], me.x, me.y);
-    if (w) { doWarp(w); return; }
+    if (w) { if (me.bike && w.to !== 'campus') getOff('You parked the YouBike outside.'); doWarp(w); return; }
     checkRegion();
     if (W.gameAt(maps[me.map], me.x, me.y) === 'lunchrush' && !Patrol.active() && !Class.active()) LR.offer();
   }
@@ -408,6 +450,7 @@
         me.id = msg.id;
         const p = msg.me;
         me.name = p.name; me.map = p.map; me.x = me.fromX = p.x; me.y = me.fromY = p.y; me.dir = p.dir; me.moving = false;
+        me.bike = false; me.sit = null; $('btn-getoff').classList.add('hidden');
         others.clear();
         for (const o of msg.players) addOther(o);
         for (const n of msg.npcs) {
@@ -449,12 +492,17 @@
         o.dir = msg.dir;
         const dist = Math.abs(msg.x - o.x) + Math.abs(msg.y - o.y);
         if (msg.map !== o.map || dist !== 1) { o.map = msg.map; o.x = o.fromX = msg.x; o.y = o.fromY = msg.y; o.moving = false; }
-        else startMove(o, msg.x, msg.y, msg.run ? RUN_MS : WALK_MS, now);
+        else startMove(o, msg.x, msg.y, msg.bike ? BIKE_MS : msg.run ? RUN_MS : WALK_MS, now);
+        o.bike = !!msg.bike; o.sit = null;
         break;
       }
+      case 'ride': { const o = others.get(msg.id); if (o) { o.bike = !!msg.on; if (o.bike) o.sit = null; } break; }
+      case 'sit': { const o = others.get(msg.id); if (o) o.sit = msg.sit || null; break; }
       case 'turn': { const o = others.get(msg.id); if (o) o.dir = msg.dir; break; }
       case 'look': { const o = others.get(msg.id); if (o && msg.look) o.look = msg.look; break; }   // someone changed clothes
       case 'pos':
+        if (msg.map !== 'campus' || Patrol.active() || Class.active()) { getOff(); }
+        me.sit = null;
         me.map = msg.map; me.x = me.fromX = msg.x; me.y = me.fromY = msg.y; me.dir = msg.dir; me.moving = false;
         layers(me.map); checkRegion(); savePos();
         break;
@@ -492,6 +540,13 @@
     ctx.drawImage(img, sx, sy, ex - sx, ey - sy, Math.round((sx - cam.x) * S), Math.round((sy - cam.y) * S), (ex - sx) * S, (ey - sy) * S);
   }
   function drawEntity(e, now) {
+    if (e.sit) {                                        // on a bench: drawn on the seat, facing out, feet tucked in
+      const sheet = A.charSheet(e.look), sx = Math.round((e.sit.x * 16 - cam.x) * S), sy = Math.round((e.sit.y * 16 - 4 - cam.y) * S);
+      ctx.drawImage(sheet, 0, DIR_ROW.down * 16, 16, 15, sx, sy, 16 * S, 15 * S);
+      e._sx = sx; e._sy = sy;
+      return;
+    }
+    if (e.bike) return drawRider(e, now);
     const [px, py] = entPos(e, now);
     let frame = 0;
     if (e === me && !me.moving && now < me.bumpUntil && heldDir()) frame = ((now / 140) | 0) % 2 ? 1 : 2;
@@ -503,6 +558,17 @@
     ctx.fillRect(sx + 4 * S, sy + 14 * S, 8 * S, 4 * S);
     ctx.drawImage(sheet, frame * 16, DIR_ROW[e.dir] * 16, 16, 16, sx, sy, 16 * S, 16 * S);
     e._sx = sx; e._sy = sy;
+  }
+  function drawRider(e, now) {                         // a student on a YouBike
+    const [px, py] = entPos(e, now), moving = entWalking(e, now);
+    const sx = Math.round((px * 16 - cam.x) * S), sy = Math.round((py * 16 - 4 - cam.y) * S);
+    const bike = A.bikeParts(e.dir, moving && ((now / 90) | 0) & 1 ? 1 : 0), bob = moving && ((now / 180) | 0) & 1 ? S : 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(sx - (e.dir === 'left' || e.dir === 'right' ? 2 : -3) * S, sy + 15 * S, (e.dir === 'left' || e.dir === 'right' ? 20 : 10) * S, 2 * S);
+    ctx.drawImage(bike.back, sx - 4 * S, sy + 2 * S, 24 * S, 16 * S);
+    ctx.drawImage(A.charSheet(e.look), 0, DIR_ROW[e.dir] * 16, 16, 16, sx, sy - 3 * S - bob, 16 * S, 16 * S);
+    ctx.drawImage(bike.front, sx - 4 * S, sy + 2 * S, 24 * S, 16 * S);
+    e._sx = sx; e._sy = sy - 3 * S - bob;
   }
   function wrap(text, max) {
     const words = String(text).split(/\s+/), lines = [];
@@ -564,15 +630,17 @@
     }
     if (e.bubble && now < e.bubble.until) drawBubble(e.bubble.text, cx, y + 2 * S);
   }
-  function drawUseHints(m, now) {                     // a bouncing READ tag over things you can walk into
+  function drawUseHints(m, now) {                     // a bouncing tag over things you can walk into when you are close
     for (const o of m.objects) {
-      if (!o.use) continue;
+      const use = W.useAt(m, o.x, o.y);
+      if (!use) continue;
       const { w } = W.dims(o), cx = o.x + w / 2;
-      if (Math.abs(me.x + 0.5 - cx) > w / 2 + 4 || Math.abs(me.y - o.y) > 6) continue;
+      const near = use === 'notices' ? 4 : use === 'youbike' ? 2 : 0.5;          // benches: only when you stand right by one
+      if (Math.abs(me.x + 0.5 - cx) > w / 2 + near || Math.abs(me.y - o.y) > Math.max(1, near + 2) || (use === 'bench' && (me.sit || me.bike))) continue;
       const fs = fontSize(), x = Math.round((cx * 16 - cam.x) * S), y = Math.round((o.y * 16 - 3 - cam.y) * S) + Math.round(Math.sin(now / 160) * 2) * S;
       ctx.font = fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, Math.round(fs / 2.5)); ctx.strokeStyle = 'rgba(20,20,34,0.92)';
-      const label = 'WALK IN TO READ';
+      const label = use === 'notices' ? 'WALK IN TO READ' : use === 'youbike' ? (me.bike ? 'WALK IN TO RETURN' : 'WALK IN TO RIDE') : 'WALK IN TO SIT';
       ctx.strokeText(label, x, y); ctx.fillStyle = '#ffe066'; ctx.fillText(label, x, y);
     }
   }
@@ -618,7 +686,8 @@
         list.push(e);
       }
     }
-    list.sort((a, b) => entPos(a, now)[1] - entPos(b, now)[1]);
+    const depth = e => (e.sit ? e.sit.y + 0.01 : entPos(e, now)[1]);
+    list.sort((a, b) => depth(a) - depth(b));
     for (const e of list) drawEntity(e, now);
     blit(L.top[frame], mw, mh);
     const night = !!view && m.id === 'campus' && Patrol.night() > 0;
@@ -823,7 +892,8 @@
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => zone.addEventListener(t, e => { if (e.pointerId === stickPtr) releaseStick(); }));
   window.addEventListener('resize', () => { if (stickPtr == null) homeStick(); });
   homeStick();
-  $('btn-chat').addEventListener('click', openChat);
+  $('btn-chat').addEventListener('click', () => { if (chatBox.classList.contains('active')) closeChat(); else openChat(); });   // tap again to close
+  $('btn-getoff').addEventListener('click', () => getOff('You got off the YouBike.'));
 
   // ------------------------------------------------------------------ mini games
   let staked = 0, myIndex = 0;          // coins held for the multiplayer match being played
@@ -858,7 +928,7 @@
     onOpen: () => { stopWalking(); Phone.toggle(false); Bag.toggle(false); },
     onCard: () => stopWalking(),
     onStart: () => {                                             // the server moved us to the start: fade in
-      stopWalking(); Phone.toggle(false); Bag.toggle(false);
+      stopWalking(); Phone.toggle(false); Bag.toggle(false); getOff(); me.sit = null;
       fade.v = Math.max(fade.v, 0.85); fadeTo(0, 700);
     },
     onSolo: (caught, reward) => {                                // solo: best catch + coins earned
@@ -879,7 +949,7 @@
     onOpen: () => { stopWalking(); Phone.toggle(false); Bag.toggle(false); },
     onCard: () => stopWalking(),
     onStart: () => {                                             // the server put us in a dorm room: fade in
-      stopWalking(); Phone.toggle(false); Bag.toggle(false);
+      stopWalking(); Phone.toggle(false); Bag.toggle(false); getOff(); me.sit = null;
       fade.v = Math.max(fade.v, 0.85); fadeTo(0, 700);
     },
     onSolo: (onTime, reward) => {                                // solo: best day + coins earned

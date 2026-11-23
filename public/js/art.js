@@ -1824,6 +1824,39 @@
     return cv;
   }
 
+  // ------------------------------------------------------------------ a YouBike under a rider
+  // 24 x 16 pixels (4 more on each side than a character). 'back' is drawn before the rider, 'front' after.
+  const bikeCache = {};
+  function bikeParts(dir, frame) {
+    const key = dir + frame;
+    if (bikeCache[key]) return bikeCache[key];
+    const back = mk(24, 16), front = mk(24, 16), b = back.getContext('2d'), f = front.getContext('2d');
+    const FR = '#f0a020', FRD = '#b87410', TIRE = '#2a2a34', SPOKE = '#c8ccd4', BASKET = '#c8ccd4';
+    const wheel = (g, cx, cy) => {                           // side view wheel with one turning spoke
+      ring(g, cx, cy, 3, 3, TIRE); P(g, cx, cy, FRD);
+      if (frame) P(g, cx + 2, cy, SPOKE); else P(g, cx, cy - 2, SPOKE);
+    };
+    if (dir === 'left' || dir === 'right') {
+      wheel(b, 18, 12); wheel(b, 5, 12);
+      L(b, 18, 12, 15, 8, FR); L(b, 15, 8, 8, 8, FR); L(b, 8, 8, 12, 12, FR); L(b, 12, 12, 18, 12, FR);
+      R(b, 14, 7, 3, 1, TIRE);                                // saddle
+      L(f, 8, 7, 5, 12, FR); R(f, 7, 5, 3, 1, TIRE);         // fork and handlebar, in front of the rider
+      box(f, 1, 6, 5, 4, BASKET, '#6a7080'); R(f, 2, 7, 3, 1, '#8a909e');
+      R(f, 11, 11, 3, 2, TIRE); P(f, frame ? 13 : 11, frame ? 13 : 10, TIRE);   // pedals
+      if (dir === 'right') { [back, front].forEach(cv => { const t = mk(24, 16), tg = t.getContext('2d'); tg.translate(24, 0); tg.scale(-1, 1); tg.drawImage(cv, 0, 0); const g = cv.getContext('2d'); g.clearRect(0, 0, 24, 16); g.drawImage(t, 0, 0); }); }
+    } else if (dir === 'down') {                             // coming toward you: basket, handlebar, front wheel
+      R(f, 11, 11, 2, 5, TIRE); P(f, 11, frame ? 12 : 14, SPOKE);
+      R(f, 11, 8, 2, 3, FR);
+      R(f, 4, 7, 16, 1, TIRE); R(f, 4, 6, 2, 1, TIRE); R(f, 18, 6, 2, 1, TIRE);
+      box(f, 8, 8, 8, 4, BASKET, '#6a7080'); R(f, 9, 9, 6, 1, '#8a909e');
+    } else {                                                 // going away: rear wheel, rack and red light
+      R(b, 3, 6, 3, 1, TIRE); R(b, 18, 6, 3, 1, TIRE);       // handlebar ends behind the rider
+      R(f, 11, 11, 2, 5, TIRE); P(f, 11, frame ? 12 : 14, SPOKE);
+      R(f, 9, 9, 6, 2, FR); R(f, 10, 9, 4, 1, '#8a909e'); P(f, 11, 10, '#e83a3a'); P(f, 12, 10, '#e83a3a');
+    }
+    return (bikeCache[key] = { back, front });
+  }
+
   // ------------------------------------------------------------------ emotes
   const EMOTES = {
     '!': { c: '#e04848', p: ['..##..', '..##..', '..##..', '..##..', '......', '..##..'] },
@@ -1938,6 +1971,6 @@
     return (dishCache[i] = cv);
   }
 
-  window.ART = { TS, C, PALETTE, CLOTHES, buildLayers, charSheet, lookColors, emoteIcon, shade, dishIcon,
+  window.ART = { TS, C, PALETTE, CLOTHES, buildLayers, charSheet, bikeParts, lookColors, emoteIcon, shade, dishIcon,
     px: { R, P, E, OE, box, L, TX, TW, H } };
 })();
