@@ -46,7 +46,6 @@
       case 'bump': tone(130, t, 0.09, 'square', sfxGain, 0.22, 90); break;
       case 'door': tone(660, t, 0.08, 'square', sfxGain, 0.18); tone(440, t + 0.08, 0.12, 'square', sfxGain, 0.18, 300); break;
       case 'chat': tone(1568, t, 0.04, 'triangle', sfxGain, 0.25); tone(2093, t + 0.04, 0.05, 'triangle', sfxGain, 0.2); break;
-      case 'emote': tone(880, t, 0.05, 'triangle', sfxGain, 0.3, 1320); break;
       case 'join': [67, 72].forEach((n, i) => tone(mtof(n), t + i * 0.08, 0.12, 'triangle', sfxGain, 0.3)); break;
       case 'pick': tone(988, t, 0.04, 'square', sfxGain, 0.14); break;
       case 'buzz': tone(110, t, 0.18, 'square', sfxGain, 0.22, 80); break;

@@ -1923,18 +1923,16 @@
     return (bikeCache[key] = { back, front });
   }
 
-  // ------------------------------------------------------------------ emotes
-  const EMOTES = {
+  // ------------------------------------------------------------------ bubble icons for the mini games
+  // a heart over a happy student in Lunch Rush, and "!" over a smoker who saw you in Night Patrol
+  const BUBBLES = {
     '!': { c: '#e04848', p: ['..##..', '..##..', '..##..', '..##..', '......', '..##..'] },
-    '?': { c: '#3878e0', p: ['.####.', '##..##', '...##.', '..##..', '......', '..##..'] },
-    heart: { c: '#f04870', p: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'] },
-    note: { c: '#38a858', p: ['...###', '...#.#', '...#..', '...#..', '.###..', '####..', '.##...'] },
-    drop: { c: '#58a4f2', p: ['...#...', '..###..', '.#####.', '#######', '#######', '.#####.'] }
+    heart: { c: '#f04870', p: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'] }
   };
-  const emoteCache = {};
-  function emoteIcon(name) {
-    if (emoteCache[name]) return emoteCache[name];
-    const e = EMOTES[name];
+  const iconCache = {};
+  function bubbleIcon(name) {
+    if (iconCache[name]) return iconCache[name];
+    const e = BUBBLES[name];
     if (!e) return null;
     const cv = mk(14, 14), g = cv.getContext('2d');
     R(g, 1, 0, 12, 1, C.out); R(g, 0, 1, 1, 10, C.out); R(g, 13, 1, 1, 10, C.out); R(g, 1, 11, 12, 1, C.out);
@@ -1942,7 +1940,7 @@
     R(g, 5, 12, 4, 1, C.out); R(g, 6, 13, 2, 1, C.out); R(g, 6, 11, 2, 1, '#ffffff'); P(g, 5, 11, '#ffffff'); P(g, 8, 11, '#ffffff');
     const pw = e.p[0].length, ph = e.p.length, ox = Math.floor((14 - pw) / 2), oy = Math.floor((12 - ph) / 2);
     e.p.forEach((row, y) => { for (let x = 0; x < pw; x++) if (row[x] === '#') P(g, ox + x, oy + y, e.c); });
-    emoteCache[name] = cv;
+    iconCache[name] = cv;
     return cv;
   }
 
@@ -2113,6 +2111,6 @@
     return (bubbleCache[id] = cv);
   }
 
-  window.ART = { TS, C, PALETTE, CLOTHES, buildLayers, charSheet, bikeParts, lookColors, emoteIcon, shade, dishIcon, foodIcon, foodBubble,
+  window.ART = { TS, C, PALETTE, CLOTHES, buildLayers, charSheet, bikeParts, lookColors, bubbleIcon, shade, dishIcon, foodIcon, foodBubble,
     px: { R, P, E, OE, box, L, TX, TW, H } };
 })();

@@ -16,7 +16,6 @@
     defs = [
       // getting started: learn how the game works
       { id: 'chat', group: 'GETTING STARTED', title: 'Say Hello', text: 'Send a chat message (Enter or T, or the ... button on a phone).', reward: 5, on: 'chat' },
-      { id: 'emote', group: 'GETTING STARTED', title: 'Express Yourself', text: 'Use an emote: keys 1 to 5.', reward: 5, on: 'emote' },
       { id: 'bag', group: 'GETTING STARTED', title: 'Check Your Bag', text: 'Open your backpack (I, or the BAG button). Your coins are in there.', reward: 5, on: 'bag' },
       { id: 'run', group: 'GETTING STARTED', title: 'In a Hurry', text: 'Run 30 steps: hold Shift, or drag the stick further on a phone.', reward: 5, on: 'run', goal: 30 },
       { id: 'stairs', group: 'GETTING STARTED', title: 'Up the Stairs', text: 'Climb to Lequn Hall 3F. Stairs are at the right end of every hallway.', reward: 10, on: 'enter', match: 'lequn3' },

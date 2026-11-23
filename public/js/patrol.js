@@ -392,7 +392,7 @@
       }
       if (onScreen && (now < e.alertUntil || e.state === 'flee')) {           // a "!" over a smoker who is running away
         const bob = Math.round(Math.sin(now / 90)) * S;
-        ctx.drawImage(A.emoteIcon('!'), X + S, Y - 15 * S + bob, 14 * S, 14 * S);
+        ctx.drawImage(A.bubbleIcon('!'), X + S, Y - 15 * S + bob, 14 * S, 14 * S);
       }
     }
     const fs = Math.max(8, Math.round(S * 2.8));

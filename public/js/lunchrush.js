@@ -433,7 +433,7 @@
       const [x, y, p] = pos(c, now);
       const walking = p < 1;
       drawChar(g, c.look, walking ? c.dir : (c.endDir || c.dir), walking ? (((now / 110) | 0) & 1 ? 1 : 2) : 0, Math.round(x), Math.round(y));
-      if (c.happyUntil && now < c.happyUntil) g.drawImage(A.emoteIcon('heart'), Math.round(x) + 1, Math.round(y) - 15);
+      if (c.happyUntil && now < c.happyUntil) g.drawImage(A.bubbleIcon('heart'), Math.round(x) + 1, Math.round(y) - 15);
     }
     st.leaving = st.leaving.filter(c => pos(c, now)[2] < 1);
     if (isMP()) drawOrder(g, COL.mid - 50, 1, false); else drawOrder(g, 160, 61, true);

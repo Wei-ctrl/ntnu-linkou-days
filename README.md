@@ -37,7 +37,6 @@ To test multiplayer by yourself, open two browser windows and pick different nam
 | Shift | Run |
 | X / Esc | Close the help screen |
 | Enter / T | Open chat (Enter or the SEND button sends; the log then hides) |
-| 1-5 | Emotes: ! ? heart note drop |
 | P | Phone (the Mini Games app starts mini games from anywhere) |
 | I | Backpack |
 | M | Sound on/off |
@@ -275,7 +274,7 @@ appears next to the PHONE button; open
 
 | Group | Missions |
 | --- | --- |
-| Getting started | Say Hello (chat), Express Yourself (emote), Check Your Bag, In a Hurry (run 30 steps), Up the Stairs (Lequn Hall 3F), Locked Out (find a locked door), New Look (buy clothes in NET), Pedal Power (ride a YouBike 50 tiles), Take a Break (sit on a bench), No Signal (open the phone in the Auditorium), Say Cheese (look at your student ID) |
+| Getting started | Say Hello (chat), Check Your Bag, In a Hurry (run 30 steps), Up the Stairs (Lequn Hall 3F), Locked Out (find a locked door), New Look (buy clothes in NET), Pedal Power (ride a YouBike 50 tiles), Take a Break (sit on a bench), No Signal (open the phone in the Auditorium), Say Cheese (look at your student ID) |
 | Food and drink | Thirsty? (drink something), Snack Time (eat a snack), Brave Eater (eat Luosifen, 15 coins) |
 | Mini games | Lunch Shift (serve 10 students), Night Watch (catch 3 smokers), Good Student (3 classes on time), Friendly Match (play a friend) |
 | Explore | Snake Escape (run into a building to get away from a snake), Campus Explorer (walk into every building, 50 coins), Dorm Tour (all six dorms), Fresh Air (the Lake, Athletic Field, Tennis Courts and Lotus Pond), Stay Informed (read the notice board), Bookmark It (save an announcement) |
@@ -348,7 +347,7 @@ Progress is saved **in the browser** (localStorage), not on the server.
 
 ## How the game works
 
-- **Multiplayer**: everyone on the server sees each other walk around in real time, with chat bubbles and emotes.
+- **Multiplayer**: everyone on the server sees each other walk around in real time, with chat bubbles (and what they are eating).
 - **Your student is saved in your browser** (see Accounts and coins). The server only keeps track of who is online; if
   someone online already uses your name, you play as Name2 for that visit.
 - The top-right corner shows how many players are online.

@@ -588,7 +588,7 @@ function dropPlayer(p) {
   if (p.joined) broadcast({ t: 'leave', id: p.id, name: p.name, online: onlineCount() });
 }
 function onConnection(conn) {
-  const p = { id: nextId++, conn, joined: false, lastChat: 0, lastEmote: 0 };
+  const p = { id: nextId++, conn, joined: false, lastChat: 0, lastEat: 0 };
   players.set(p.id, p);
   conn.onclose = () => dropPlayer(p);
   conn.onmessage = raw => {
@@ -805,14 +805,12 @@ function handle(p, msg) {
       broadcast({ t: 'move', id: p.id, map: p.map, x: p.x, y: p.y, dir: p.dir, warp: true }, p);
       break;
     }
-    case 'emote': {
-      if (now - p.lastEmote < 600) return;
-      const e = String(msg.e);
-      // the five emotes, or food:<id> while eating or drinking something from the backpack
-      const food = e.startsWith('food:') && WORLD.FOODS.some(f => 'food:' + f.id === e);
-      if (!food && !['!', '?', 'heart', 'note', 'drop'].includes(e)) return;
-      p.lastEmote = now;
-      broadcast({ t: 'emote', id: p.id, e });
+    case 'eat': {                                       // eating or drinking from the backpack: everyone sees the food
+      if (now - p.lastEat < 600) return;
+      const food = WORLD.FOODS.find(f => f.id === String(msg.food));
+      if (!food) return;
+      p.lastEat = now;
+      broadcast({ t: 'eat', id: p.id, food: food.id });
       break;
     }
   }

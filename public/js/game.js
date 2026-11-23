@@ -242,11 +242,6 @@
       case 'KeyI': Bag.toggle(); break;
       case 'KeyM': toggleMute(); break;
       case 'KeyB': if (me.bike) getOff('You got off the YouBike.'); break;
-      case 'Digit1': emote('!'); break;
-      case 'Digit2': emote('?'); break;
-      case 'Digit3': emote('heart'); break;
-      case 'Digit4': emote('note'); break;
-      case 'Digit5': emote('drop'); break;
     }
   });
   document.addEventListener('keyup', e => {
@@ -261,12 +256,6 @@
   function cancel() {
     if (helpOpen) toggleHelp(false);
   }
-  function emote(e) {
-    if (mode !== 'play') return;
-    net.send({ t: 'emote', e });
-    Missions.track('emote');
-  }
-
   // ------------------------------------------------------------------ movement
   function npcAt(map, x, y) {
     for (const n of npcs.values()) if (n.map === map && n.x === x && n.y === y) return n;
@@ -565,13 +554,12 @@
         break;
       }
       case 'snake': Snake.onNet(msg, now); break;                    // another player's snake
-      case 'emote': {
-        const ent = msg.id === me.id ? me : others.get(msg.id);
-        if (ent) {
-          const food = String(msg.e).startsWith('food:') ? FOOD[String(msg.e).slice(5)] : null;
-          ent.emote = { e: msg.e, until: now + (food ? 3200 : 2600) };
-          if (food && food.smelly) ent.stink = now + 25000;                    // Luosifen: everyone nearby can smell it
-          if (ent.map === me.map) SFX.play(food ? (food.kind === 'drink' ? 'gulp' : 'munch') : 'emote');
+      case 'eat': {                                                   // someone (maybe you) eats or drinks something
+        const ent = msg.id === me.id ? me : others.get(msg.id), food = FOOD[msg.food];
+        if (ent && food) {
+          ent.eating = { food: food.id, until: now + 3200 };
+          if (food.smelly) ent.stink = now + 25000;                    // Luosifen: everyone nearby can smell it
+          if (ent.map === me.map) SFX.play(food.kind === 'drink' ? 'gulp' : 'munch');
         }
         break;
       }
@@ -685,16 +673,10 @@
       y -= fs + S;
     }
     if (e.stink && now < e.stink) drawStink(e, now);
-    if (e.emote && now < e.emote.until) {
+    if (e.eating && now < e.eating.until) {                          // eating or drinking: the food in a bubble
       const bob = Math.round(Math.sin(now / 110)) * S;
-      if (String(e.emote.e).startsWith('food:')) {                    // eating or drinking: the food in a bubble
-        ctx.drawImage(A.foodBubble(String(e.emote.e).slice(5)), cx - 10 * S, y - 22 * S + bob, 20 * S, 21 * S);
-        y -= 22 * S;
-      } else {
-        const ic = A.emoteIcon(e.emote.e);
-        if (ic) ctx.drawImage(ic, cx - 7 * S, y - 15 * S + bob, 14 * S, 14 * S);
-        y -= 15 * S;
-      }
+      ctx.drawImage(A.foodBubble(e.eating.food), cx - 10 * S, y - 22 * S + bob, 20 * S, 21 * S);
+      y -= 22 * S;
     }
     if (e.bubble && now < e.bubble.until) drawBubble(e.bubble.text, cx, y + 2 * S);
   }
@@ -1186,7 +1168,7 @@
     Account.save();
     Bag.setItems(bag);
     Bag.toggle(false);                                          // close the bag so you can see yourself eat
-    net.send({ t: 'emote', e: 'food:' + id });                  // everyone sees the food over your head
+    net.send({ t: 'eat', food: id });                          // everyone sees the food over your head
     toast(fd.smelly ? T('You ate the {item}. Everyone nearby can smell it!', { item: T(fd.name) })
       : fd.kind === 'drink' ? T('You drank the {item}. Refreshing!', { item: T(fd.name) }) : T('You ate the {item}. Yum!', { item: T(fd.name) }));
     Missions.track(fd.kind === 'drink' ? 'drink' : 'eat', id);
