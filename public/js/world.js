@@ -39,7 +39,7 @@
     whiteboard: { w: 5, h: 2, decal: true }, clock: { decal: true }, poster: { decal: true },
     lockers: { h: 2, decal: true }, trophycase: { w: 4, h: 2, decal: true },
     menuboard: { w: 5, h: 2, decal: true }, scoreboard: { w: 4, h: 2, decal: true },
-    wallsign: { decal: true }, bulletin: { w: 2, h: 2, decal: true }, waterfountain: { h: 2, decal: true },
+    wallsign: { decal: true }, bulletin: { w: 2, h: 2, decal: true }, notices: { w: 4, h: 2, decal: true }, waterfountain: { h: 2, decal: true },
     // interior furniture
     desk: {}, tdesk: { w: 2 }, shelf: { ext: 1 }, globe: {}, plant: {}, labtable: { w: 2 },
     skeleton: { ext: 1 }, aquarium: { w: 2 }, rtable: { w: 3, h: 2 }, computers: {},
@@ -98,6 +98,13 @@
     for (const w of m.warps) m.warpAt[w.x + ',' + w.y] = w;
     m.gameAt = {};
     for (const g of m.games) m.gameAt[g.x + ',' + g.y] = g.game;
+    // things you can use by walking into them (the notice board)
+    m.useAt = {};
+    for (const o of m.objects) {
+      if (!o.use) continue;
+      const { w, h } = dims(o);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) m.useAt[(o.x + i) + ',' + (o.y + j)] = o.use;
+    }
     // buildings that are locked: bumping into them says the door is closed
     m.closed = {};
     for (const o of m.objects) {
@@ -111,6 +118,7 @@
   function inBounds(m, x, y) { return x >= 0 && y >= 0 && x < m.w && y < m.h; }
   function isSolid(m, x, y) { return !inBounds(m, x, y) || m.solid[y * m.w + x] === 1; }
   function gameAt(m, x, y) { return m.gameAt[x + ',' + y] || null; }
+  function useAt(m, x, y) { return (m.useAt && m.useAt[x + ',' + y]) || null; }
   function closedAt(m, x, y) { return (m.closed && m.closed[x + ',' + y]) || null; }
   function warpAt(m, x, y) { return m.warpAt[x + ',' + y] || null; }
   function regionAt(m, x, y) {
@@ -661,11 +669,16 @@
       [R('lecture', 'Lecture Room 201', '201'), R('computer', 'Language Lab', 'LANG'), R('lecture', 'Lecture Room 203', '203')],
       [R('lecture', 'Lecture Room 301', '301'), R('study', 'Seminar Room', 'SEM'), R('lecture', 'Lecture Room 303', '303')]
     ]));
-    out.push(...building('admin', 'Administration', THEMES.admin, [
+    const admin = building('admin', 'Administration', THEMES.admin, [
       [R('lobby', 'Front Desk', 'INFO'), R('office', 'Student Affairs', 'OFFICE'), R('office', 'Academic Affairs', 'OFFICE')],
       [R('office', 'General Affairs', 'OFFICE'), R('meeting', 'Meeting Room', 'MEET'), R('office', 'Accounting', 'OFFICE')],
       [R('principal', "Director's Office", 'DIR'), R('meeting', 'Conference Room', 'CONF'), R('archive', 'Archives', 'FILES')]
-    ]));
+    ]);
+    // the school notice board hangs on the 1F hallway wall; walk into it to read the announcements
+    const a1 = admin[0];
+    a1.objects = a1.objects.filter(o => !(o.type === 'bulletin' && o.x === 10 && o.y === 10));
+    put(a1, 'notices', 8, 10, { use: 'notices' });
+    out.push(...admin);
     for (const d of DORMS) {
       const th = theme('#3a3a4a', d.wall, d.wains);
       const floors = [[R('lobby', 'Dorm Lobby', 'DESK'), R('lounge', 'Lounge', 'TV'), R('laundry', 'Laundry Room', 'WASH')]];
@@ -844,7 +857,109 @@
     return maps;
   }
 
-  const API = { VERSION, T, OBJ, DIRS, NPCS, LOOK_OPTS, buildAll, dims, def, isSolid, inBounds, warpAt, gameAt, closedAt, regionAt };
+  // Shortest walking routes over all maps at once. Stepping on a door or stairs tile takes you through
+  // it (one step), like in the game. Every tile of every map gets a number, so a search is a plain BFS.
+  //   const nav = makeNav(maps); const r = nav.search({ map, x, y });
+  //   r.steps(map, x, y)  -> steps to get there, or -1
+  //   r.firstDoor(map, x, y) -> where to head on your current map: the first door/stairs tile on the way,
+  //                             or the target itself when it is on your map; null if unreachable
+  //   const t = nav.searchTo({ map, x, y });   (one search, then cheap lookups from anywhere)
+  //   t.steps(map, x, y)   -> steps from there to the target, or -1
+  //   t.headFrom(map, x, y) -> the tile to head for on that map (a door/stairs tile, or the target)
+  function makeNav(maps) {
+    const ids = Object.keys(maps), off = {};
+    let n = 0;
+    for (const id of ids) { off[id] = n; n += maps[id].w * maps[id].h; }
+    const mapOf = new Uint8Array(n);
+    ids.forEach((id, k) => mapOf.fill(k, off[id], off[id] + maps[id].w * maps[id].h));
+    const enc = (id, x, y) => (maps[id] && inBounds(maps[id], x, y) ? off[id] + y * maps[id].w + x : -1);
+    const dec = i => { const id = ids[mapOf[i]], m = maps[id], l = i - off[id]; return [id, l % m.w, (l / m.w) | 0]; };
+    const STEPS = Object.values(DIRS);
+    function search(from) {
+      const dist = new Int32Array(n).fill(-1), prev = new Int32Array(n).fill(-1), q = new Int32Array(n);
+      const s0 = enc(from.map, from.x, from.y);
+      let h = 0, t = 0;
+      if (s0 >= 0) { dist[s0] = 0; q[t++] = s0; }
+      while (h < t) {
+        const i = q[h++], [id, x, y] = dec(i), m = maps[id];
+        const w = i !== s0 && warpAt(m, x, y);
+        if (w) {                                         // walking onto a door takes you through it
+          const j = enc(w.to, w.tx, w.ty);
+          if (j >= 0 && dist[j] < 0) { dist[j] = dist[i] + 1; prev[j] = i; q[t++] = j; }
+          continue;
+        }
+        for (const [dx, dy] of STEPS) {
+          const nx = x + dx, ny = y + dy;
+          if (isSolid(m, nx, ny)) continue;
+          const j = off[id] + ny * m.w + nx;
+          if (dist[j] >= 0) continue;
+          dist[j] = dist[i] + 1; prev[j] = i; q[t++] = j;
+        }
+      }
+      return {
+        steps(id, x, y) { const j = enc(id, x, y); return j < 0 ? -1 : dist[j]; },
+        firstDoor(id, x, y) {
+          let j = enc(id, x, y);
+          if (j < 0 || dist[j] < 0) return null;
+          let door = j;                                  // walk back to the start; remember the last tile on the start map
+          while (j !== s0 && j >= 0) { const pj = prev[j]; if (pj >= 0 && mapOf[pj] === mapOf[s0] && mapOf[j] !== mapOf[s0]) door = pj; j = pj; }
+          const [dm, dx, dy] = dec(door);
+          return dm === from.map ? { map: dm, x: dx, y: dy } : null;
+        }
+      };
+    }
+    // the same search run backwards from the target: every tile learns its next step toward it
+    let rev = null;
+    function doorsInto() {                             // arrival tile -> the door tiles that lead to it
+      if (rev) return rev;
+      rev = new Map();
+      for (const id of ids) for (const w of maps[id].warps) {
+        const d = enc(w.to, w.tx, w.ty), src = enc(id, w.x, w.y);
+        if (d < 0 || src < 0) continue;
+        if (!rev.has(d)) rev.set(d, []);
+        rev.get(d).push(src);
+      }
+      return rev;
+    }
+    function searchTo(to) {
+      const dist = new Int32Array(n).fill(-1), next = new Int32Array(n).fill(-1), q = new Int32Array(n), into = doorsInto();
+      const t0 = enc(to.map, to.x, to.y);
+      let h = 0, t = 0;
+      if (t0 >= 0) { dist[t0] = 0; q[t++] = t0; }
+      while (h < t) {
+        const j = q[h++], [id, x, y] = dec(j), m = maps[id];
+        for (const [dx, dy] of STEPS) {                  // walk into j from a neighbouring tile
+          const nx = x + dx, ny = y + dy;
+          if (isSolid(m, nx, ny) || warpAt(m, nx, ny)) continue;
+          const i = off[id] + ny * m.w + nx;
+          if (dist[i] >= 0) continue;
+          dist[i] = dist[j] + 1; next[i] = j; q[t++] = i;
+        }
+        for (const i of into.get(j) || []) {             // or come through a door that lands on j
+          if (dist[i] >= 0) continue;
+          dist[i] = dist[j] + 1; next[i] = j; q[t++] = i;
+        }
+      }
+      return {
+        steps(id, x, y) { const i = enc(id, x, y); return i < 0 ? -1 : dist[i]; },
+        headFrom(id, x, y) {
+          const i = enc(id, x, y);
+          if (i < 0 || dist[i] < 0) return null;
+          let cur = i, guard = 0;
+          while (cur !== t0 && guard++ < 5000) {
+            const nx = next[cur];
+            if (nx < 0 || mapOf[nx] !== mapOf[i]) break;   // the next step leaves this map: cur is the door
+            cur = nx;
+          }
+          const [hm, hx, hy] = dec(cur);
+          return { map: hm, x: hx, y: hy };
+        }
+      };
+    }
+    return { search, searchTo };
+  }
+
+  const API = { VERSION, T, OBJ, DIRS, NPCS, LOOK_OPTS, buildAll, dims, def, isSolid, inBounds, warpAt, gameAt, useAt, closedAt, regionAt, makeNav };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.WORLD = API;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,7 +1,8 @@
 /* Brightleaf Academy Online - the phone. It slides up from the bottom-right corner (P key or the
    PHONE button). The Tasks app lists the mini games so you can play from anywhere on campus:
-   Lunch Rush and Night Patrol, alone or against a friend by creating or joining a room with a
-   4-letter code. */
+   Lunch Rush, Night Patrol and Class Rush, alone or against a friend by creating or joining a room
+   with a 4-letter code. Missions lists goals that pay coins once claimed, and Announcements keeps the
+   notices you saved from the board in the Administration Building. */
 (function () {
   'use strict';
   const A = window.ART, SFX = window.SFX;
@@ -13,8 +14,8 @@
   };
   let hooks = {}, el, screen, openFlag = false, view = 'home', room = null, joinError = '', notice = '';
   let pickedMode = 'lines', betError = '', peek = null, game = 'lunch';
-  const GAME_NAME = { lunch: 'LUNCH RUSH', patrol: 'NIGHT PATROL' };
-  const modeText = (g, mode) => g === 'patrol' ? 'NIGHT PATROL' : (MODES[mode] ? MODES[mode].n + '  ' + MODES[mode].name : 'LUNCH RUSH');
+  const GAME_NAME = { lunch: 'LUNCH RUSH', patrol: 'NIGHT PATROL', class: 'CLASS RUSH' };
+  const modeText = (g, mode) => g === 'patrol' ? 'NIGHT PATROL' : g === 'class' ? 'CLASS RUSH' : (MODES[mode] ? MODES[mode].n + '  ' + MODES[mode].name : 'LUNCH RUSH');
   const BETS = [10, 25, 50, 100];
   const coins = () => (hooks.coins ? hooks.coins() : 0);
 
@@ -22,6 +23,7 @@
     hooks = h || {};
     el = $('phone'); screen = $('ph-screen');
     $('ph-home').addEventListener('click', () => { SFX.play(offline() ? 'bump' : 'cursor'); show('home'); });
+    $('ph-close').addEventListener('click', () => { SFX.play('cursor'); toggle(false); });
     const tick = () => { const d = new Date(); $('ph-clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     tick(); setInterval(tick, 10000);
   }
@@ -36,13 +38,13 @@
   }
 
   // ------------------------------------------------------------------ screens
-  const BACK = { tasks: 'home', lunch: 'tasks', patrol: 'tasks', create: 'mp', join: 'mp', confirm: 'join', waiting: 'mp' };
+  const BACK = { tasks: 'home', missions: 'home', mission: 'missions', news: 'home', newsitem: 'news', lunch: 'tasks', patrol: 'tasks', class: 'tasks', create: 'mp', join: 'mp', confirm: 'join', waiting: 'mp' };
   function back() {
     if (view === 'offline') { toggle(false); return; }
     if (view === 'waiting') { cancelRoom(); return; }
     if (view === 'home') { toggle(false); return; }
     if (view === 'mp') { show(game); return; }                   // back to that game's menu
-    if (view === 'bet') { show(game === 'patrol' ? 'mp' : 'create'); return; }
+    if (view === 'bet') { show(game === 'lunch' ? 'create' : 'mp'); return; }
     show(BACK[view] || 'home');
   }
   function node(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -82,6 +84,19 @@
     P(g, 3, 3, '#ffffff'); P(g, 5, 6, '#9aa8d8'); P(g, 13, 9, '#9aa8d8');
     R(g, 4, 10, 3, 1, '#e8e8e0'); P(g, 7, 10, '#ff7a2a'); P(g, 7, 8, '#8a92a8'); P(g, 8, 7, '#6a7290');
   }
+  function missionsIcon(g) {                            // a flag on a hill
+    box(g, 1, 1, 14, 14, '#3a8a5a', '#0c0c18');
+    R(g, 2, 11, 12, 3, '#2a6a40'); R(g, 4, 10, 8, 1, '#2a6a40');
+    R(g, 6, 3, 1, 8, '#e8e8e0');
+    R(g, 7, 3, 5, 3, '#e83a3a'); R(g, 7, 6, 3, 1, '#e83a3a'); R(g, 7, 3, 5, 1, '#ff7a6a');
+    P(g, 11, 11, '#ffe066'); P(g, 3, 12, '#ffe066');
+  }
+  function newsIcon(g) {                                // a pinned notice
+    box(g, 1, 1, 14, 14, '#c89058', '#0c0c18');
+    box(g, 3, 4, 10, 10, '#fbf8ee', '#8a7a60');
+    R(g, 5, 7, 6, 1, '#9a9a9a'); R(g, 5, 9, 6, 1, '#9a9a9a'); R(g, 5, 11, 4, 1, '#9a9a9a');
+    R(g, 5, 5, 6, 1, '#c8382e'); P(g, 8, 3, '#e83a3a'); P(g, 8, 2, '#ffffff');
+  }
   const offline = () => !!(hooks.offline && hooks.offline());
   function noSignalIcon(g) {                                    // signal bars with a red cross
     for (let i = 0; i < 4; i++) R(g, 1 + i * 3, 12 - i * 3, 2, 3 + i * 3, '#6a7290');
@@ -103,15 +118,69 @@
     const add = (...n) => n.forEach(x => screen.appendChild(x));
     if (v === 'home') {
       const grid = node('div', 'ph-apps');
-      const app = node('button', 'ph-app');
-      app.type = 'button';
-      app.append(icon(tasksIcon, 34), node('span', '', 'Tasks'));
-      app.addEventListener('click', () => { SFX.play('select'); show('tasks'); });
-      grid.appendChild(app);
+      const app = (draw, label, to, badge) => {
+        const b = node('button', 'ph-app');
+        b.type = 'button';
+        b.append(icon(draw, 34), node('span', '', label));
+        if (badge) b.appendChild(node('i', 'ph-badge', String(badge)));
+        b.addEventListener('click', () => { SFX.play('select'); show(to); });
+        grid.appendChild(b);
+      };
+      app(tasksIcon, 'Tasks', 'tasks');
+      app(missionsIcon, 'Missions', 'missions', hooks.claimable ? hooks.claimable() : 0);
+      app(newsIcon, 'Announce\u00adments', 'news');
       add(node('div', 'ph-hello', 'BRIGHTLEAF OS'), grid);
+    } else if (v === 'missions') {
+      add(header('MISSIONS'), node('p', 'ph-note', 'Finish a mission, then claim its coins here.'));
+      let group = '';
+      // in each group: ready to claim first, then in progress, then the ones already claimed
+      const all = hooks.missions ? hooks.missions() : [], groups = [...new Set(all.map(m => m.group))];
+      const rank = m => (m.done && !m.claimed ? 0 : m.claimed ? 2 : 1);
+      for (const m of all.slice().sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || rank(a) - rank(b))) {
+        if (m.group !== group) { group = m.group; add(node('div', 'ph-group', group)); }
+        add(missionRow(m));
+      }
+    } else if (v === 'mission') {
+      const m = (hooks.missions ? hooks.missions() : []).find(x => x.id === pickedMission);
+      if (!m) { show('missions'); return; }
+      add(header('MISSION'), missionRow(m, true));
+      if (m.missing && m.missing.length && !m.done) {
+        add(node('p', 'ph-note', 'Still to visit:'));
+        const ul = node('div', 'ph-missing');
+        for (const name of m.missing) ul.appendChild(node('span', '', name));
+        add(ul);
+      }
+    } else if (v === 'news') {
+      const saved = hooks.saved ? hooks.saved() : [];
+      add(header('ANNOUNCEMENTS'));
+      if (!saved.length) {
+        add(node('p', 'ph-note', 'No saved announcements yet.'),
+          node('p', 'ph-note', 'Read the notice board in the Administration Building 1F hallway (walk into the board), then press SAVE TO PHONE.'));
+        return;
+      }
+      for (const n of saved) {
+        const b = node('button', 'ph-news');
+        b.type = 'button';
+        if (n.tag) b.appendChild(node('span', 'tag', n.tag));
+        b.append(node('b', '', n.title), node('span', 'date', n.date || ''));
+        b.addEventListener('click', () => { SFX.play('select'); pickedNews = n.id; show('newsitem'); });
+        add(b);
+      }
+    } else if (v === 'newsitem') {
+      const n = (hooks.saved ? hooks.saved() : []).find(x => x.id === pickedNews);
+      if (!n) { show('news'); return; }
+      const card = node('div', 'ph-paper');
+      if (n.tag) card.appendChild(node('span', 'tag', n.tag));
+      card.append(node('b', '', n.title));
+      if (n.date) card.appendChild(node('span', 'date', n.date));
+      if (n.summary) card.appendChild(node('p', '', n.summary));
+      add(header('ANNOUNCEMENT'), card);
+      const read = button('READ FULL ANNOUNCEMENT', '', () => { if (hooks.openUrl) hooks.openUrl(n.url); }, 'Opens the official page');
+      read.disabled = !n.url;
+      add(read, button('REMOVE', 'alt', () => { if (hooks.unsave) hooks.unsave(n.id); show('news'); }, 'Take it off your phone'));
     } else if (v === 'tasks') {
       add(header('TASKS'));
-      if (hooks.busy && hooks.busy()) { add(node('p', 'ph-error', 'You are on a night patrol right now. Finish it first.')); return; }
+      if (hooks.busy && hooks.busy()) { add(node('p', 'ph-error', 'You are in the middle of a game right now. Finish it first.')); return; }
       const task = (title, where, bestText, draw, to) => {
         const item = node('button', 'ph-task');
         item.type = 'button';
@@ -123,12 +192,18 @@
       };
       add(task('LUNCH RUSH', 'Student Cafeteria', 'Best: ' + (hooks.best ? hooks.best() : 0), g => g.drawImage(A.dishIcon(0), 0, 0), 'lunch'),
         task('NIGHT PATROL', 'All over campus', 'Best: ' + (hooks.patrolBest ? hooks.patrolBest() : 0) + '/8', patrolIcon, 'patrol'),
+        task('CLASS RUSH', 'Every classroom', 'Best: ' + (hooks.classBest ? hooks.classBest() : 0) + '/5', g => { if (hooks.classIcon) hooks.classIcon(g); }, 'class'),
         node('p', 'ph-note', 'More tasks are coming soon.'));
     } else if (v === 'patrol') {
       add(header('NIGHT PATROL'),
         node('p', 'ph-note', 'Night falls. Catch the students smoking on campus: walk right up to them. Sneak up from behind, running is loud! 3 minutes, 5 coins per catch.'),
         button('SINGLE PLAYER', '', () => { toggle(false); if (hooks.playPatrol) hooks.playPatrol(); }, 'Catch all 8 for a bonus'),
         button('MULTIPLAYER', 'alt', () => show('mp'), 'Who catches more? Bet coins'));
+    } else if (v === 'class') {
+      add(header('CLASS RUSH'),
+        node('p', 'ph-note', 'You overslept! Get to 5 classes all over campus before each bell. Follow the arrows, and walk past the hall monitors. 4 coins per class on time.'),
+        button('SINGLE PLAYER', '', () => { toggle(false); if (hooks.playClass) hooks.playClass(); }, 'Make every class for a bonus'),
+        button('MULTIPLAYER', 'alt', () => show('mp'), 'Race a friend to class. Bet coins'));
     } else if (v === 'lunch') {
       add(header('LUNCH RUSH'),
         node('p', 'ph-note', 'Serve lunch boxes as fast as you can. 1 main dish + 3 side dishes, 60 seconds. Earn 2 coins per student.'),
@@ -137,7 +212,7 @@
     } else if (v === 'mp') {
       add(header(GAME_NAME[game] || 'MULTIPLAYER'));
       if (notice) { add(node('p', 'ph-error', notice)); notice = ''; }
-      add(button('CREATE ROOM', '', () => { if (game === 'patrol') { pickedMode = 'hunt'; betError = ''; show('bet'); } else show('create'); }, 'Get a code for your friend'),
+      add(button('CREATE ROOM', '', () => { if (game !== 'lunch') { pickedMode = game === 'patrol' ? 'hunt' : 'race'; betError = ''; show('bet'); } else show('create'); }, 'Get a code for your friend'),
         button('JOIN ROOM', 'alt', () => { joinError = ''; show('join'); }, "Type your friend's code"));
     } else if (v === 'create') {
       add(header('PICK A MODE'));
@@ -191,7 +266,7 @@
       const have = coins();
       add(header('JOIN ROOM'),
         node('div', 'ph-code', peek.code),
-        node('p', 'ph-mode', peek.game === 'patrol' ? 'NIGHT PATROL' : 'LUNCH RUSH: ' + modeText('lunch', peek.mode)),
+        node('p', 'ph-mode', peek.game === 'lunch' || !GAME_NAME[peek.game] ? 'LUNCH RUSH: ' + modeText('lunch', peek.mode) : GAME_NAME[peek.game]),
         node('p', 'ph-note', 'Host: ' + peek.host),
         node('p', 'ph-mode', 'BET: ' + peek.bet + ' COINS'),
         node('p', 'ph-note', 'You have ' + have + ' coins. Win and you get their bet; lose and they get yours.'));
@@ -203,6 +278,29 @@
       add(button('BACK', 'alt', () => show('join')));
     }
   }
+  let pickedMission = null, pickedNews = null;
+  function missionRow(m, full) {
+    const row = node(full ? 'div' : 'button', 'ph-mission' + (m.done && !m.claimed ? ' ready' : '') + (m.claimed ? ' claimed' : ''));
+    if (!full) { row.type = 'button'; row.addEventListener('click', () => { SFX.play('select'); pickedMission = m.id; show('mission'); }); }
+    const top = node('div', 'top');
+    top.append(node('b', '', m.title), node('span', 'rw', '+' + m.reward));
+    const bar = node('div', 'bar'), fill = node('i');
+    fill.style.width = Math.round(100 * m.progress / m.goal) + '%';
+    bar.appendChild(fill);
+    row.append(top, node('span', 'txt', m.text));
+    const foot = node('div', 'foot');
+    foot.append(bar, node('span', 'n', m.claimed ? 'CLAIMED' : m.progress + '/' + m.goal));
+    row.appendChild(foot);
+    if (m.done && !m.claimed) {
+      const c = node('button', 'ph-claim', 'CLAIM +' + m.reward + ' COINS');
+      c.type = 'button';
+      c.addEventListener('click', e => { e.stopPropagation(); if (hooks.claim && hooks.claim(m.id)) { SFX.play('serve'); show(view); } });
+      row.appendChild(c);
+    }
+    return row;
+  }
+  // redraw what is on screen (a mission finished, coins changed...)
+  function refresh() { if (openFlag && ['home', 'missions', 'mission', 'news'].includes(view)) show(view); }
   function createRoom(mode, bet) {
     room = { game, mode, bet, code: null };
     hooks.send({ t: 'lr_create', game, mode, bet, coins: coins() });
@@ -248,5 +346,5 @@
     if (e.code === 'KeyP') { e.preventDefault(); toggle(false); }
   }
 
-  window.Phone = { init, toggle, onNet, key, reset, isOpen: () => openFlag };
+  window.Phone = { init, toggle, onNet, key, reset, refresh, isOpen: () => openFlag };
 })();

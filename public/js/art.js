@@ -1297,6 +1297,21 @@
       box(g, X + 5, Y + 6, 8, 9, '#f8f8f0', '#c8c0b0'); box(g, X + 15, Y + 5, 10, 7, '#a8e0f8', '#78a8c8'); box(g, X + 16, Y + 14, 9, 8, '#f8b0c8', '#c88098');
       box(g, X + 5, Y + 17, 8, 6, '#f8e870', '#c8b840'); P(g, X + 9, Y + 6, C.red); P(g, X + 20, Y + 5, '#3878e0'); P(g, X + 20, Y + 14, C.red);
     },
+    notices(g, o, X, Y) {                    // the school notice board: cork, a red header and pinned papers
+      box(g, X + 1, Y + 2, 62, 29, '#c89058', '#4a2e18');
+      R(g, X + 2, Y + 3, 60, 1, '#e0b07a'); R(g, X + 2, Y + 29, 60, 1, '#a87040');
+      for (let i = 0; i < 22; i++) P(g, X + 3 + ((i * 37) % 58), Y + 5 + ((i * 13) % 23), '#b27c48');
+      box(g, X + 17, Y, 30, 8, '#c8382e', '#4a2e18'); R(g, X + 18, Y + 1, 28, 1, '#e86a5a');
+      TX(g, 'NOTICES', X + 18 + ((28 - TW('NOTICES')) >> 1), Y + 2, '#ffffff');
+      const paper = (x, y, w, h, c, pin) => {
+        R(g, x + 1, y + 1, w, h, 'rgba(0,0,0,0.25)'); box(g, x, y, w, h, c, '#8a7a60');
+        for (let k = y + 3; k < y + h - 2; k += 2) R(g, x + 2, k, w - 4 - ((k * 3) % 3), 1, '#9a9a9a');
+        P(g, x + (w >> 1), y + 1, pin); P(g, x + (w >> 1), y, '#ffffff');
+      };
+      paper(X + 4, Y + 10, 10, 15, '#fbf8ee', C.red); paper(X + 16, Y + 11, 10, 12, '#f8e870', '#3878e0');
+      paper(X + 28, Y + 10, 10, 15, '#a8e0f8', C.red); paper(X + 40, Y + 11, 9, 13, '#f8c0d4', '#2f9a4a');
+      paper(X + 51, Y + 10, 9, 15, '#fbf8ee', '#3878e0');
+    },
     waterfountain(g, o, X, Y) {
       R(g, X + 3, Y + 14, 10, 2, C.out); box(g, X + 2, Y + 15, 12, 6, C.mt1); R(g, X + 4, Y + 16, 8, 2, C.mt3);
       R(g, X + 7, Y + 13, 2, 3, C.mt2); P(g, X + 8, Y + 12, C.wHi); R(g, X + 6, Y + 21, 4, 6, C.mt2);

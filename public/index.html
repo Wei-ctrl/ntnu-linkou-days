@@ -51,14 +51,17 @@
         <div><kbd>I</kbd><span>Backpack</span></div>
         <div><kbd>M</kbd><span>Sound on / off</span></div>
       </div>
+      <p class="touch-only">On a phone or tablet: touch the lower-left corner and <b class="gold">drag</b> to walk. Drag further to <b class="gold">run</b> (the knob turns gold).</p>
       <p>Explore the campus with your friends. Walk into any building through its door; <b class="gold">stairs</b> at the end of a hallway lead to the other floors. Visit <b class="gold">Fulishe</b> for the mini mart and canteen.</p>
       <p>Play <b class="gold">LUNCH RUSH</b> from your phone (P &gt; Tasks) or on the yellow mat behind the cafeteria counter. On your own you earn <b class="gold">2 COINS</b> per student; against a friend you bet coins and the winner takes the loser's bet. Your coins are in your backpack (I).</p>
       <p>On a <b class="gold">NIGHT PATROL</b> (P &gt; Tasks) the campus goes dark and students sneak off to smoke. Follow the glowing cigarettes and walk right up to a smoker to catch them. Sneak up from behind: from the front they see you, and running is loud. <b class="gold">5 COINS</b> per catch.</p>
+      <p>In <b class="gold">CLASS RUSH</b> (P &gt; Tasks) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and don't run near the <b class="gold">hall monitors</b>!</p>
+      <p>Open <b class="gold">MISSIONS</b> on your phone for goals that pay coins, and walk into the <b class="gold">notice board</b> in the Administration Building 1F to read school announcements.</p>
       <p class="dim">Press any key or tap to close.</p>
     </div>
   </div>
 
-  <!-- bottom-right dock: backpack and phone -->
+  <!-- top-left dock: backpack and phone, one above the other -->
   <div id="dock" class="ui-play">
     <button type="button" id="btn-bag" class="dock-btn" aria-label="Backpack (I)">
       <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1c28" d="M5 1h6v1h1v1h1v12H3V3h1V2h1z"/><path fill="#b8703a" d="M4 4h8v10H4z"/><path fill="#1c1c28" d="M6 2h4v2H6z"/><path fill="#d8925a" d="M5 8h6v5H5z"/><path fill="#8a4e24" d="M5 8h6v1H5z"/><path fill="#ffe066" d="M7 9h2v1H7z"/><path fill="#e8a878" d="M4 4h1v4H4z"/></svg>
@@ -73,6 +76,7 @@
   <!-- the phone -->
   <div id="phone" class="ui-play" aria-hidden="true">
     <div class="ph-body">
+      <button type="button" id="ph-close" class="ph-close" aria-label="Close the phone">X</button>
       <div class="ph-speaker"></div>
       <div class="ph-screen-wrap">
         <div class="ph-status"><span id="ph-clock">12:00</span><span id="ph-carrier">NTNU 5G</span><span class="ph-batt"></span></div>
@@ -141,6 +145,43 @@
     </div>
   </div>
 
+  <!-- Class Rush: race to class before the bell -->
+  <div id="cr-hud" class="hidden">
+    <div class="np-bar panel small">
+      <span class="np-title">CLASS RUSH</span>
+      <span id="cr-period">P1/5</span>
+      <span id="cr-subject" class="cr-subject">...</span>
+      <span id="cr-marks" class="cr-marks"></span>
+      <b id="cr-time">0:00</b>
+      <button type="button" id="cr-end" class="np-end">END</button>
+    </div>
+    <div id="cr-dest" class="cr-dest hidden"></div>
+    <div id="cr-hint" class="np-hint"></div>
+  </div>
+  <div id="cr-card" class="lr-card np-card hidden">
+    <div class="lr-card-in panel">
+      <h2 id="cr-card-title">CLASS RUSH</h2>
+      <div id="cr-card-body"></div>
+      <div class="lr-card-btns">
+        <button type="button" id="cr-go" class="lr-btn">START</button>
+        <button type="button" id="cr-no" class="lr-btn alt">NOT NOW</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- the notice board in the Administration Building 1F -->
+  <div id="notice" class="hidden">
+    <div class="nb-frame">
+      <div class="nb-head">
+        <span class="nb-title">NOTICE BOARD</span>
+        <span class="nb-sub">Administration Building 1F</span>
+        <button type="button" id="nb-close" class="nb-close" aria-label="Close the notice board">X</button>
+      </div>
+      <div id="nb-board" class="nb-board"></div>
+      <div id="nb-detail" class="nb-detail hidden"></div>
+    </div>
+  </div>
+
   <!-- opened in another tab -->
   <div id="kicked" class="hidden">
     <div class="panel help-box">
@@ -152,15 +193,14 @@
 
   <!-- touch -->
   <div id="touch" class="ui-play">
-    <div class="dpad">
-      <button type="button" data-dir="up" class="d up" aria-label="Up"></button>
-      <button type="button" data-dir="left" class="d left" aria-label="Left"></button>
-      <button type="button" data-dir="right" class="d right" aria-label="Right"></button>
-      <button type="button" data-dir="down" class="d down" aria-label="Down"></button>
+    <!-- joystick: touch anywhere in this area and drag; a short drag walks, a long drag runs -->
+    <div id="stick-zone" aria-label="Movement joystick: drag to walk, drag further to run"></div>
+    <div id="stick" class="stick" aria-hidden="true">
+      <div class="stick-walk"></div>
+      <div id="stick-knob" class="stick-knob"></div>
     </div>
     <div class="ab">
       <button type="button" id="btn-chat" class="round small-round" aria-label="Chat">...</button>
-      <button type="button" id="btn-b" class="round" aria-label="B: run or back">B</button>
     </div>
   </div>
 
@@ -200,6 +240,9 @@
   <script src="js/account.js"></script>
   <script src="js/lunchrush.js"></script>
   <script src="js/patrol.js"></script>
+  <script src="js/classrush.js"></script>
+  <script src="js/notices.js"></script>
+  <script src="js/missions.js"></script>
   <script src="js/phone.js"></script>
   <script src="js/bag.js"></script>
   <script src="js/game.js"></script>

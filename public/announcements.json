@@ -1,0 +1,50 @@
+[
+  {
+    "id": "notice-1",
+    "title": "Placeholder notice 1: the real heading goes here",
+    "date": "2026-11-23",
+    "tag": "NEWS",
+    "summary": "A short summary of the announcement. Replace this text with the real one.",
+    "url": "https://www.ntnu.edu.tw/"
+  },
+  {
+    "id": "notice-2",
+    "title": "Placeholder notice 2: the real heading goes here",
+    "date": "2026-11-22",
+    "tag": "EVENT",
+    "summary": "A short summary of the announcement. Replace this text with the real one.",
+    "url": "https://www.ntnu.edu.tw/"
+  },
+  {
+    "id": "notice-3",
+    "title": "Placeholder notice 3: the real heading goes here",
+    "date": "2026-11-20",
+    "tag": "CLASSES",
+    "summary": "A short summary of the announcement. Replace this text with the real one.",
+    "url": "https://www.ntnu.edu.tw/"
+  },
+  {
+    "id": "notice-4",
+    "title": "Placeholder notice 4: the real heading goes here",
+    "date": "2026-11-18",
+    "tag": "DORMS",
+    "summary": "A short summary of the announcement. Replace this text with the real one.",
+    "url": "https://www.ntnu.edu.tw/"
+  },
+  {
+    "id": "notice-5",
+    "title": "Placeholder notice 5: the real heading goes here",
+    "date": "2026-11-15",
+    "tag": "NEWS",
+    "summary": "A short summary of the announcement. Replace this text with the real one.",
+    "url": "https://www.ntnu.edu.tw/"
+  },
+  {
+    "id": "notice-6",
+    "title": "Placeholder notice 6: the real heading goes here",
+    "date": "2026-11-12",
+    "tag": "EVENT",
+    "summary": "A short summary of the announcement. Replace this text with the real one.",
+    "url": "https://www.ntnu.edu.tw/"
+  }
+]

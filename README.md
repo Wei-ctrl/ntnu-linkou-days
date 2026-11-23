@@ -41,7 +41,11 @@ To test multiplayer by yourself, open two browser windows and pick different nam
 | M | Sound on/off |
 | H | Help |
 
-On phones and tablets, an on-screen D-pad appears, with a B button that toggles running and a chat button.
+On phones and tablets, a **joystick** appears in the lower-left corner. Put your thumb down anywhere there and drag:
+the stick jumps to your thumb, a short drag **walks** and a longer drag **runs** (the knob turns gold). Let go to stop.
+A chat button sits in the bottom-right corner.
+
+The **BAG** and **PHONE** buttons are in the top-left corner, one above the other, under the area name.
 
 ## What's on campus
 
@@ -77,11 +81,11 @@ The **SCTOP Building**, the **Teacher Research Center** and the **Parents' Dormi
 "The door is closed."
 
 Teachers, students, the janitor, a crossing guard and Mochi the cat stand or wander around campus.
-You can't talk to them. There are two mini games to play: Lunch Rush and Night Patrol.
+You can't talk to them. There are three mini games to play: Lunch Rush, Night Patrol and Class Rush.
 
 ## Mini game: Lunch Rush
 
-Open your **phone** (P, or the PHONE button in the bottom-right corner) and go to **Tasks > Lunch Rush**. You can play
+Open your **phone** (P, or the PHONE button in the top-left corner) and go to **Tasks > Lunch Rush**. You can play
 from anywhere on campus. You can also walk into the Student Cafeteria kitchen (through the doorway at the east end of
 the counter) and stand on the blinking **yellow mat**.
 
@@ -135,11 +139,79 @@ flashlights; whoever catches more wins the bet. **LEAVE** mid-match loses your b
 
 The server moves the smokers and decides every catch.
 
+## Mini game: Class Rush
+
+You overslept! Open your phone and go to **Tasks > Class Rush**. You wake up in a random dorm room (2F-4F), and the
+school day has **5 periods**.
+
+- Each period names a class and its room, for example **CHEMISTRY: Chemistry Lab, Science Hall**. Get inside the room
+  before the **bell** rings (the school chime plays when a period starts; the last 5 seconds tick).
+- **Yellow arrows** show the way: a bouncing GO marker over the next door or staircase, or an arrow at the edge of the
+  screen. When you reach the right floor, the classroom glows.
+- The time for each period is worked out from the real route (through doors and up stairs), so it is tight but always
+  possible if you run. Walking all the way is too slow.
+- **Hall monitors** walk up and down the hallways of Lequn Hall, Jingye Hall and the Science Hall. **Run** within 3 tiles
+  of one and you are stopped for a moment ("NO RUNNING IN THE HALLWAY!"). Walk past them.
+- **Room change!** Sometimes a class moves to another building halfway through a period, and the bell is reset.
+- Classes are held in about 20 rooms: classrooms and labs in Lequn and Jingye Hall, the Science Hall labs, P.E. in the
+  Gymnasium, Reading in the Library, Assembly in the Auditorium and Swimming in the pool's changing rooms.
+- On your own: **4 coins** per class on time, **+1** for every 3 seconds to spare, **+10** for a perfect day (5/5). Your best
+  is saved. **END** goes home early and you keep what you earned.
+
+**Playing a friend**: **Tasks > Class Rush > Multiplayer**, then create or join a room with a bet. You both wake up in the
+same room and race to the same classes: **first** into the room gets **2 points**, second (still on time) gets **1**. A period
+ends when you are both in class or the bell rings. Most points after 5 periods wins the bet.
+
 ## Phone and backpack
 
-- The **phone** slides up from the bottom-right corner. For now it has one app, **Tasks**, which lists the mini games
-  (Lunch Rush and Night Patrol). **JOIN ROOM** works for either game; the phone shows which game the room plays.
+- The **phone** slides up from the bottom-right corner (P, or the PHONE button). Close it with the red **X** at its top
+  right, P or Esc. It has three apps:
+  - **Tasks** lists the mini games (Lunch Rush, Night Patrol and Class Rush). **JOIN ROOM** works for any game; the phone
+    shows which game the room plays.
+  - **Missions**: goals that pay coins (see below). A red number on the app and on the PHONE button shows how many are
+    ready to claim.
+  - **Announcements**: the school notices you saved from the notice board. Open one to read it or to open the official page.
 - The **backpack** shows your **coins** and has 12 item slots. Nothing in the game hands out items yet, so the slots are empty.
+
+## Missions
+
+Missions teach you the game and send you all over campus. When you finish one, a message pops up; open
+**Phone > Missions** and press **CLAIM** to get its coins. Progress is saved with your account.
+
+| Group | Missions |
+| --- | --- |
+| Getting started | Say Hello (chat), Express Yourself (emote), Check Your Bag, In a Hurry (run 30 steps), Up the Stairs (Lequn Hall 3F), Locked Out (find a locked door), No Signal (open the phone in the Auditorium) |
+| Mini games | Lunch Shift (serve 10 students), Night Watch (catch 3 smokers), Good Student (3 classes on time), Friendly Match (play a friend) |
+| Explore | Campus Explorer (walk into every building, 50 coins), Dorm Tour (all six dorms), Fresh Air (the Lake, Athletic Field, Tennis Courts and Lotus Pond), Stay Informed (read the notice board), Bookmark It (save an announcement) |
+
+Tap a mission to see its details; Campus Explorer and Dorm Tour list the places you still have to visit.
+
+## The notice board
+
+The school **notice board** hangs on the hallway wall of the **Administration Building 1F** (a "WALK IN TO READ" sign
+floats over it when you are close). Walk into it to open the board: the announcements are pinned up as paper notes.
+
+- Tap a note to read it. **READ FULL ANNOUNCEMENT** opens the official announcement page in a new browser tab.
+- **SAVE TO PHONE** keeps it in the phone's **Announcements** app (press it again to remove it).
+- Esc or the X closes the board.
+
+The notes come from **`public/announcements.json`**. For now it holds placeholders; replace them with the real
+announcements. Each one looks like this:
+
+```json
+{
+  "id": "notice-1",
+  "title": "The heading shown on the board",
+  "date": "2026-11-23",
+  "tag": "NEWS",
+  "summary": "One or two sentences shown when you open the note.",
+  "url": "https://www.ntnu.edu.tw/..."
+}
+```
+
+- `id` must be different for every notice and should not change later (saved copies on phones use it).
+- `url` is the official announcement page; it must start with `http://` or `https://`. Leave it empty if there is none yet.
+- The newest file is loaded every time someone opens the board, so you can edit it while the server is running.
 
 ## Accounts and coins
 
@@ -147,7 +219,7 @@ Progress is saved **in the browser** (localStorage), not on the server.
 
 - The title screen lists the students saved in this browser. Pick one and press **CONTINUE**, press **X** to delete one
   (it asks first, and it can't be undone), or press **NEW ACCOUNT** to make another.
-- A new account starts with **100 coins**. Earn more with tasks on your own (Lunch Rush, Night Patrol) or by winning
+- A new account starts with **100 coins**. Earn more with tasks on your own (Lunch Rush, Night Patrol, Class Rush) or by winning
   multiplayer bets.
 - An account remembers its look, coins, best scores, backpack and where you were standing.
 - Because the save lives in each browser, a different browser or device has its own accounts, and a determined player could
@@ -176,15 +248,23 @@ public/js/audio.js chiptune sound effects and the background music loop
 public/js/game.js  game loop, movement, camera, chat, networking
 public/js/lunchrush.js  the Lunch Rush canteen mini game (single player and both multiplayer modes)
 public/js/patrol.js     the Night Patrol mini game: darkness, flashlights, smokers, score and results
+public/js/classrush.js  the Class Rush mini game: periods, arrows, glowing classrooms, hall monitors, results
 public/js/phone.js the phone and its Tasks app, including creating and joining rooms
 public/js/bag.js   the backpack panel (coins and items)
 public/js/account.js  accounts saved in the browser: create, continue, delete, coins
+public/js/missions.js the missions: what each one asks for, progress, claiming coins
+public/js/notices.js  the notice board scene (reads public/announcements.json)
+public/announcements.json  the school announcements pinned on the notice board
 ```
 
 ## Customising
 
 - **Change Lunch Rush**: the dish names, round length (`ROUND_MS`) and wrong-dish pause (`LOCK_MS`) are at the top of
   `public/js/lunchrush.js`; the dish pictures are `DISH` in `art.js`.
+- **Change Class Rush**: the number of periods, how much slack the bell gives (`CR_SLACK`, `CR_EXTRA_MS`), the hall
+  monitors (`CR_MON_MAPS`, `CR_MON_SEE`, `CR_FREEZE_MS`), the room-change chance and the list of classes (`CR_CLASSES`)
+  are at the top of the Class Rush section in `server.js`. Coins are `REWARD`, `SPARE_PER_COIN` and `PERFECT` in
+  `public/js/classrush.js`. Routes across maps come from `makeNav()` in `world.js`.
 - **Change Night Patrol**: the number of smokers, round length, how far they see you (`NP_SEE_FRONT`, `NP_SEE_SIDE`,
   `NP_SEE_BACK`, `NP_SEE_RUN`) and how fast they run (`NP_SPRINT_MS`, `NP_FLEE_MS`) are at the top of the Night Patrol
   section in `server.js`. Coins per catch and the bonus are `REWARD` and `BONUS` in `public/js/patrol.js`, and `DARK`
@@ -199,7 +279,10 @@ public/js/account.js  accounts saved in the browser: create, continue, delete, c
   `put(map, type, x, y)`, and the drawing for each type is in `ART` in `art.js`. If you move things around,
   raise `VERSION` in `world.js` so saved positions from the old layout are not reused.
 - **Change the coin amounts**: starting coins are `START_COINS` in `public/js/account.js`; coins per student are `REWARD` in
-  `public/js/lunchrush.js`; coins per smoker caught are `REWARD` in `public/js/patrol.js`; the bet choices are `BETS` in `public/js/phone.js`.
+  `public/js/lunchrush.js`; coins per smoker caught are `REWARD` in `public/js/patrol.js`; coins per class are `REWARD` in `public/js/classrush.js`; the bet choices are `BETS` in `public/js/phone.js`.
+- **Change the missions**: they are listed in `build()` in `public/js/missions.js` (title, text, reward, and which
+  event completes them). The events are sent from `game.js` with `Missions.track(...)`.
+- **Change the announcements**: edit `public/announcements.json` (see The notice board).
 - **Reset your accounts**: delete them on the title screen, or clear the site's data in your browser.
 
 ## Putting it online

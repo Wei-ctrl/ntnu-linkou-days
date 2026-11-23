@@ -174,6 +174,7 @@ function validDir(d) { return d === 'up' || d === 'down' || d === 'left' || d ==
 //           mode lines:  two counters, two lines. Both players get the same orders in the same sequence.
 //           mode shared: two counters, one line. The first correct box takes that student.
 //   patrol: Night Patrol. Both players hunt the same smokers; whoever catches more wins.
+//   class:  Class Rush. Both players race to the same classrooms; most points after 5 periods wins.
 const rooms = new Map();                      // code -> room
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LR_COUNT_MS = 3000, LR_ROUND_MS = 60000, LR_ORDERS = 300;
@@ -203,6 +204,7 @@ function startMatch(room) {
   const now = Date.now();
   room.state = 'playing';
   if (room.game === 'patrol') { room.rematch = new Set(); startPatrol(room); return; }
+  if (room.game === 'class') { room.rematch = new Set(); startClass(room); return; }
   room.orders = makeOrders();
   room.scores = [0, 0]; room.next = [0, 0]; room.index = 0;
   room.playAt = now + LR_COUNT_MS; room.endAt = room.playAt + LR_ROUND_MS;
@@ -225,6 +227,7 @@ function leaveRoom(p) {
   if (!room) return;
   clearTimeout(room.timer);
   if (room.game === 'patrol') stopPatrol(room);
+  if (room.game === 'class') stopClass(room);
   rooms.delete(room.code);
   for (const q of room.players) {
     if (q === p) continue;
@@ -424,6 +427,206 @@ setInterval(() => {
 }, 100);
 
 
+// ------------------------------------------------------------------ Class Rush
+// A school day of 5 periods. You overslept in a dorm room; each period names a class and its room
+// somewhere on campus, and you have until the bell rings to get there. The time comes from the real
+// route (doors and stairs included), so it is tight but always possible.
+//   Hall monitors pace the hallways of the teaching buildings: run near one and you are stopped for a moment.
+//   Room change: now and then a class moves to another room halfway through.
+// Solo: a period ends when you arrive or the bell rings. In a room both players share the schedule; the
+// first one in gets 2 points, the second (still on time) 1, and the period ends when both are in or the
+// bell rings. Most points after 5 periods wins.
+const CR_COUNT_MS = 3000, CR_PERIODS = 5, CR_BREAK_MS = 2200, CR_TILE_MS = 125, CR_SLACK = 1.5, CR_EXTRA_MS = 5000;
+const CR_MON_MS = 450, CR_MON_SEE = 3, CR_FREEZE_MS = 1500, CR_CHANGE_CHANCE = 0.3;
+const CR_DORMS = ['pu', 'girls1', 'boys1', 'cheng', 'boys2', 'zheng'];
+const CR_MON_MAPS = ['mainhall', 'lequn2', 'lequn3', 'jingye1', 'jingye2', 'jingye3', 'science'];
+const crNav = WORLD.makeNav(maps);
+const crReach = crNav.search({ map: 'campus', x: maps.campus.spawn.x, y: maps.campus.spawn.y });   // what can be walked to at all
+const crWalk = (id, x, y) => !WORLD.isSolid(maps[id], x, y) && !WORLD.warpAt(maps[id], x, y) && crReach.steps(id, x, y) >= 0;
+// [map, room (a named region; null = the whole building), subject]
+const CR_CLASSES = [
+  ['mainhall', 'Classroom 1-A', 'CHINESE'], ['mainhall', 'Science Lab', 'SCIENCE'],
+  ['lequn2', 'Classroom 2-A', 'ENGLISH'], ['lequn2', 'Classroom 2-B', 'HISTORY'], ['lequn2', 'Computer Room', 'COMPUTING'],
+  ['lequn3', 'Classroom 3-A', 'GEOGRAPHY'], ['lequn3', 'Biology Lab', 'BIOLOGY'], ['lequn3', 'Study Room', 'SELF-STUDY'],
+  ['jingye1', 'Lecture Room 101', 'CALCULUS'], ['jingye1', 'Lecture Room 102', 'ECONOMICS'], ['jingye1', 'Lecture Room 103', 'PSYCHOLOGY'],
+  ['jingye2', 'Lecture Room 201', 'STATISTICS'], ['jingye2', 'Language Lab', 'JAPANESE'], ['jingye2', 'Lecture Room 203', 'PHILOSOPHY'],
+  ['jingye3', 'Lecture Room 301', 'LITERATURE'], ['jingye3', 'Seminar Room', 'SEMINAR'], ['jingye3', 'Lecture Room 303', 'MUSIC'],
+  ['science', 'Chemistry Lab', 'CHEMISTRY'], ['science', 'Physics Lab', 'PHYSICS'],
+  ['gym', null, 'P.E.'], ['library', null, 'READING'], ['auditorium', 'Auditorium Seats', 'ASSEMBLY'], ['pool', 'Changing Rooms', 'SWIMMING']
+].map(([map, room, subject]) => {
+  const m = maps[map];
+  let rect = room && m.regions.find(r => r.name === room);
+  if (map === 'pool') rect = { x: 1, y: 0, w: 17, h: 9 };             // either changing room
+  if (!rect) rect = { x: 0, y: 0, w: m.w, h: m.h - 4 };              // the whole building, past the entrance
+  rect = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+  // the walkable tile closest to the middle of the room: where the arrows lead
+  const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
+  let best = null, bd = 1e9;
+  for (let y = rect.y; y < rect.y + rect.h; y++) for (let x = rect.x; x < rect.x + rect.w; x++) {
+    if (!crWalk(map, x, y)) continue;
+    const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+    if (d < bd) { bd = d; best = { x, y }; }
+  }
+  return best && { map, room: room || m.name, subject, building: m.name, rect, target: { map, x: best.x, y: best.y } };
+}).filter(Boolean);
+// where you wake up: inside a room on floors 2-4 of a student dorm
+const CR_BEDS = {};
+for (const d of CR_DORMS) for (let f = 2; f <= 4; f++) {
+  const id = d + '_f' + f, m = maps[id], out = [];
+  for (let y = 1; y < 8; y++) for (let x = 1; x < m.w - 1; x++) if (crWalk(id, x, y)) out.push([x, y]);
+  CR_BEDS[id] = out;
+}
+// hall monitors walk up and down the longest open line of their hallway
+const CR_BEATS = CR_MON_MAPS.map(id => {
+  const m = maps[id], hall = m.regions.find(r => r.name === 'Hallway' || r.name === m.name) || { y: m.h - 8, h: 8 };
+  let best = null;
+  for (let y = hall.y + 2; y < hall.y + hall.h - 1; y++) {
+    let x = 0;
+    while (x < m.w) {
+      while (x < m.w && !crWalk(id, x, y)) x++;
+      const x0 = x;
+      while (x < m.w && crWalk(id, x, y)) x++;
+      if (x - x0 > 3 && (!best || x - x0 > best.x1 - best.x0)) best = { map: id, y, x0, x1: x - 1 };
+    }
+  }
+  return best;
+}).filter(Boolean);
+const crClasses = new Set();                    // class rush days being played (solo sessions and rooms)
+const crPick = a => a[npRand(a.length)];
+const crIn = (c, q) => q.map === c.map && q.x >= c.rect.x && q.x < c.rect.x + c.rect.w && q.y >= c.rect.y && q.y < c.rect.y + c.rect.h;
+function crSend(rt, msg) { for (const q of rt.players) if (!q.gone) q.conn.send(msg); }
+function crPub(c) { return { subject: c.subject, room: c.room, building: c.building, target: c.target, rect: c.rect }; }
+// time to get there from where everyone is now (the slowest one), with some slack
+function crTime(c, rt) {
+  const to = crNav.searchTo(c.target);
+  let worst = 0;
+  for (const q of rt.players) if (!q.gone) worst = Math.max(worst, to.steps(q.map, q.x, q.y));
+  return Math.ceil((worst * CR_TILE_MS * CR_SLACK + CR_EXTRA_MS) / 1000) * 1000;
+}
+function startClass(rt) {
+  const now = Date.now();
+  // everyone wakes up in the same dorm room
+  const bedMap = crPick(Object.keys(CR_BEDS)), [bx, by] = crPick(CR_BEDS[bedMap]);
+  for (const q of rt.players) {
+    if (q.gone) continue;
+    q.map = bedMap; q.x = -1; q.y = -1;
+    [q.x, q.y] = freeTileNear(bedMap, bx, by, q);
+    q.dir = 'down'; q.crFrozenUntil = 0;
+    q.conn.send({ t: 'pos', map: q.map, x: q.x, y: q.y, dir: q.dir });
+    broadcast({ t: 'move', id: q.id, map: q.map, x: q.x, y: q.y, dir: q.dir, warp: true }, q);
+  }
+  rt.scores = rt.players.map(() => 0);
+  rt.log = [];                                  // per period: { subject, arrived: [ms to spare or -1 per player] }
+  rt.playAt = now + CR_COUNT_MS;
+  rt.monitors = CR_BEATS.map((b, i) => ({ id: i + 1, map: b.map, y: b.y, x0: b.x0, x1: b.x1, x: b.x0 + npRand(b.x1 - b.x0 + 1), dir: Math.random() < 0.5 ? 'left' : 'right', nextMove: 0 }));
+  rt.period = null; rt.used = [];
+  crClasses.add(rt);
+  const names = rt.players.map(q => q.name), looks = rt.players.map(q => q.look), ids = rt.players.map(q => q.id);
+  rt.players.forEach((q, i) => {
+    q.cr = rt;
+    q.conn.send({ t: rt.solo ? 'cr_start' : 'lr_start', game: 'class', code: rt.code, you: i, names, looks, ids, bet: rt.bet || 0,
+      startIn: CR_COUNT_MS, periods: CR_PERIODS, wake: maps[bedMap].name, monitors: rt.monitors.map(crMonPub) });
+  });
+  crPeriod(rt, 1, rt.playAt);
+}
+const crMonPub = m => ({ id: m.id, map: m.map, x: m.x, y: m.y, dir: m.dir });
+function crPeriod(rt, n, from) {
+  const choices = CR_CLASSES.filter(c => !rt.used.includes(c));
+  const c = crPick(choices.length ? choices : CR_CLASSES);
+  rt.used.push(c);
+  const ms = crTime(c, rt);
+  rt.period = { n, c, endAt: from + ms, arrived: new Map(), over: false, nextAt: 0, changeAt: 0, changed: false };
+  if (n > 1 && Math.random() < CR_CHANGE_CHANCE) rt.period.changeAt = from + ms * (0.35 + Math.random() * 0.2);
+  rt.log[n - 1] = { subject: c.subject, spare: rt.players.map(() => -1) };
+  crSend(rt, Object.assign({ t: 'cr_period', n, endsIn: rt.period.endAt - Date.now(), changed: false }, crPub(c)));
+  for (const q of rt.players) crArrive(rt, q);     // already standing in the room? (rare)
+}
+function crArrive(rt, q) {
+  const pd = rt.period, now = Date.now();
+  if (!pd || pd.over || now < rt.playAt || q.gone) return;
+  const i = rt.players.indexOf(q);
+  if (i < 0 || pd.arrived.has(i) || !crIn(pd.c, q)) return;
+  const place = pd.arrived.size + 1, spare = Math.max(0, pd.endAt - now);
+  pd.arrived.set(i, place);
+  rt.log[pd.n - 1].spare[i] = spare;
+  rt.scores[i] += rt.solo ? 1 : (place === 1 ? 2 : 1);
+  crSend(rt, { t: 'cr_arrive', n: pd.n, by: i, place, spare, scores: rt.scores });
+  if (pd.arrived.size >= rt.players.filter(p => !p.gone).length) crPeriodOver(rt);
+}
+function crPeriodOver(rt) {
+  const pd = rt.period;
+  if (pd.over) return;
+  pd.over = true;
+  pd.nextAt = Date.now() + CR_BREAK_MS;
+}
+function crMoved(rt, q, run, now) {
+  if (now < rt.playAt) return;
+  // running near a hall monitor gets you stopped
+  if (run) for (const m of rt.monitors) {
+    if (m.map === q.map && Math.abs(m.x - q.x) + Math.abs(m.y - q.y) <= CR_MON_SEE && !(q.crFrozenUntil > now)) {
+      q.crFrozenUntil = now + CR_FREEZE_MS;
+      m.dir = m.x < q.x ? 'right' : m.x > q.x ? 'left' : m.dir;
+      crSend(rt, { t: 'cr_caught', by: rt.players.indexOf(q), id: m.id, ms: CR_FREEZE_MS, mon: crMonPub(m) });
+      break;
+    }
+  }
+  crArrive(rt, q);
+}
+function finishClass(rt) {
+  if (!crClasses.has(rt)) return;
+  crClasses.delete(rt);
+  for (const q of rt.players) if (q.cr === rt) q.cr = null;
+  if (rt.solo) {
+    const q = rt.players[0];
+    if (!q.gone) q.conn.send({ t: 'cr_end', onTime: rt.scores[0], periods: CR_PERIODS, log: rt.log.map(l => ({ subject: l.subject, spare: l.spare[0] })) });
+  } else endMatch(rt);
+}
+function stopClass(rt) {                       // dropped without a result (left the room, disconnected, quit)
+  crClasses.delete(rt);
+  for (const q of rt.players) if (q.cr === rt) q.cr = null;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const rt of [...crClasses]) {
+    const changed = [];
+    for (const m of rt.monitors) {                   // hall monitors pace their hallway
+      if (now < m.nextMove) continue;
+      m.nextMove = now + CR_MON_MS;
+      if (Math.random() < 0.08) { m.dir = m.dir === 'left' ? 'right' : 'left'; changed.push(m); continue; }
+      let nx = m.x + (m.dir === 'left' ? -1 : 1);
+      if (nx < m.x0 || nx > m.x1) { m.dir = m.dir === 'left' ? 'right' : 'left'; nx = m.x + (m.dir === 'left' ? -1 : 1); }
+      if (playerAtTile(m.map, nx, m.y) || occupiedByNpc(m.map, nx, m.y)) { changed.push(m); continue; }   // wait for them to pass
+      m.x = nx; changed.push(m);
+    }
+    if (changed.length) crSend(rt, { t: 'cr_mon', m: changed.map(crMonPub) });
+    const pd = rt.period;
+    if (!pd || now < rt.playAt) continue;
+    if (!pd.over && pd.changeAt && !pd.changed && now >= pd.changeAt && pd.arrived.size === 0) {
+      // room change! the class moves; the bell is reset for the new room
+      pd.changed = true;
+      const choices = CR_CLASSES.filter(c => !rt.used.includes(c) && c.map !== pd.c.map);
+      if (choices.length) {
+        const c = crPick(choices);
+        rt.used.push(c);
+        const old = pd.c;
+        pd.c = c; pd.endAt = now + crTime(c, rt);
+        rt.log[pd.n - 1].subject = c.subject;
+        crSend(rt, Object.assign({ t: 'cr_period', n: pd.n, endsIn: pd.endAt - now, changed: true, from: old.room }, crPub(c)));
+        for (const q of rt.players) crArrive(rt, q);
+      }
+    }
+    if (!pd.over && now >= pd.endAt) {               // the bell: whoever is not there is late
+      const late = rt.players.map((q, i) => i).filter(i => !pd.arrived.has(i));
+      crSend(rt, { t: 'cr_late', n: pd.n, who: late });
+      crPeriodOver(rt);
+    }
+    if (pd.over && now >= pd.nextAt) {
+      if (pd.n >= CR_PERIODS) finishClass(rt);
+      else crPeriod(rt, pd.n + 1, now);
+    }
+  }
+}, 100);
+
 // ------------------------------------------------------------------ connections
 function dropPlayer(p) {
   if (p.gone) return;
@@ -431,6 +634,7 @@ function dropPlayer(p) {
   players.delete(p.id);
   if (p.room) leaveRoom(p);
   if (p.patrol) stopPatrol(p.patrol);
+  if (p.cr) stopClass(p.cr);
   if (p.joined) broadcast({ t: 'leave', id: p.id, name: p.name, online: onlineCount() });
 }
 function onConnection(conn) {
@@ -489,6 +693,7 @@ function handle(p, msg) {
       const dir = validDir(msg.dir) ? msg.dir : p.dir;
       if (!m) return;
       let ok;
+      if (p.cr && (now < p.cr.playAt || now < (p.crFrozenUntil || 0))) { p.conn.send({ t: 'pos', map: p.map, x: p.x, y: p.y, dir: p.dir }); return; }
       if (msg.map === p.map) {
         // a step: one tile, not a wall, and nobody else standing there
         ok = Math.abs(x - p.x) + Math.abs(y - p.y) <= 1 && !WORLD.isSolid(m, x, y) && !playerAtTile(msg.map, x, y, p);
@@ -502,6 +707,7 @@ function handle(p, msg) {
       if (msg.run) p.runUntil = now + 300;            // smokers can hear running
       broadcast({ t: 'move', id: p.id, map: p.map, x, y, dir, run: !!msg.run, warp: !!msg.warp }, p);
       if (p.patrol) npCatch(p.patrol);
+      if (p.cr) crMoved(p.cr, p, !!msg.run, now);
       break;
     }
     case 'turn': {
@@ -517,10 +723,10 @@ function handle(p, msg) {
       break;
     }
     case 'lr_create': {
-      if (p.patrol) { p.conn.send({ t: 'lr_error', text: 'Finish your night patrol first.' }); return; }
+      if (p.patrol || p.cr) { p.conn.send({ t: 'lr_error', text: 'Finish the game you are playing first.' }); return; }
       if (p.room) leaveRoom(p);
-      const game = msg.game === 'patrol' ? 'patrol' : 'lunch';
-      const mode = game === 'patrol' ? 'hunt' : msg.mode === 'shared' ? 'shared' : 'lines';
+      const game = ['patrol', 'class'].includes(msg.game) ? msg.game : 'lunch';
+      const mode = game === 'patrol' ? 'hunt' : game === 'class' ? 'race' : msg.mode === 'shared' ? 'shared' : 'lines';
       const bet = Math.floor(Number(msg.bet));
       if (!(bet >= 1 && bet <= 1000000)) { p.conn.send({ t: 'lr_error', text: 'Set a bet of at least 1 coin.' }); return; }
       if (bet > reportedCoins(msg)) { p.conn.send({ t: 'lr_error', text: 'You can only bet coins you have.' }); return; }
@@ -546,7 +752,7 @@ function handle(p, msg) {
       if (room.players.includes(p)) { p.conn.send({ t: 'lr_error', text: 'That is your own room. Send the code to a friend!' }); return; }
       if (room.players.length >= 2 || room.state !== 'waiting') { p.conn.send({ t: 'lr_error', text: 'That room is already full.' }); return; }
       if (reportedCoins(msg) < room.bet) { p.conn.send({ t: 'lr_error', text: 'You need ' + room.bet + ' coins to join this room.' }); return; }
-      if (p.patrol) { p.conn.send({ t: 'lr_error', text: 'Finish your night patrol first.' }); return; }
+      if (p.patrol || p.cr) { p.conn.send({ t: 'lr_error', text: 'Finish the game you are playing first.' }); return; }
       if (p.room) leaveRoom(p);
       room.players.push(p); p.room = room.code;
       startMatch(room);
@@ -582,13 +788,23 @@ function handle(p, msg) {
       break;
     }
     case 'np_solo': {                                   // a night patrol on your own
-      if (p.patrol) return;
+      if (p.patrol || p.cr) return;
       if (p.room) leaveRoom(p);
       startPatrol({ solo: true, players: [p] });
       break;
     }
     case 'np_quit': {                                   // end a solo patrol early and keep what you caught
       if (p.patrol && p.patrol.solo) finishPatrol(p.patrol);
+      break;
+    }
+    case 'cr_solo': {                                   // a class rush day on your own
+      if (p.patrol || p.cr) return;
+      if (p.room) leaveRoom(p);
+      startClass({ solo: true, players: [p] });
+      break;
+    }
+    case 'cr_quit': {                                   // go home early: keep the classes made so far
+      if (p.cr && p.cr.solo) finishClass(p.cr);
       break;
     }
     case 'emote': {

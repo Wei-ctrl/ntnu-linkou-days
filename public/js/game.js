@@ -1,7 +1,8 @@
 /* Brightleaf Academy Online - client */
 (function () {
   'use strict';
-  const W = window.WORLD, A = window.ART, SFX = window.SFX, LR = window.LunchRush, Phone = window.Phone, Bag = window.Bag, Patrol = window.Patrol;
+  const W = window.WORLD, A = window.ART, SFX = window.SFX, LR = window.LunchRush, Phone = window.Phone, Bag = window.Bag, Patrol = window.Patrol, Class = window.ClassRush;
+  const Missions = window.Missions, Notices = window.Notices;
   const maps = W.buildAll();
   const $ = id => document.getElementById(id);
   const canvas = $('game'), ctx = canvas.getContext('2d');
@@ -42,7 +43,9 @@
   const others = new Map();
   const npcs = new Map();
   let mode = 'title';
-  let running = false;
+  let running = false;                 // Shift (keyboard)
+  const stick = { dir: null, run: false };   // the touch joystick
+  const isRunning = () => running || stick.run;
   let onlineCount = 0;
   let currentRegion = '';
   let lastStepEnd = 0;
@@ -97,7 +100,7 @@
   }
   function checkRegion(force) {
     const name = W.regionAt(maps[me.map], me.x, me.y);
-    if (name !== currentRegion) { currentRegion = name; showBanner(name); }
+    if (name !== currentRegion) { currentRegion = name; showBanner(name); Missions.track('region', name); }
     else if (force) showBanner(name);
     $('hud-loc').textContent = name;
   }
@@ -121,7 +124,7 @@
   }
   function sendChat() {
     const t = chatInput.value.trim();
-    if (t) net.send({ t: 'chat', text: t });
+    if (t) { net.send({ t: 'chat', text: t }); Missions.track('chat'); }
     closeChat();
   }
   function bumpChatFade() {
@@ -166,7 +169,7 @@
   const KEYDIR = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
   const dirStack = [];
   const pressedAt = {};
-  function heldDir() { return dirStack[dirStack.length - 1] || null; }
+  function heldDir() { return dirStack[dirStack.length - 1] || stick.dir; }
   let tap = null;  // remembers very short presses that end before the next frame
   function pressDir(d) {
     if (!dirStack.includes(d)) { dirStack.push(d); pressedAt[d] = performance.now(); }
@@ -174,7 +177,7 @@
     me.turnHold = false;
   }
   function releaseDir(d) { const i = dirStack.indexOf(d); if (i >= 0) dirStack.splice(i, 1); }
-  window.addEventListener('blur', () => { dirStack.length = 0; running = false; });
+  window.addEventListener('blur', () => { dirStack.length = 0; running = false; stick.dir = null; stick.run = false; });
 
   document.addEventListener('keydown', e => {
     if (mode !== 'play') return;
@@ -185,6 +188,8 @@
     }
     if (LR.isOpen()) { if (e.code === 'KeyM' && !e.repeat) toggleMute(); else LR.key(e); return; }
     if (Patrol.hasCard()) { Patrol.key(e); return; }
+    if (Class.hasCard()) { Class.key(e); return; }
+    if (Notices.isOpen()) { Notices.key(e); return; }
     if (Phone.isOpen()) { Phone.key(e); return; }
     if (Bag.isOpen()) { Bag.key(e); return; }
     const d = KEYDIR[e.code];
@@ -217,7 +222,7 @@
   });
 
   function canControl() {
-    return mode === 'play' && me.id != null && !fade.busy && !helpOpen && !LR.isOpen() && !Patrol.hasCard() && !Phone.isOpen() && !Bag.isOpen() && document.activeElement !== chatInput;
+    return mode === 'play' && me.id != null && !fade.busy && !helpOpen && !LR.isOpen() && !Patrol.hasCard() && !Class.hasCard() && !Class.frozen() && !Notices.isOpen() && !Phone.isOpen() && !Bag.isOpen() && document.activeElement !== chatInput;
   }
   function cancel() {
     if (helpOpen) toggleHelp(false);
@@ -225,6 +230,7 @@
   function emote(e) {
     if (mode !== 'play') return;
     net.send({ t: 'emote', e });
+    Missions.track('emote');
   }
 
   // ------------------------------------------------------------------ movement
@@ -239,9 +245,10 @@
   function blocked(x, y) {
     if (W.isSolid(maps[me.map], x, y)) return true;
     if (me.map === 'campus' && Patrol.smokerAt(x, y)) return true;
+    if (Class.blockedAt(me.map, x, y)) return true;                // hall monitors
     return !!npcAt(me.map, x, y) || !!playerAt(me.map, x, y);   // other students block you like walls do
   }
-  let closedNoteAt = 0;
+  let closedNoteAt = 0, noticeAt = 0;
   function tryStep(d, now) {
     const fresh = now - pressedAt[d] < 110 && now - lastStepEnd > 90;
     if (me.dir !== d) {
@@ -256,12 +263,15 @@
     if (blocked(nx, ny)) {
       if (now > me.bumpUntil) { me.bumpUntil = now + 320; SFX.play('bump'); }
       const shut = W.closedAt(maps[me.map], nx, ny);               // a locked building
-      if (shut && now > closedNoteAt + 1500) { closedNoteAt = now; toast(shut); }
+      if (shut && now > closedNoteAt + 1500) { closedNoteAt = now; toast(shut); Missions.track('locked'); }
+      if (W.useAt(maps[me.map], nx, ny) === 'notices' && now > noticeAt + 800) { noticeAt = now; Notices.open(); }   // walk into the board to read it
       return;
     }
     me.fromX = me.x; me.fromY = me.y; me.x = nx; me.y = ny;
-    me.t0 = now; me.dur = running ? RUN_MS : WALK_MS; me.moving = true; me.foot ^= 1;
-    net.send({ t: 'move', map: me.map, x: nx, y: ny, dir: d, run: running });
+    const run = isRunning();
+    me.t0 = now; me.dur = run ? RUN_MS : WALK_MS; me.moving = true; me.foot ^= 1;
+    net.send({ t: 'move', map: me.map, x: nx, y: ny, dir: d, run });
+    if (run) Missions.track('run');
   }
   function savePos() {
     const a = Account.current();
@@ -275,7 +285,7 @@
     const w = W.warpAt(maps[me.map], me.x, me.y);
     if (w) { doWarp(w); return; }
     checkRegion();
-    if (W.gameAt(maps[me.map], me.x, me.y) === 'lunchrush' && !Patrol.active()) LR.offer();
+    if (W.gameAt(maps[me.map], me.x, me.y) === 'lunchrush' && !Patrol.active() && !Class.active()) LR.offer();
   }
   function doWarp(w) {
     fade.busy = true;
@@ -287,6 +297,7 @@
       layers(me.map);
       currentRegion = '';
       checkRegion();
+      Missions.track('enter', me.map);
       fadeTo(0, 220, () => { fade.busy = false; });
     });
   }
@@ -353,26 +364,40 @@
         Phone.onNet(msg); Bag.toggle(false);
         staked = msg.bet | 0; myIndex = msg.you | 0; changeCoins(-staked);
         if (msg.game === 'patrol') { if (LR.isOpen()) LR.close(); Patrol.start(msg); }
-        else { if (Patrol.active()) Patrol.close(true); LR.startMatch(msg); }
+        else if (msg.game === 'class') { if (LR.isOpen()) LR.close(); Class.start(msg); }
+        else { if (Patrol.active()) Patrol.close(true); if (Class.active()) Class.close(true); LR.startMatch(msg); }
         break;
       case 'lr_end':
         if (msg.winner === myIndex) changeCoins(staked * 2);          // your bet back plus theirs
         else if (msg.winner === -1) changeCoins(staked);              // a draw: everyone gets their bet back
         staked = 0;
-        if (msg.game === 'patrol') Patrol.onNet(msg); else LR.onNet(msg);
+        if (msg.game === 'patrol') Patrol.onNet(msg); else if (msg.game === 'class') Class.onNet(msg); else LR.onNet(msg);
+        if (msg.game === 'lunch' && msg.scores) Missions.track('lunch-served', msg.scores[myIndex] | 0);
+        Missions.track('mp-match');
         break;
       case 'lr_score': case 'lr_next': case 'lr_late': LR.onNet(msg); break;
-      case 'lr_rematch': case 'lr_poor': LR.onNet(msg); Patrol.onNet(msg); break;
+      case 'lr_rematch': case 'lr_poor': LR.onNet(msg); Patrol.onNet(msg); Class.onNet(msg); break;
       case 'lr_left':
         if (msg.during && staked) { changeCoins(staked * 2); }          // they quit mid-match: you win both bets
         staked = 0;
-        Phone.onNet(msg); LR.onNet(msg); Patrol.onNet(msg);
+        Phone.onNet(msg); LR.onNet(msg); Patrol.onNet(msg); Class.onNet(msg);
         break;
       case 'np_start':                                                // a solo night patrol
         Phone.toggle(false); Bag.toggle(false); if (LR.isOpen()) LR.close();
         Patrol.start(msg);
         break;
-      case 'np_upd': case 'np_caught': case 'np_end': Patrol.onNet(msg); break;
+      case 'np_upd': case 'np_caught': case 'np_end':
+        if (msg.t === 'np_caught' && Patrol.state() && msg.by === Patrol.state().you) Missions.track('patrol-catch');
+        Patrol.onNet(msg);
+        break;
+      case 'cr_start':                                                // a solo class rush day
+        Phone.toggle(false); Bag.toggle(false); if (LR.isOpen()) LR.close();
+        Class.start(msg);
+        break;
+      case 'cr_period': case 'cr_arrive': case 'cr_late': case 'cr_mon': case 'cr_caught': case 'cr_end':
+        if (msg.t === 'cr_arrive' && Class.state() && msg.by === Class.state().you) Missions.track('class-ontime');
+        Class.onNet(msg);
+        break;
       case 'kicked':
         net.kicked = true;
         dirStack.length = 0;
@@ -393,7 +418,10 @@
         LR.setBest(acc && acc.best.lunchrush);
         Patrol.setBest(acc && acc.best.patrol);
         if (Patrol.active()) Patrol.close(true);                       // the server forgot it while we were away
+        Class.setBest(acc && acc.best.classrush);
+        if (Class.active()) Class.close(true);
         Bag.setItems(acc ? acc.bag : []); Bag.setCoins(acc ? acc.coins : 0);
+        updateBadge();
         staked = 0;
         Phone.reset();
         if (LR.isOpen() && LR.state().mode !== 'single') LR.close();
@@ -534,6 +562,18 @@
     }
     if (e.bubble && now < e.bubble.until) drawBubble(e.bubble.text, cx, y + 2 * S);
   }
+  function drawUseHints(m, now) {                     // a bouncing READ tag over things you can walk into
+    for (const o of m.objects) {
+      if (!o.use) continue;
+      const { w } = W.dims(o), cx = o.x + w / 2;
+      if (Math.abs(me.x + 0.5 - cx) > w / 2 + 4 || Math.abs(me.y - o.y) > 6) continue;
+      const fs = fontSize(), x = Math.round((cx * 16 - cam.x) * S), y = Math.round((o.y * 16 - 3 - cam.y) * S) + Math.round(Math.sin(now / 160) * 2) * S;
+      ctx.font = fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, Math.round(fs / 2.5)); ctx.strokeStyle = 'rgba(20,20,34,0.92)';
+      const label = 'WALK IN TO READ';
+      ctx.strokeText(label, x, y); ctx.fillStyle = '#ffe066'; ctx.fillText(label, x, y);
+    }
+  }
   function viewMap() { return mode === 'play' ? me.map : 'campus'; }
 
   let lastRender = 0;
@@ -560,6 +600,12 @@
     ctx.fillStyle = '#0c0c14';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     blit(L.base[frame], mw, mh);
+    let view = null;
+    if (mode === 'play') {
+      const [mx, my] = entPos(me, now);
+      view = { S, camX: cam.x, camY: cam.y, w: canvas.width, h: canvas.height, now, dt: rdt, lights: [], entPos, meX: mx, meY: my, map: m.id, tx: me.x, ty: me.y };
+      Class.drawWorld(ctx, view);                                  // the classroom to reach glows on the floor
+    }
     const list = [];
     for (const n of npcs.values()) if (n.map === m.id) list.push(n);
     if (mode === 'play') {
@@ -569,26 +615,28 @@
         if (e.state === 'caught' && now - e.caughtAt > 900 && ((now / 90) | 0) & 1) continue;   // blink, then gone
         list.push(e);
       }
+      for (const e of Class.monitors(m.id)) list.push(e);
     }
     list.sort((a, b) => entPos(a, now)[1] - entPos(b, now)[1]);
     for (const e of list) drawEntity(e, now);
     blit(L.top[frame], mw, mh);
-    const night = mode === 'play' && m.id === 'campus' && Patrol.night() > 0;
-    let view = null;
+    const night = !!view && m.id === 'campus' && Patrol.night() > 0;
     if (night) {
-      const [mx, my] = entPos(me, now), lights = [{ key: 'me', x: mx, y: my, dir: me.dir }];
+      view.lights.push({ key: 'me', x: view.meX, y: view.meY, dir: me.dir });
       for (const id of Patrol.others()) {                          // your opponent's flashlight
         const o = others.get(id);
-        if (o && o.map === 'campus') { const [ox, oy] = entPos(o, now); lights.push({ key: 'p' + id, x: ox, y: oy, dir: o.dir }); }
+        if (o && o.map === 'campus') { const [ox, oy] = entPos(o, now); view.lights.push({ key: 'p' + id, x: ox, y: oy, dir: o.dir }); }
       }
-      view = { S, camX: cam.x, camY: cam.y, w: canvas.width, h: canvas.height, now, dt: rdt, lights, entPos, meX: mx, meY: my };
       Patrol.drawNight(ctx, view);
     }
     if (mode === 'play') {
       for (const o of others.values()) if (o.map === m.id) drawLabel(o, now, o.name, '#ffffff');
+      for (const e of Class.monitors(m.id)) drawLabel(e, now, 'MONITOR', '#ffb060');
       drawLabel(me, now, me.name, '#ffe066');
     }
-    if (view) Patrol.drawOver(ctx, view);
+    if (view) drawUseHints(m, now);
+    if (night) Patrol.drawOver(ctx, view);
+    if (view) Class.drawOver(ctx, view);
     if (fade.v > 0.001) { ctx.fillStyle = 'rgba(8,8,16,' + fade.v.toFixed(3) + ')'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   }
   // ------------------------------------------------------------------ title / character creator
@@ -730,18 +778,51 @@
 
   // ------------------------------------------------------------------ touch controls
   if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
-  document.querySelectorAll('#touch [data-dir]').forEach(b => {
-    const d = b.dataset.dir;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); SFX.init(); pressDir(d); });
-    const up = () => releaseDir(d);
-    b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+  // The joystick: put a thumb down anywhere in the lower-left area and drag. The stick jumps to your thumb;
+  // a short drag walks, a long drag runs (the knob turns gold). It goes back to its corner when you let go.
+  const STICK_R = 60, STICK_DEAD = 10, STICK_RUN = 38, STICK_MAX = 42;
+  const stickEl = $('stick'), knob = $('stick-knob'), zone = $('stick-zone');
+  let stickPtr = null, scx = 0, scy = 0;
+  function placeStick(x, y) { scx = x; scy = y; stickEl.style.left = x + 'px'; stickEl.style.top = y + 'px'; }
+  function homeStick() { placeStick(24 + STICK_R, innerHeight - 24 - STICK_R); }
+  function setStick(dir, run) {
+    if (dir && dir !== stick.dir) { const t = performance.now(); pressedAt[dir] = t; tap = { d: dir, t }; me.turnHold = false; }
+    stick.dir = dir; stick.run = !!(dir && run);
+    stickEl.classList.toggle('run', stick.run);
+  }
+  function moveStick(x, y) {
+    const dx = x - scx, dy = y - scy, len = Math.hypot(dx, dy), k = len > STICK_MAX ? STICK_MAX / len : 1;
+    knob.style.transform = 'translate(' + Math.round(dx * k) + 'px, ' + Math.round(dy * k) + 'px)';
+    if (len < STICK_DEAD) { setStick(null, false); return; }
+    let dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    if (stick.dir && dir !== stick.dir) {                       // a little stickiness so diagonals don't flicker
+      const [ux, uy] = W.DIRS[stick.dir];
+      if ((dx * ux + dy * uy) / len > 0.6) dir = stick.dir;
+    }
+    setStick(dir, len > STICK_RUN);
+  }
+  function releaseStick() {
+    stickPtr = null;
+    setStick(null, false);
+    knob.style.transform = '';
+    stickEl.classList.remove('active');
+    homeStick();
+  }
+  zone.addEventListener('pointerdown', e => {
+    if (stickPtr != null || mode !== 'play') return;
+    e.preventDefault(); SFX.init();
+    if (helpOpen) { toggleHelp(false); return; }
+    stickPtr = e.pointerId;
+    try { zone.setPointerCapture(e.pointerId); } catch (err) { /* not a real pointer (tests) */ }
+    const m = STICK_R + 6;
+    placeStick(Math.max(m, Math.min(innerWidth - m, e.clientX)), Math.max(m, Math.min(innerHeight - m, e.clientY)));
+    stickEl.classList.add('active');
+    moveStick(e.clientX, e.clientY);
   });
-  $('btn-b').addEventListener('pointerdown', e => {
-    e.preventDefault();
-    if (helpOpen) { cancel(); return; }
-    running = !running;
-    $('btn-b').classList.toggle('on', running);
-  });
+  zone.addEventListener('pointermove', e => { if (e.pointerId === stickPtr) { e.preventDefault(); moveStick(e.clientX, e.clientY); } });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => zone.addEventListener(t, e => { if (e.pointerId === stickPtr) releaseStick(); }));
+  window.addEventListener('resize', () => { if (stickPtr == null) homeStick(); });
+  homeStick();
   $('btn-chat').addEventListener('click', openChat);
 
   // ------------------------------------------------------------------ mini games
@@ -752,7 +833,7 @@
     if (note) toast(note);
   }
   const coins = () => (Account.current() || {}).coins | 0;
-  function stopWalking() { dirStack.length = 0; tap = null; running = false; $('btn-b').classList.remove('on'); if (document.activeElement === chatInput) closeChat(); }
+  function stopWalking() { dirStack.length = 0; tap = null; running = false; releaseStick(); if (document.activeElement === chatInput) closeChat(); }
   LR.init({
     look: () => me.look,
     send: m => net.send(m),
@@ -761,6 +842,7 @@
     onScore: (score, reward) => {                                // single player: best score + coins earned
       const a = Account.current();
       if (!a) return;
+      Missions.track('lunch-served', score);
       if (score > (a.best.lunchrush || 0)) a.best.lunchrush = score;
       Account.save();
       changeCoins(reward, reward ? '+' + reward + ' coins!' : '');
@@ -787,18 +869,108 @@
       changeCoins(reward, reward ? '+' + reward + ' coins!' : '');
     }
   });
+  let navCache = null;
+  Class.init({
+    send: m => net.send(m),
+    coins,
+    toast,
+    startMove,
+    nav: () => navCache || (navCache = W.makeNav(maps)),
+    onOpen: () => { stopWalking(); Phone.toggle(false); Bag.toggle(false); },
+    onCard: () => stopWalking(),
+    onFrozen: () => stopWalking(),
+    onStart: () => {                                             // the server put us in a dorm room: fade in
+      stopWalking(); Phone.toggle(false); Bag.toggle(false);
+      fade.v = Math.max(fade.v, 0.85); fadeTo(0, 700);
+    },
+    onSolo: (onTime, reward) => {                                // solo: best day + coins earned
+      const a = Account.current();
+      if (!a) return;
+      if (onTime > (a.best.classrush || 0)) a.best.classrush = onTime;
+      Account.save();
+      changeCoins(reward, reward ? '+' + reward + ' coins!' : '');
+    }
+  });
   Phone.init({
     send: m => net.send(m),
     best: () => LR.getBest(),
     patrolBest: () => Patrol.getBest(),
-    busy: () => Patrol.active(),
+    classBest: () => Class.getBest(),
+    classIcon: g => Class.icon(g),
+    busy: () => Patrol.active() || Class.active(),
+    playClass: () => Class.offer(),
     coins,
     playSingle: () => LR.offer(),
     playPatrol: () => Patrol.offer(),
     offline: () => me.map === 'auditorium',                     // no signal inside the auditorium
-    onOpen: () => { stopWalking(); Bag.toggle(false); }
+    onOpen: () => { stopWalking(); Bag.toggle(false); if (me.map === 'auditorium') Missions.track('nosignal'); },
+    missions: () => Missions.list(),
+    claimable: () => Missions.claimable(),
+    claim: id => { const r = Missions.claim(id); if (r) { changeCoins(r, '+' + r + ' coins!'); updateBadge(); } return r; },
+    saved: () => savedNotices(),
+    unsave: id => unsaveNotice(id),
+    openUrl: url => Notices.openPage(url)
   });
-  Bag.init({ onOpen: () => { stopWalking(); Phone.toggle(false); } });
+  Bag.init({ onOpen: () => { stopWalking(); Phone.toggle(false); Missions.track('bag'); } });
+
+  // ------------------------------------------------------------------ missions + saved announcements
+  // every building you can walk into from the campus, for the Campus Explorer mission
+  const places = [];
+  for (const w of maps.campus.warps) {
+    if (places.some(p => p.id === w.to) || !maps[w.to]) continue;
+    places.push({ id: w.to, name: maps[w.to].name.replace(/ 1F$/, '') });
+  }
+  function updateBadge() {
+    const n = Missions.claimable(), btn = $('btn-phone');
+    let b = btn.querySelector('.dock-badge');
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('i'); b.className = 'dock-badge'; btn.appendChild(b); }
+    b.textContent = String(n);
+  }
+  Missions.init({
+    places,
+    account: () => Account.current(),
+    save: () => Account.save(),
+    onComplete: d => {
+      toast('Mission complete: ' + d.title + '! Claim +' + d.reward + ' coins in Phone > Missions.');
+      logSys('Mission complete: ' + d.title + ' (+' + d.reward + ' coins to claim on your phone)');
+      SFX.play('end');
+      updateBadge();
+      Phone.refresh();
+    }
+  });
+  function savedNotices() { const a = Account.current(); return a ? (a.saved = Array.isArray(a.saved) ? a.saved : []) : []; }
+  function unsaveNotice(id) {
+    const a = Account.current();
+    if (!a) return;
+    a.saved = savedNotices().filter(n => n.id !== id);
+    Account.save();
+    Phone.refresh();
+  }
+  Notices.init({
+    onOpen: () => { stopWalking(); Phone.toggle(false); Bag.toggle(false); },
+    onRead: () => Missions.track('notice-read'),
+    isSaved: id => savedNotices().some(n => n.id === id),
+    save: n => {
+      const a = Account.current();
+      if (!a || savedNotices().some(x => x.id === n.id)) return;
+      a.saved.unshift({ id: n.id, title: n.title, date: n.date, tag: n.tag, summary: n.summary, url: n.url, savedAt: Date.now() });
+      Account.save();
+      Missions.track('notice-saved');
+      toast('Saved to your phone: Announcements');
+    },
+    unsave: id => unsaveNotice(id),
+    onList: list => {                                            // keep saved copies up to date with the board
+      const a = Account.current();
+      if (!a || !Array.isArray(a.saved)) return;
+      let changed = false;
+      for (const n of a.saved) {
+        const fresh = list.find(x => x.id === n.id);
+        if (fresh && (fresh.title !== n.title || fresh.url !== n.url || fresh.summary !== n.summary)) { Object.assign(n, fresh); changed = true; }
+      }
+      if (changed) Account.save();
+    }
+  });
   $('btn-phone').addEventListener('click', () => { if (!LR.isOpen()) Phone.toggle(); });
   $('btn-bag').addEventListener('click', () => { if (!LR.isOpen()) Bag.toggle(); });
 
@@ -811,6 +983,7 @@
     render(now);
     LR.update(now);
     Patrol.update(now);
+    Class.update(now);
     if (mode === 'title') drawPreview(now);
     requestAnimationFrame(loop);
   }
@@ -826,9 +999,13 @@
   window.BAO = {
     me, others, npcs, maps, net,
     zoom(s) { forcedS = s || null; resize(); },
+    stick,
     state: () => ({ mode, fadeBusy: fade.busy, helpOpen, canControl: canControl() }),
     patrol: Patrol,
+    classRush: Class,
+    missions: Missions,
+    notices: Notices,
     // draw one frame by hand (requestAnimationFrame is paused in background tabs)
-    frame(t) { const now = t || performance.now(); update(now, 16); Patrol.update(now); render(now); }
+    frame(t) { const now = t || performance.now(); update(now, 16); Patrol.update(now); Class.update(now); render(now); }
   };
 })();
