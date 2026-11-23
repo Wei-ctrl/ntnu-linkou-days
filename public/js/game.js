@@ -106,33 +106,35 @@
   }
 
   // ------------------------------------------------------------------ chat
-  const chatInput = $('chat-input'), chatLog = $('chat-log'), chatBox = $('chat');
+  const chatInput = $('chat-input'), chatLog = $('chat-log'), chatBox = $('chat'), chatRow = $('chat-row');
   let chatFadeTimer = null;
   function openChat() {
     if (mode !== 'play') return;
-    chatInput.classList.remove('hidden');
+    chatRow.classList.remove('hidden');
     chatBox.classList.add('active');
     dirStack.length = 0;
     setTimeout(() => chatInput.focus(), 0);
   }
-  function closeChat() {
+  function closeChat() {                             // the log hides as soon as the chat box closes
     chatInput.value = '';
     chatInput.blur();
-    chatInput.classList.add('hidden');
-    chatBox.classList.remove('active');
-    bumpChatFade();
+    chatRow.classList.add('hidden');
+    chatBox.classList.remove('active', 'recent');
+    clearTimeout(chatFadeTimer);
   }
   function sendChat() {
     const t = chatInput.value.trim();
     if (t) { net.send({ t: 'chat', text: t }); Missions.track('chat'); }
     closeChat();
   }
+  $('chat-send').addEventListener('pointerdown', e => e.preventDefault());   // keep the keyboard up until we send
+  $('chat-send').addEventListener('click', () => { SFX.play('cursor'); sendChat(); });
   function bumpChatFade() {
     chatBox.classList.add('recent');
     clearTimeout(chatFadeTimer);
     chatFadeTimer = setTimeout(() => chatBox.classList.remove('recent'), 9000);
   }
-  function logLine(cls, name, text, where) {
+  function logLine(cls, name, text, where, quiet) {
     const div = document.createElement('div');
     div.className = 'line ' + cls;
     if (where) { const s = document.createElement('i'); s.textContent = '[' + where + '] '; div.appendChild(s); }
@@ -141,7 +143,7 @@
     chatLog.appendChild(div);
     while (chatLog.children.length > 50) chatLog.removeChild(chatLog.firstChild);
     chatLog.scrollTop = chatLog.scrollHeight;
-    bumpChatFade();
+    if (!quiet) bumpChatFade();                        // your own message does not bring the log back
   }
   const logSys = t => logLine('sys', '', t);
 
@@ -469,7 +471,7 @@
       case 'chat': {
         const ent = msg.id === me.id ? me : others.get(msg.id);
         if (ent && ent.map === me.map) ent.bubble = { text: msg.text, until: now + 6000 };
-        logLine(msg.id === me.id ? 'mine' : '', msg.name, msg.text, msg.map !== me.map && maps[msg.map] ? maps[msg.map].name : null);
+        logLine(msg.id === me.id ? 'mine' : '', msg.name, msg.text, msg.map !== me.map && maps[msg.map] ? maps[msg.map].name : null, msg.id === me.id);
         if (msg.id !== me.id) SFX.play('chat');
         break;
       }
@@ -942,6 +944,14 @@
     if (places.some(p => p.id === w.to) || !maps[w.to]) continue;
     places.push({ id: w.to, name: maps[w.to].name.replace(/ 1F$/, '') });
   }
+  let miniTimer = null;
+  function miniPop(text) {                                     // a small popup next to the phone button
+    const el = $('mini-pop');
+    el.textContent = text;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(miniTimer);
+    miniTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
   function updateBadge() {
     const n = Missions.claimable(), btn = $('btn-phone');
     let b = btn.querySelector('.dock-badge');
@@ -953,9 +963,8 @@
     places,
     account: () => Account.current(),
     save: () => Account.save(),
-    onComplete: d => {
-      toast('Mission complete: ' + d.title + '! Claim +' + d.reward + ' coins in Phone > Missions.');
-      logSys('Mission complete: ' + d.title + ' (+' + d.reward + ' coins to claim on your phone)');
+    onComplete: () => {
+      miniPop('MISSION COMPLETE!');
       SFX.play('end');
       updateBadge();
       Phone.refresh();

@@ -34,7 +34,7 @@ To test multiplayer by yourself, open two browser windows and pick different nam
 | Arrows / WASD | Walk (a quick tap turns on the spot) |
 | Shift | Run |
 | X / Esc | Close the help screen |
-| Enter / T | Open chat |
+| Enter / T | Open chat (Enter or the SEND button sends; the log then hides) |
 | 1-5 | Emotes: ! ? heart note drop |
 | P | Phone (the Tasks app starts mini games from anywhere) |
 | I | Backpack |
@@ -190,7 +190,8 @@ What you own and wear is saved with your account.
 
 ## Missions
 
-Missions teach you the game and send you all over campus. When you finish one, a message pops up; open
+Missions teach you the game and send you all over campus. When you finish one, a small **MISSION COMPLETE!** popup
+appears next to the PHONE button; open
 **Phone > Missions** and press **CLAIM** to get its coins. Progress is saved with your account.
 
 | Group | Missions |

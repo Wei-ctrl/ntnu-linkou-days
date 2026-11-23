@@ -31,10 +31,16 @@
   <div id="banner"></div>
   <div id="toast"></div>
 
+  <!-- the small popup when a mission is done -->
+  <div id="mini-pop" aria-live="polite"></div>
+
   <!-- chat -->
   <div id="chat" class="ui-play">
     <div id="chat-log"></div>
-    <input id="chat-input" class="hidden" maxlength="120" autocomplete="off" placeholder="Say something... (Enter to send, Esc to cancel)">
+    <div id="chat-row" class="hidden">
+      <input id="chat-input" maxlength="120" autocomplete="off" placeholder="Say something... (Esc to cancel)">
+      <button type="button" id="chat-send">SEND</button>
+    </div>
   </div>
 
   <!-- help -->
