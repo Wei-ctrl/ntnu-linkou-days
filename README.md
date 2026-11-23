@@ -223,8 +223,9 @@ right arrow buttons** at the sides (or the arrow keys) turn the page; how many n
 - **SAVE TO PHONE** keeps it in the phone's **Announcements** app (press it again to remove it).
 - Esc or the X closes the board.
 
-The notes come from **`public/announcements.json`**. For now it holds placeholders; replace them with the real
-announcements. Each one looks like this:
+The notes come from **`public/announcements.json`**. It has four notices: the 115 academic year teaching calendar, the
+NUPS student leave system, the dorm electricity bill lookup and the 2027 overseas admission quota lookup. Titles
+with Chinese characters are shown in a Chinese font. Each notice looks like this:
 
 ```json
 {

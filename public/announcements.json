@@ -1,50 +1,34 @@
 [
   {
-    "id": "notice-1",
-    "title": "Placeholder notice 1: the real heading goes here",
-    "date": "2026-11-23",
-    "tag": "NEWS",
-    "summary": "A short summary of the announcement. Replace this text with the real one.",
-    "url": "https://www.ntnu.edu.tw/"
+    "id": "nups-calendar-115",
+    "title": "公告115學年度教學行事曆",
+    "date": "2026-07-08",
+    "tag": "CALENDAR",
+    "summary": "Teaching calendar for the 115 academic year, announced by the NTNU Division of Preparatory Programs for Overseas Chinese Students (NUPS). The page links to the full calendar as a PDF.",
+    "url": "https://www.nups.ntnu.edu.tw/%E5%85%AC%E5%91%8A115%E5%AD%B8%E5%B9%B4%E5%BA%A6%E6%95%99%E5%AD%B8%E8%A1%8C%E4%BA%8B%E6%9B%86"
   },
   {
-    "id": "notice-2",
-    "title": "Placeholder notice 2: the real heading goes here",
-    "date": "2026-11-22",
-    "tag": "EVENT",
-    "summary": "A short summary of the announcement. Replace this text with the real one.",
-    "url": "https://www.ntnu.edu.tw/"
+    "id": "nups-student-leave",
+    "title": "僑先部學生請假管理系統",
+    "date": "",
+    "tag": "LEAVE",
+    "summary": "Student Leave Management System for NUPS: apply for leave, check your attendance and find other student services. You need to sign in to use it.",
+    "url": "https://nups-student-leave.weihaogigi.chatgpt.site/"
   },
   {
-    "id": "notice-3",
-    "title": "Placeholder notice 3: the real heading goes here",
-    "date": "2026-11-20",
-    "tag": "CLASSES",
-    "summary": "A short summary of the announcement. Replace this text with the real one.",
-    "url": "https://www.ntnu.edu.tw/"
-  },
-  {
-    "id": "notice-4",
-    "title": "Placeholder notice 4: the real heading goes here",
-    "date": "2026-11-18",
+    "id": "dorm-electricity",
+    "title": "宿舍電費查詢",
+    "date": "",
     "tag": "DORMS",
-    "summary": "A short summary of the announcement. Replace this text with the real one.",
-    "url": "https://www.ntnu.edu.tw/"
+    "summary": "Dorm Electricity Bill Inquiry: look up the electricity bill for your dorm room.",
+    "url": "https://script.google.com/macros/s/AKfycbxR3UklOk5Cf2NjBPZPfok1vwqWrGY7BLRFtV9HEfVtx_1kvafYB9ZyHhQq1MOTq0fynQ/exec"
   },
   {
-    "id": "notice-5",
-    "title": "Placeholder notice 5: the real heading goes here",
-    "date": "2026-11-15",
-    "tag": "NEWS",
-    "summary": "A short summary of the announcement. Replace this text with the real one.",
-    "url": "https://www.ntnu.edu.tw/"
-  },
-  {
-    "id": "notice-6",
-    "title": "Placeholder notice 6: the real heading goes here",
-    "date": "2026-11-12",
-    "tag": "EVENT",
-    "summary": "A short summary of the announcement. Replace this text with the real one.",
-    "url": "https://www.ntnu.edu.tw/"
+    "id": "overseas-quota-2027",
+    "title": "僑生及港澳生招生名額查詢系統 (2027 秋季入學)",
+    "date": "",
+    "tag": "ADMISSION",
+    "summary": "Taiwan Overseas Joint Recruitment Committee: look up admission quotas by university and department for overseas Chinese and Hong Kong/Macao students, Fall 2027.",
+    "url": "https://student.overseas.ncnu.edu.tw/quota/index.html"
   }
 ]

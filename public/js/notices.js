@@ -41,6 +41,9 @@
     return loading;
   }
   function node(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  // text with Chinese (or Japanese/Korean) characters gets a real font for them: the pixel font has none
+  const hasCJK = t => /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(String(t || ''));
+  const title = (tag, text) => node(tag, hasCJK(text) ? 'cjk' : '', text);
 
   function open() {
     if (openFlag) return;
@@ -96,7 +99,7 @@
         b.style.background = PAPER[i % PAPER.length];
         b.style.setProperty('--tilt', (((i * 7) % 5) - 2) * 0.8 + 'deg');
         if (n.tag) b.appendChild(node('span', 'nb-tag', n.tag));
-        b.appendChild(node('b', '', n.title));
+        b.appendChild(title('b', n.title));
         if (n.date) b.appendChild(node('span', 'nb-date', n.date));
         if (hooks.isSaved && hooks.isSaved(n.id)) b.appendChild(node('span', 'nb-saved', 'SAVED'));
         b.addEventListener('click', () => { SFX.play('select'); showDetail(n); });
@@ -117,7 +120,7 @@
     detail.textContent = '';
     const paper = node('div', 'nb-paper');
     if (n.tag) paper.appendChild(node('span', 'nb-tag', n.tag));
-    paper.appendChild(node('h3', '', n.title));
+    paper.appendChild(title('h3', n.title));
     if (n.date) paper.appendChild(node('p', 'nb-date', n.date));
     if (n.summary) paper.appendChild(node('p', 'nb-summary', n.summary));
     const btns = node('div', 'nb-btns');
@@ -158,5 +161,5 @@
     return true;
   }
 
-  window.Notices = { init, open, close, key, fetchList, openPage, isOpen: () => openFlag, safeUrl };
+  window.Notices = { init, open, close, key, fetchList, openPage, isOpen: () => openFlag, safeUrl, hasCJK };
 })();

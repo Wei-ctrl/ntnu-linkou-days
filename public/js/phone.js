@@ -206,7 +206,7 @@
         const b = node('button', 'ph-news');
         b.type = 'button';
         if (n.tag) b.appendChild(node('span', 'tag', n.tag));
-        b.append(node('b', '', n.title), node('span', 'date', n.date || ''));
+        b.append(node('b', window.Notices && Notices.hasCJK(n.title) ? 'cjk' : '', n.title), node('span', 'date', n.date || ''));
         b.addEventListener('click', () => { SFX.play('select'); pickedNews = n.id; show('newsitem'); });
         add(b);
       }
@@ -215,7 +215,7 @@
       if (!n) { show('news'); return; }
       const card = node('div', 'ph-paper');
       if (n.tag) card.appendChild(node('span', 'tag', n.tag));
-      card.append(node('b', '', n.title));
+      card.append(node('b', window.Notices && Notices.hasCJK(n.title) ? 'cjk' : '', n.title));
       if (n.date) card.appendChild(node('span', 'date', n.date));
       if (n.summary) card.appendChild(node('p', '', n.summary));
       add(header('ANNOUNCEMENT'), card);
