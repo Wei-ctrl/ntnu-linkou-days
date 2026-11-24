@@ -168,7 +168,7 @@
   if (store.get('muted', false)) SFX.setMuted(true);
 
   // ------------------------------------------------------------------ settings: sound, language, change account
-  let settingsOpen = false, logoutArmed = false;
+  let settingsOpen = false, logoutArmed = false, aboutOpen = false;
   function paintSettings() {
     $('set-sound').textContent = SFX.isMuted() ? T('OFF') : T('ON');
     $('set-sound').classList.toggle('off', SFX.isMuted());
@@ -180,12 +180,22 @@
   function toggleSettings(force) {
     settingsOpen = force == null ? !settingsOpen : !!force;
     logoutArmed = false;
+    if (!settingsOpen) toggleAbout(false);
     $('settings').classList.toggle('hidden', !settingsOpen);
     if (settingsOpen) { SFX.init(); SFX.play('cursor'); stopWalking(); Phone.toggle(false); Bag.toggle(false); Shop.close(); paintSettings(); }
   }
   $('btn-settings').addEventListener('click', () => toggleSettings());
   $('set-x').addEventListener('click', () => toggleSettings(false));
   $('settings').addEventListener('click', e => { if (e.target === $('settings')) toggleSettings(false); });
+  // ABOUT US opens its own box over Settings; closing it goes back to Settings
+  function toggleAbout(open) {
+    aboutOpen = !!open;
+    $('about').classList.toggle('hidden', !aboutOpen);
+    if (aboutOpen) SFX.play('cursor');
+  }
+  $('set-about').addEventListener('click', () => toggleAbout(true));
+  $('about-x').addEventListener('click', () => toggleAbout(false));
+  $('about').addEventListener('click', e => { if (e.target === $('about')) toggleAbout(false); });
   $('set-sound').addEventListener('click', toggleMute);
   $('set-logout').addEventListener('click', () => {
     if (!logoutArmed) { logoutArmed = true; SFX.play('cursor'); paintSettings(); return; }
@@ -217,6 +227,7 @@
       return;
     }
     if (LR.isOpen()) { if (e.code === 'KeyM' && !e.repeat) toggleMute(); else LR.key(e); return; }
+    if (aboutOpen) { if (e.code === 'Escape' || e.code === 'KeyX') { e.preventDefault(); toggleAbout(false); } return; }
     if (settingsOpen) { if (e.code === 'Escape' || e.code === 'KeyX') { e.preventDefault(); toggleSettings(false); } else if (e.code === 'KeyM' && !e.repeat) toggleMute(); return; }
     if (Patrol.hasCard()) { Patrol.key(e); return; }
     if (Class.hasCard()) { Class.key(e); return; }

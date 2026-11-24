@@ -82,21 +82,29 @@
       <div class="set-row col"><span class="set-lab" data-i18n>LANGUAGE</span><div id="set-langs" class="lang-grid"></div></div>
       <div class="set-row col"><span class="set-lab" data-i18n>ACCOUNT</span><span id="set-who" class="set-who"></span>
         <button type="button" id="set-logout" class="set-btn wide danger" data-i18n>CHANGE ACCOUNT / LOG OUT</button></div>
-      <details class="set-row col about">
-        <summary class="set-btn wide off" data-i18n>ABOUT US</summary>
-        <div class="about-name"><span lang="zh-Hant">回憶僑大</span> NTNU Linkou Days</div>
-        <p class="about-text" data-i18n>An 8-bit campus game about our days at NTNU Linkou.</p>
-        <span class="set-lab" data-i18n>DEVELOPERS</span>
-        <ul class="dev-list" lang="zh-Hant">
-          <li>安偉朋</li>
-          <li>張美芳</li>
-          <li>李婷芬</li>
-          <li>溫婷婷</li>
-          <li>陳鳳儀</li>
-          <li>陳貴香</li>
-          <li>余茂洪</li>
-        </ul>
-      </details>
+      <button type="button" id="set-about" class="set-btn wide off" data-i18n>ABOUT US</button>
+    </div>
+  </div>
+
+  <!-- Settings > ABOUT US: its own box -->
+  <div id="about" class="hidden">
+    <div class="panel about-box">
+      <div class="set-top"><span data-i18n>ABOUT US</span><button type="button" id="about-x" class="lr-x" aria-label="Close" data-i18n-aria>X</button></div>
+      <div class="about-name"><span lang="zh-Hant">回憶僑大</span> NTNU Linkou Days</div>
+      <p class="about-text" data-i18n>An 8-bit campus game about our days at NTNU Linkou.</p>
+      <div class="about-devs">
+        <div class="dev-head" data-i18n>DEVELOPERS</div>
+        <div class="dev-role" data-i18n>SYSTEM DESIGNER</div>
+        <div class="dev-names" lang="zh-Hant"><span>安偉朋</span></div>
+        <div class="dev-role" data-i18n>MINI GAME DEVELOPERS</div>
+        <div class="dev-names" lang="zh-Hant"><span>張美芳</span><span>陳鳳儀</span><span>陳貴香</span></div>
+        <div class="dev-role" data-i18n>WORLD AND MAP DESIGNER</div>
+        <div class="dev-names" lang="zh-Hant"><span>李婷芬</span></div>
+        <div class="dev-role" data-i18n>INTERFACE</div>
+        <div class="dev-names" lang="zh-Hant"><span>溫婷婷</span></div>
+        <div class="dev-role" data-i18n>CONTENT</div>
+        <div class="dev-names" lang="zh-Hant"><span>余茂洪</span></div>
+      </div>
     </div>
   </div>
 

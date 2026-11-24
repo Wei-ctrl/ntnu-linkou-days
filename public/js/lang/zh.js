@@ -663,3 +663,11 @@ I18N.add('zh', {
   "UP": "上樓",
   "DN": "下樓"
 });
+
+I18N.add('zh', {
+  "SYSTEM DESIGNER": "系統設計",
+  "MINI GAME DEVELOPERS": "小遊戲開發",
+  "WORLD AND MAP DESIGNER": "世界與地圖設計",
+  "INTERFACE": "介面設計",
+  "CONTENT": "內容"
+});
