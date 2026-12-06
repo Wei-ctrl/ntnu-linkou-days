@@ -57,11 +57,9 @@
     st = { mode: 'solo', phase: 'offer', readyAt: now0() + 150, card: null };
     if (hooks.onOpen) hooks.onOpen();
     setCard('CLASS RUSH', [
-      { html: 'You overslept! Today you have <b>5 CLASSES</b> all over campus.' },
-      { html: 'Each period shows a class and its room. Get inside before the <b>BELL</b> rings. Arrows show the way, through doors and up the stairs.' },
-      { html: 'Run (Shift, or drag the stick further) to make it in time!' },
-      { html: 'Watch out: sometimes a class <b>CHANGES ROOMS</b> at the last minute.' },
-      { html: T('<b>{n} COINS</b> per class on time, +1 for every 3 seconds to spare, <b>+{bonus}</b> for a perfect day.', { n: REWARD, bonus: PERFECT }) },
+      { html: 'You overslept! Reach <b>5 CLASSES</b> before each <b>BELL</b>.' },
+      { html: 'Follow the arrows and run. Rooms can change at the last minute!' },
+      { html: T('<b>{n} COINS</b> per class on time, <b>+{bonus}</b> for a perfect day.', { n: REWARD, bonus: PERFECT }) },
       { html: T('YOUR BEST: <b>{n}</b>', { n: (best | 0) + '/5' }) }
     ], { text: 'START', fn: requestSolo }, { text: 'NOT NOW', fn: () => close() });
   }

@@ -1,5 +1,6 @@
 /* 回憶僑大 NTNU Linkou Days - the snake.
-   Once in a while (rarely) a snake turns up on the campus and chases you. It is faster than walking but slower
+   Once in a while (rarely) a snake turns up on the campus and chases you. Stay by the lake for 7 seconds and one
+   always comes out of the lakeside. It is faster than walking but slower
    than running, and it cannot go through doors: run into a building and it gives up. If it bites you three
    times you lose some coins and wake up in the Health Center.
    Your snake lives in your own game; the server passes its position on, so other players see it chase you. */
@@ -11,21 +12,21 @@
   const BITES = 3, FINE = 20;                // three bites cost 20 coins
   const CHECK_MS = 10000, CHANCE = 0.02;     // every 10 s outside: a 1 in 50 chance, so about once every 8 minutes
   const FIRST_MS = 90000, REST_MS = 300000;  // none in your first 90 s, and at least 5 minutes between snakes
-  // near the lake snakes are much more common: 1 in 4 every 10 s (about every 40 s), 90 s rest, and they come
-  // out of the lakeside. "Near" is inside The Lake area or up to LAKE_NEAR tiles from it.
-  const LAKE = 'The Lake', LAKE_NEAR = 3, LAKE_CHANCE = 0.25, LAKE_REST_MS = 90000;
+  // by the lake: stay LAKE_WAIT_MS in a row and a snake comes out of the lakeside (every time, no rest needed).
+  // "By the lake" is inside The Lake area or up to LAKE_NEAR tiles from it.
+  const LAKE = 'The Lake', LAKE_NEAR = 3, LAKE_WAIT_MS = 7000;
   const GIVE_UP_MS = 75000, STUCK_MS = 4000; // it gives up after 75 s, or after 4 s with no way to reach you
   const BITE_GAP_MS = 1100, BITE_PAUSE_MS = 650;
   const TRAIL = 5;                           // the head and three body segments follow the last tiles
   const DIRS4 = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-  let hooks = {}, sn = null, nextCheck = 0, notBefore = 0, notBeforeLake = 0, flash = null, redUntil = 0, last = 0;
+  let hooks = {}, sn = null, nextCheck = 0, notBefore = 0, lakeSince = 0, flash = null, redUntil = 0, last = 0;
   const floaters = [];
   const others = new Map();                  // player id -> that player's snake, for drawing
 
   function init(h) {
     hooks = h || {};
     const t = performance.now();
-    notBefore = notBeforeLake = t + FIRST_MS; nextCheck = t + CHECK_MS;
+    notBefore = t + FIRST_MS; nextCheck = t + CHECK_MS;
   }
   function lakeArea() { return (campus().regions || []).find(r => r.name === LAKE) || null; }
   function nearLake(x, y) {
@@ -97,7 +98,7 @@
   function end(now, why) {
     if (!sn) return;
     sn = null; flash = null;
-    notBefore = now + REST_MS; notBeforeLake = now + LAKE_REST_MS;
+    notBefore = now + REST_MS; lakeSince = 0;
     if (hooks.send) hooks.send({ t: 'snake', off: true });
     if (why === 'escaped') { if (hooks.toast) hooks.toast('You escaped from the snake!'); if (hooks.escaped) hooks.escaped(); SFX.play('select'); }
     else if (why === 'tired' && hooks.toast) hooks.toast('The snake got tired and slithered away.');
@@ -121,11 +122,17 @@
     for (let i = floaters.length - 1; i >= 0; i--) if (now - floaters[i].t0 > 1100) floaters.splice(i, 1);
     const me = hooks.me();
     if (!sn) {
-      if (now < nextCheck) return;
+      const lake = me.map === 'campus' && hooks.allowed() && nearLake(me.x, me.y);
+      if (!lake) lakeSince = 0;
+      else if (!lakeSince) lakeSince = now;
+      else if (now - lakeSince >= LAKE_WAIT_MS && hooks.free()) {   // 7 s by the lake: here it comes
+        if (!spawn(now)) lakeSince = now - LAKE_WAIT_MS + 1000;      // no room for it: try again in a second
+        return;
+      }
+      if (lake || now < nextCheck) return;
       nextCheck = now + CHECK_MS;
       if (me.map !== 'campus' || !hooks.allowed()) return;
-      const lake = nearLake(me.x, me.y);
-      if (now < (lake ? notBeforeLake : notBefore) || Math.random() >= (lake ? LAKE_CHANCE : CHANCE)) return;
+      if (now < notBefore || Math.random() >= CHANCE) return;
       spawn(now);
       return;
     }

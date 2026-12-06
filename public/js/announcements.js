@@ -1,4 +1,5 @@
-[
+/* The school announcements pinned on the notice board (Administration Building 1F). Edit this list to change them. */
+window.ANNOUNCEMENTS = [
   {
     "id": "nups-calendar-115",
     "title": "公告115學年度教學行事曆",
@@ -39,4 +40,4 @@
     "summary": "Taiwan Overseas Joint Recruitment Committee: look up admission quotas by university and department for overseas Chinese and Hong Kong/Macao students, Fall 2027.",
     "url": "https://student.overseas.ncnu.edu.tw/quota/index.html"
   }
-]
+];

@@ -75,22 +75,18 @@ I18N.add('zh', {
   "All over campus": "整個校園",
   "Every classroom": "每間教室",
   "More tasks are coming soon.": "更多任務即將推出。",
-  "Night falls. Catch the students smoking on campus: walk right up to them. Sneak up from behind, running is loud! 3 minutes, 5 coins per catch.": "夜幕降臨。抓住在校園裡抽菸的學生：走到他們身邊就行。從背後悄悄靠近，跑步很吵！限時 3 分鐘，每抓到一個得 5 枚金幣。",
   "SINGLE PLAYER": "單人模式",
   "Catch all 8 for a bonus": "全部抓到 8 個有額外獎勵",
   "MULTIPLAYER": "多人模式",
   "Who catches more? Bet coins": "誰抓得多？下注金幣",
-  "You overslept! Get to 5 classes all over campus before each bell. Follow the arrows and run! 4 coins per class on time.": "你睡過頭了！在每次鐘響前趕到校園各處的 5 堂課。跟著箭頭跑吧！準時一堂得 4 枚金幣。",
   "Make every class for a bonus": "每堂都準時有額外獎勵",
   "Race a friend to class. Bet coins": "和朋友比賽趕上課。下注金幣",
-  "Serve lunch boxes as fast as you can. 1 main dish + 3 side dishes, 60 seconds. Earn 2 coins per student.": "盡快送出便當。1 道主菜 + 3 道配菜，60 秒。每位學生得 2 枚金幣。",
   "Beat your best score": "打破你的最佳紀錄",
   "Bet coins against a friend": "和朋友對戰下注金幣",
   "CREATE ROOM": "建立房間",
   "Get a code for your friend": "取得給朋友的代碼",
   "JOIN ROOM": "加入房間",
   "Type your friend's code": "輸入朋友的代碼",
-  "PICK A MODE": "選擇模式",
   "SET YOUR BET": "設定賭注",
   "{mode}. You have {n} coins.": "{mode}。你有 {n} 枚金幣。",
   "You both bet the same amount. The winner takes the loser's bet. A draw gives both back.": "雙方下注一樣多。贏的人拿走輸家的賭注，平手則各自退回。",
@@ -123,15 +119,7 @@ I18N.add('zh', {
   "CLAIM +{n} COINS": "領取 +{n} 枚金幣",
   "Your room expired. Make a new one.": "你的房間已過期，請建立新的。",
   "The room was closed.": "房間已關閉。",
-  "TWO LINES": "兩條隊伍",
-  "ONE LINE": "一條隊伍",
-  "Two counters, two lines. You both get the same orders. Serve more students to win.": "兩個櫃台、兩條隊伍。你們拿到一樣的點餐，服務比較多學生的人獲勝。",
-  "Two counters share one line. Finish the box first to get each student.": "兩個櫃台共用一條隊伍。先完成便當的人得到那位學生。",
   "LUNCH RUSH": "午餐大作戰",
-  "Students are lining up for lunch boxes!": "學生們排隊等便當了！",
-  "Each one asks for <b>1 MAIN DISH</b> and <b>3 SIDE DISHES</b>, like <b>B + 2, 4, 4</b>.": "每個人都要 <b>1 道主菜</b>和 <b>3 道配菜</b>，例如 <b>B + 2, 4, 4</b>。",
-  "Serve as many as you can in <b>60 SECONDS</b>. A wrong dish slows you down.": "在 <b>60 秒</b>內盡量多送。拿錯菜會讓你慢下來。",
-  "You earn <b>{n} COINS</b> for every student you serve.": "每服務一位學生得 <b>{n} 枚金幣</b>。",
   "Keys: <b>A-E</b> main dish, <b>1-9</b> and <b>0</b> side dishes. Or tap the dishes.": "按鍵：<b>A-E</b> 主菜，<b>1-9</b> 和 <b>0</b> 配菜。也可以直接點菜。",
   "YOUR BEST: <b>{n}</b>": "最佳紀錄：<b>{n}</b>",
   "START": "開始",
@@ -203,11 +191,6 @@ I18N.add('zh', {
   "END PATROL?": "結束巡邏？",
   "LEAVE THE PATROL?": "離開巡邏？",
   "PATROL OVER": "巡邏結束",
-  "Night falls on campus, and some students sneak off to <b>SMOKE</b> in quiet corners.": "夜幕降臨校園，有些學生偷偷躲到安靜的角落<b>抽菸</b>。",
-  "Look for the glowing cigarettes and walk right up to a smoker to <b>CATCH</b> them.": "找到發光的菸頭，走到抽菸的人身邊就能<b>抓到</b>他們。",
-  "Sneak up from <b>BEHIND</b>. From the front they see you coming, and <b>RUNNING</b> (Shift) is loud.": "從<b>背後</b>悄悄靠近。從前面他們會看到你，而且<b>跑步</b>（Shift）很吵。",
-  "The <b>ORANGE AREA</b> around a smoker shows where they will notice you. Stay out of it, or come from behind.": "抽菸者周圍的<b>橘色區域</b>就是他們會發現你的範圍。避開它，或從背後靠近。",
-  "A spooked smoker runs off. Only running is fast enough to catch up.": "受驚的抽菸者會逃跑，只有跑步才追得上。",
   "You keep the coins for the smokers you caught so far.": "你會保留目前抓到的人換來的金幣。",
   "END PATROL": "結束巡邏",
   "KEEP GOING": "繼續",
@@ -222,7 +205,6 @@ I18N.add('zh', {
   "A sharp-eyed patrol.": "眼力很好的巡邏員。",
   "Getting the hang of sneaking.": "越來越會偷偷靠近了。",
   "Tip: walk up from behind, then run the last steps.": "提示：從背後走近，最後幾步再跑。",
-  "<b>{n} COINS</b> per class on time, +1 for every 3 seconds to spare, <b>+{bonus}</b> for a perfect day.": "每堂準時得 <b>{n} 枚金幣</b>，每提早 3 秒 +1，全勤再加 <b>+{bonus}</b>。",
   "You overslept in {place}! Hurry to class!": "你在{place}睡過頭了！快去上課！",
   "{subject} moved from {room}!": "{subject} 從{room}換教室了！",
   "(with the +{n} perfect day bonus)": "（含 +{n} 全勤獎勵）",
@@ -240,10 +222,6 @@ I18N.add('zh', {
   "GO HOME EARLY?": "提早回家？",
   "LEAVE THE RACE?": "離開比賽？",
   "RACE OVER": "比賽結束",
-  "You overslept! Today you have <b>5 CLASSES</b> all over campus.": "你睡過頭了！今天在校園各處有 <b>5 堂課</b>。",
-  "Each period shows a class and its room. Get inside before the <b>BELL</b> rings. Arrows show the way, through doors and up the stairs.": "每節課會顯示科目和教室。在<b>鐘聲</b>響之前進教室。箭頭會帶路，穿過門、爬上樓梯。",
-  "Run (Shift, or drag the stick further) to make it in time!": "跑步（Shift，或把搖桿拉遠一點）才來得及！",
-  "Watch out: sometimes a class <b>CHANGES ROOMS</b> at the last minute.": "注意：有時候課會在最後一刻<b>換教室</b>。",
   "You keep the coins for the classes you made so far.": "你會保留目前準時上課換來的金幣。",
   "First to class: 2 points. Second, still on time: 1 point.": "第一個到教室：2 分。第二個且準時：1 分。",
   "GO HOME": "回家",
@@ -546,9 +524,6 @@ I18N.add('zh', {
   "Explore the campus - chat - play with friends": "探索校園 - 聊天 - 和朋友一起玩",
   "On a phone or tablet: touch the lower-left corner and <b class=\"gold\">drag</b> to walk. Drag further to <b class=\"gold\">run</b> (the knob turns gold).": "在手機或平板上：按住左下角並<b class=\"gold\">拖曳</b>來走路。拖得更遠就能<b class=\"gold\">跑步</b>（搖桿會變成金色）。",
   "Explore the campus with your friends. Walk into any building through its door; <b class=\"gold\">stairs</b> at the end of a hallway lead to the other floors. Visit <b class=\"gold\">Fulishe</b> for the mini mart and canteen.": "和朋友一起探索校園。從門口走進任何一棟建築；走廊盡頭的<b class=\"gold\">樓梯</b>通往其他樓層。到<b class=\"gold\">福利社</b>逛逛小超市和餐廳。",
-  "Play <b class=\"gold\">LUNCH RUSH</b> from your phone (P &gt; Mini Games) or on the yellow mat behind the cafeteria counter. On your own you earn <b class=\"gold\">2 COINS</b> per student; against a friend you bet coins and the winner takes the loser's bet. Your coins are in your backpack (I).": "用手機（P &gt; 小遊戲）或在餐廳櫃檯後的黃色地墊上玩<b class=\"gold\">午餐大作戰</b>。自己玩時每服務一位學生得 <b class=\"gold\">2 枚金幣</b>；和朋友對戰時下注金幣，贏家拿走輸家的賭注。你的金幣在背包裡（I）。",
-  "On a <b class=\"gold\">NIGHT PATROL</b> (P &gt; Mini Games) the campus goes dark and students sneak off to smoke. Follow the glowing cigarettes and walk right up to a smoker to catch them. Sneak up from behind: from the front they see you, and running is loud. The orange squares around a smoker show where they will notice you. <b class=\"gold\">5 COINS</b> per catch.": "在<b class=\"gold\">夜間巡邏</b>（P &gt; 小遊戲）時校園一片漆黑，學生偷偷溜去抽菸。跟著發亮的菸頭，走到抽菸者身邊就能抓到他們。從背後偷偷接近：從正面他們會看到你，跑步也很大聲。抽菸者周圍的橘色方格就是他們會注意到你的範圍。每抓到一個得 <b class=\"gold\">5 枚金幣</b>。",
-  "In <b class=\"gold\">CLASS RUSH</b> (P &gt; Mini Games) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and run!": "在<b class=\"gold\">趕上課</b>（P &gt; 小遊戲）中你睡過頭了：要在每次鐘響前趕到校園各處的 5 堂課。跟著黃色箭頭穿過門、爬上樓梯，快跑！",
   "Walk into a <b class=\"gold\">YouBike</b> rack to ride a bike outside (B or GET OFF to stop), and walk into a <b class=\"gold\">bench</b> to sit down.": "走向<b class=\"gold\">YouBike</b>停車架就能在戶外騎車（按 B 或「下車」停止），走向<b class=\"gold\">長椅</b>就能坐下。",
   "Open <b class=\"gold\">MISSIONS</b> on your phone for goals that pay coins, spend them on clothes in the <b class=\"gold\">NET</b> app, and walk into the <b class=\"gold\">notice board</b> in the Administration Building 1F to read school announcements.": "在手機打開<b class=\"gold\">挑戰</b>完成目標賺金幣，到 <b class=\"gold\">NET</b> 應用程式買衣服，再走向行政大樓一樓的<b class=\"gold\">公告欄</b>閱讀學校公告。",
   "<b class=\"gold\">SETTINGS</b> (top right) has the sound, the language, and a button to change to another student.": "右上角的<b class=\"gold\">設定</b>可以調整聲音、語言，也有切換到其他學生的按鈕。",
@@ -667,7 +642,39 @@ I18N.add('zh', {
 I18N.add('zh', {
   "SYSTEM DESIGNER": "系統設計",
   "MINI GAME DEVELOPERS": "小遊戲開發",
-  "WORLD AND MAP DESIGNER": "世界與地圖設計",
+  "MAP DESIGNER": "地圖設計",
   "INTERFACE": "介面設計",
   "CONTENT": "內容"
+});
+
+I18N.add('zh', {
+  "Single player (offline) - ready to play!": "單人模式（離線），可以開始玩了！"
+});
+
+I18N.add('zh', {
+  "A game file is missing: js/core.js. Upload the whole folder.": "缺少遊戲檔案：js/core.js，請上傳整個資料夾。"
+});
+
+I18N.add('zh', {
+  "PLAY ONLINE WITH FRIENDS": "和朋友線上一起玩"
+});
+
+I18N.add('zh', {
+  "This page cannot open a new tab. Copy the address and open it in your browser:": "這個頁面無法開新分頁。請複製網址，在瀏覽器中開啟：",
+  "COPY ADDRESS": "複製網址",
+  "COPIED!": "已複製！",
+  "Select the address and copy it": "請選取網址並複製",
+  "<b class=\"gold\">LUNCH RUSH</b>: serve lunch boxes in 60 seconds. Play from your phone (P) or behind the cafeteria counter.": "<b class=\"gold\">午餐大作戰</b>：在 60 秒內做便當。用手機（P）或在餐廳櫃檯後玩。",
+  "<b class=\"gold\">NIGHT PATROL</b>: catch students smoking at night. Sneak up from behind!": "<b class=\"gold\">夜間巡邏</b>：在夜裡抓抽菸的學生，從背後偷偷靠近！",
+  "<b class=\"gold\">CLASS RUSH</b>: you overslept! Follow the arrows to 5 classes before each bell.": "<b class=\"gold\">趕上課</b>：你睡過頭了！跟著箭頭在鐘響前趕到 5 堂課。",
+  "Catch students smoking at night: walk right up to them.": "在夜裡抓偷偷抽菸的學生：走到他們身邊就行。",
+  "Sneak up from <b>BEHIND</b> and stay out of the <b>ORANGE AREA</b>. Running is loud.": "從<b>背後</b>靠近，別走進<b>橘色區域</b>。跑步很吵。",
+  "You overslept! Reach <b>5 CLASSES</b> before each <b>BELL</b>.": "你睡過頭了！在<b>鐘響</b>前趕到 <b>5 堂課</b>。",
+  "Follow the arrows and run. Rooms can change at the last minute!": "跟著箭頭快跑。教室可能在最後一刻更換！",
+  "<b>{n} COINS</b> per class on time, <b>+{bonus}</b> for a perfect day.": "每堂準時得 <b>{n} 枚金幣</b>，全勤再加 <b>{bonus}</b>。",
+  "Serve lunch boxes: <b>1 MAIN DISH</b> + <b>3 SIDE DISHES</b> each.": "做便當：每份 <b>1 道主菜</b> + <b>3 道配菜</b>。",
+  "<b>60 SECONDS</b>, <b>{n} COINS</b> per student.": "<b>60 秒</b>，每位學生得 <b>{n} 枚金幣</b>。",
+  "Catch smokers at night. Sneak up from behind! 5 coins per catch.": "夜裡抓抽菸的學生，從背後偷偷靠近！每抓到一個得 5 枚金幣。",
+  "You overslept! Reach 5 classes before each bell. 4 coins per class.": "你睡過頭了！在鐘響前趕到 5 堂課。每堂得 4 枚金幣。",
+  "Serve lunch boxes fast. 60 seconds, 2 coins per student.": "快速做便當。60 秒，每位學生得 2 枚金幣。"
 });

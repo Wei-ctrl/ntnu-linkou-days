@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <title>回憶僑大 NTNU Linkou Days</title>
+  <!-- the multiplayer server's address: offline copies of the game show a PLAY ONLINE button that opens it -->
+  <meta name="online-url" content="https://ntnu-linkou-days.onrender.com">
   <meta name="description" content="回憶僑大 NTNU Linkou Days: an 8-bit multiplayer game set on NTNU's Linkou Campus. Explore, chat and play with friends.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%231c4a24' d='M9 1h5v1h1v5h-1v2h-1v2h-2v1H9v1H6v1H4v1H2v-1h1v-1h1v-1H3v-3h1V7h1V5h1V4h1V3h1V2h1z'/%3E%3Cpath fill='%235eb24a' d='M9 2h5v5h-1v2h-1v2h-2v1H6v-1H4V8h1V6h1V5h1V4h1V3h1z'/%3E%3Cpath fill='%23b4ea8c' d='M10 3h2v1h-1v1h-1v1H9v1H8V5h1V4h1z'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,9 +63,9 @@
       </div>
       <div class="help-cards">
         <p data-i18n-html>Explore the campus with your friends. Walk into any building through its door; <b class="gold">stairs</b> at the end of a hallway lead to the other floors. Visit <b class="gold">Fulishe</b> for the mini mart and canteen.</p>
-        <p data-i18n-html>Play <b class="gold">LUNCH RUSH</b> from your phone (P &gt; Mini Games) or on the yellow mat behind the cafeteria counter. On your own you earn <b class="gold">2 COINS</b> per student; against a friend you bet coins and the winner takes the loser's bet. Your coins are in your backpack (I).</p>
-        <p data-i18n-html>On a <b class="gold">NIGHT PATROL</b> (P &gt; Mini Games) the campus goes dark and students sneak off to smoke. Follow the glowing cigarettes and walk right up to a smoker to catch them. Sneak up from behind: from the front they see you, and running is loud. The orange squares around a smoker show where they will notice you. <b class="gold">5 COINS</b> per catch.</p>
-        <p data-i18n-html>In <b class="gold">CLASS RUSH</b> (P &gt; Mini Games) you overslept: get to 5 classes all over campus before each bell. Follow the yellow arrows through doors and up the stairs, and run!</p>
+        <p data-i18n-html><b class="gold">LUNCH RUSH</b>: serve lunch boxes in 60 seconds. Play from your phone (P) or behind the cafeteria counter.</p>
+        <p data-i18n-html><b class="gold">NIGHT PATROL</b>: catch students smoking at night. Sneak up from behind!</p>
+        <p data-i18n-html><b class="gold">CLASS RUSH</b>: you overslept! Follow the arrows to 5 classes before each bell.</p>
         <p data-i18n-html>Walk into a <b class="gold">YouBike</b> rack to ride a bike outside (B or GET OFF to stop), and walk into a <b class="gold">bench</b> to sit down.</p>
         <p data-i18n-html>Open <b class="gold">MISSIONS</b> on your phone for goals that pay coins, spend them on clothes in the <b class="gold">NET</b> app, and walk into the <b class="gold">notice board</b> in the Administration Building 1F to read school announcements.</p>
         <p data-i18n-html>Walk into a <b class="gold">vending machine</b> for drinks, or the shelves in <b class="gold">Fulishe</b> for snacks. Eat and drink them from your backpack, where your <b class="gold">student ID</b> is too (you can save it as a picture).</p>
@@ -82,6 +84,7 @@
       <div class="set-row col"><span class="set-lab" data-i18n>LANGUAGE</span><div id="set-langs" class="lang-grid"></div></div>
       <div class="set-row col"><span class="set-lab" data-i18n>ACCOUNT</span><span id="set-who" class="set-who"></span>
         <button type="button" id="set-logout" class="set-btn wide danger" data-i18n>CHANGE ACCOUNT / LOG OUT</button></div>
+      <a id="set-online" class="set-btn wide online-btn hidden" target="_blank" rel="noopener" data-i18n>PLAY ONLINE WITH FRIENDS</a>
       <button type="button" id="set-about" class="set-btn wide off" data-i18n>ABOUT US</button>
     </div>
   </div>
@@ -98,13 +101,23 @@
         <div class="dev-names" lang="zh-Hant"><span>安偉朋</span></div>
         <div class="dev-role" data-i18n>MINI GAME DEVELOPERS</div>
         <div class="dev-names" lang="zh-Hant"><span>張美芳</span><span>陳鳳儀</span><span>陳貴香</span></div>
-        <div class="dev-role" data-i18n>WORLD AND MAP DESIGNER</div>
+        <div class="dev-role" data-i18n>MAP DESIGNER</div>
         <div class="dev-names" lang="zh-Hant"><span>李婷芬</span></div>
         <div class="dev-role" data-i18n>INTERFACE</div>
         <div class="dev-names" lang="zh-Hant"><span>溫婷婷</span></div>
         <div class="dev-role" data-i18n>CONTENT</div>
         <div class="dev-names" lang="zh-Hant"><span>余茂洪</span></div>
       </div>
+    </div>
+  </div>
+
+  <!-- PLAY ONLINE when the page may not open a new tab (some school sites show games in a locked frame) -->
+  <div id="online-box" class="hidden">
+    <div class="panel online-box">
+      <div class="set-top"><span data-i18n>PLAY ONLINE WITH FRIENDS</span><button type="button" id="online-x" class="lr-x" aria-label="Close" data-i18n-aria>X</button></div>
+      <p data-i18n>This page cannot open a new tab. Copy the address and open it in your browser:</p>
+      <input id="online-addr" readonly spellcheck="false">
+      <button type="button" id="online-copy" class="set-btn wide" data-i18n>COPY ADDRESS</button>
     </div>
   </div>
 
@@ -318,15 +331,19 @@
         <button type="button" id="btn-random" class="mini" data-i18n>RANDOM LOOK</button>
         <label class="name-label" for="name-input" data-i18n>YOUR NAME</label>
         <input id="name-input" maxlength="12" placeholder="Type a name" spellcheck="false" data-i18n-ph>
-        <button type="submit" id="enter-btn">CREATE ACCOUNT</button>
+        <button type="button" id="enter-btn">CREATE ACCOUNT</button>
         <button type="button" id="acc-back" class="mini hidden" data-i18n>BACK TO MY STUDENTS</button>
       </form>
       <div id="status">Connecting to server...</div>
+      <a id="online-link" class="online-link hidden" target="_blank" rel="noopener" data-i18n>PLAY ONLINE WITH FRIENDS</a>
+      <button type="button" id="login-about" class="mini" data-i18n>ABOUT US</button>
       <div class="foot" data-i18n>Explore the campus - chat - play with friends</div>
     </div>
   </div>
 
   <script src="js/world.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/announcements.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/lang/zh.js"></script>
   <!-- hidden language: <script src="js/lang/my.js"></script> -->

@@ -144,7 +144,7 @@ body.playing #dock { display: flex; flex-direction: column; gap: 8px; }
 body.touch .dock-btn kbd { display: none; }
 
 /* ---------- the phone */
-#phone { position: fixed; right: 16px; bottom: 16px; z-index: 41; width: min(250px, calc(100vw - 32px)); height: min(470px, calc(100vh - 32px)); transform: translateY(calc(100% + 40px)); transition: transform 0.25s ease-out; pointer-events: none; }
+#phone { position: fixed; right: 16px; bottom: 16px; z-index: 41; width: min(250px, calc(100vw - 32px)); height: min(470px, calc(100vh - 32px)); height: min(470px, calc(100dvh - 32px)); transform: translateY(calc(100% + 40px)); transition: transform 0.25s ease-out; pointer-events: none; }
 #phone.open { transform: translateY(0); pointer-events: auto; }
 .ph-body { display: flex; flex-direction: column; height: 100%; padding: 12px 10px 10px; background: #22222e; border: 3px solid var(--ink); border-radius: 26px; box-shadow: inset 0 0 0 2px #4a4a62, 0 10px 30px rgba(0, 0, 0, 0.55); }
 .ph-speaker { width: 46px; height: 5px; margin: 0 auto 8px; background: #0c0c14; border-radius: 3px; }
@@ -295,7 +295,7 @@ button.bag-slot { cursor: pointer; font-family: var(--font); }
 .nb-paper h3.cjk { font-size: 20px; line-height: 1.5; }
 .ph-news b.cjk, .ph-paper b.cjk { font-size: 12px; line-height: 1.5; }
 #notice { position: fixed; inset: 0; z-index: 43; display: grid; place-items: center; padding: 10px; background: rgba(8, 8, 16, 0.65); }
-.nb-frame { width: min(820px, 100%); height: min(600px, 100%); display: flex; flex-direction: column; background: #6a4426; border: 3px solid var(--ink); border-radius: 8px; box-shadow: inset 0 0 0 4px #8a5a32, 0 6px 0 rgba(0, 0, 0, 0.4); padding: 12px; gap: 10px; }
+.nb-frame { width: min(820px, 100%); height: min(600px, calc(100vh - 20px)); height: min(600px, calc(100dvh - 20px)); display: flex; flex-direction: column; background: #6a4426; border: 3px solid var(--ink); border-radius: 8px; box-shadow: inset 0 0 0 4px #8a5a32, 0 6px 0 rgba(0, 0, 0, 0.4); padding: 12px; gap: 10px; }
 .nb-head { display: flex; align-items: center; gap: 10px; }
 .nb-title { padding: 6px 10px; font-size: calc(12px * var(--fs)); color: #fff; background: #c8382e; border: 2px solid var(--ink); border-radius: 4px; box-shadow: inset 0 -3px 0 #8a241c; }
 .nb-sub { flex: 1; font-size: calc(8px * var(--fs)); color: #ffe8c8; }
@@ -378,8 +378,37 @@ body:not(.touch) .touch-only { display: none; }
   body.touch #chat-log { max-height: 92px; }
   #stick-zone { width: 42vw; height: 78vh; }
   .ab { right: 14px; bottom: 14px; }
-  #phone { height: calc(100vh - 20px); bottom: 10px; }
-  .lr-card-in, .np-card .lr-card-in { max-height: calc(100vh - 40px); overflow-y: auto; padding: 12px 14px; font-size: calc(8px * var(--fs)); line-height: 1.7; }
+  /* a smaller phone that always fits between the top and bottom of the screen */
+  #phone { right: 8px; bottom: 8px; width: 196px; height: min(330px, calc(100vh - 16px)); height: min(330px, calc(100dvh - 16px)); }
+  .ph-body { padding: 6px; border-radius: 18px; }
+  .ph-speaker { width: 34px; height: 4px; margin-bottom: 5px; }
+  .ph-home { width: 40px; height: 9px; margin-top: 5px; }
+  .ph-status { padding: 3px 8px; }
+  .ph-close { top: 3px; right: 6px; width: 22px; height: 18px; }
+  #ph-screen { padding: 7px; gap: 6px; }
+  .ph-hello { padding: 0 0 2px; }
+  .ph-apps { gap: 4px; }
+  .ph-app { padding: 3px 0; gap: 3px; font-size: calc(6px * var(--fs)); letter-spacing: -0.3px; }
+  .ph-app canvas { width: 26px; height: 26px; padding: 4px; }
+  .ph-task { padding: 6px; gap: 8px; }
+  .ph-task canvas { width: 26px; height: 26px; }
+  .ph-btn { padding: 7px 8px; }
+  .ph-code { font-size: calc(20px * var(--fs)); padding: 2px 0; }
+  /* the notice board: smaller notes so two rows fit */
+  #notice { padding: 6px; }
+  .nb-frame { height: calc(100vh - 12px); height: calc(100dvh - 12px); padding: 8px; gap: 6px; }
+  .nb-title { padding: 4px 8px; font-size: calc(10px * var(--fs)); }
+  .nb-close { width: 28px; height: 26px; }
+  .nb-board, .nb-detail { padding: 8px; }
+  .nb-board { gap: 10px; }
+  .nb-pager { gap: 6px; }
+  .nb-arrow { width: 32px; }
+  .nb-arrow::after { border-width: 9px; }
+  .nb-note { padding: 12px 8px 6px; gap: 3px; line-height: 1.5; }
+  .nb-note b.cjk { font-size: 13px; line-height: 1.4; }
+  .nb-note b { -webkit-line-clamp: 2; }
+  .nb-paper h3.cjk { font-size: 16px; }
+  .lr-card-in, .np-card .lr-card-in { max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 12px 14px; font-size: calc(8px * var(--fs)); line-height: 1.7; }
   /* Lunch Rush: the kitchen on the left, the dishes on the right, so nothing needs scrolling */
   .lr-box { width: min(920px, 100%); padding: 8px; gap: 6px; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     grid-template-areas: "top top" "scene ml" "scene mains" "scene sl" "scene sides"; align-items: start; }
@@ -455,7 +484,16 @@ body:not(.touch) .touch-only { display: none; }
 .acc button:disabled { opacity: 0.5; cursor: wait; }
 #acc-new, #acc-back { align-self: center; }
 #status { font-size: calc(8px * var(--fs)); color: #f0a0a0; text-align: center; line-height: 1.6; }
+/* offline copies: a link to the multiplayer server */
+.online-link { display: block; padding: 9px 14px; font-size: calc(9px * var(--fs)); color: var(--ink); background: var(--gold); border: 3px solid var(--ink); border-radius: 6px; text-align: center; text-decoration: none; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
+.online-link:hover { filter: brightness(1.08); }
+a.online-btn { display: block; text-align: center; text-decoration: none; }
+#online-box { position: fixed; inset: 0; z-index: 48; display: grid; place-items: center; padding: 14px; background: rgba(8, 8, 16, 0.6); }
+.online-box { width: min(440px, 100%); padding: 14px 16px 16px; display: grid; gap: 12px; font-size: calc(9px * var(--fs)); line-height: 1.7; }
+.online-box p { margin: 0; color: #c8d4f0; }
+#online-addr { width: 100%; box-sizing: border-box; padding: 8px; font: 14px ui-monospace, monospace; color: var(--ink); background: #fff4d0; border: 2px solid var(--ink); border-radius: 4px; }
 #status.ok { color: #9ff0a8; }
+#login-about { align-self: center; }
 .foot { font-size: calc(8px * var(--fs)); color: #dfe8ff; text-align: center; line-height: 1.8; text-shadow: 1px 1px 0 #000; }
 
 @media (max-width: 640px) {

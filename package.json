@@ -5,7 +5,8 @@
   "description": "回憶僑大 NTNU Linkou Days: an 8-bit multiplayer school game set on NTNU's Linkou Campus.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build": "node tools/build-single.js"
   },
   "engines": {
     "node": ">=18"

@@ -1,0 +1,21 @@
+NTNU Linkou Days - how to start
+================================
+
+Single player (no install)
+  Open ntnu-linkou-days.html (the one-file version) or public/index.html
+  in a browser (Chrome or Edge). The game runs offline on its own: the
+  campus, shops, missions, the snake and all three mini games.
+  On an upload site, upload ntnu-linkou-days.html and choose it as the
+  starting file.
+
+Multiplayer (friends, chat, rooms) - Windows
+  1. Double-click "START GAME.bat".
+  2. The game opens in your browser (http://localhost:3000).
+     Keep the black window open while playing; close it to stop the game.
+  3. Others on the same Wi-Fi can join with the address shown in the
+     black window ("Friends on your Wi-Fi: http://...:3000").
+
+Multiplayer - Mac / Linux
+  1. Install Node.js from https://nodejs.org (if it is not installed).
+  2. Open Terminal in this folder and run:  node server.js
+  3. Open http://localhost:3000 in a browser.

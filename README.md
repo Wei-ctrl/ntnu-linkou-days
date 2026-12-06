@@ -21,6 +21,30 @@ node server.js
 
 Open **http://localhost:3000**. Pass a port to use a different one: `node server.js 8080`.
 
+On Windows you can also double-click **START GAME.bat**: it starts the server and opens the game.
+
+### Single player without a server
+
+Open **public/index.html** on its own (double-click it, or upload the `public` folder to any web host and open
+its index.html). With no server to talk to, the game runs its own copy of the rules (`public/js/core.js`) in the
+browser and you play single player, offline: the whole campus, shops, missions, the snake and all three mini
+games on your own. Playing with friends, chat between players and the multiplayer rooms need the server.
+If the page cannot reach a server within 3 seconds, it plays offline.
+
+### The whole game in one file
+
+```powershell
+node tools/build-single.js https://your-multiplayer-address
+```
+
+This writes **dist/ntnu-linkou-days.html**: the page with the style sheet and every script inside it, about
+550 KB. Send or upload that one file; it plays single player offline. The address is where the multiplayer
+server runs (for example on Render, see Putting it online): the game then shows a **PLAY ONLINE WITH FRIENDS**
+button on the title screen and in Settings that opens it. Leave the address out to use the one in
+`public/index.html` (`<meta name="online-url" content="...">`), now **https://ntnu-linkou-days.onrender.com**;
+an empty one means no button. Students
+are saved per website, so a student made offline does not carry over to the online game.
+
 ### Play with friends
 
 When the server starts, it prints a "Friends on your Wi-Fi" address such as
@@ -120,17 +144,15 @@ the counter) and stand on the blinking **yellow mat**.
 
 On the phone: **Mini Games > Lunch Rush > Multiplayer**.
 
-- **Create room**: pick a mode, then **set a bet** (10, 25, 50, 100, or type an amount up to what you have). You get a
+- **Create room**: **set a bet** (10, 25, 50, 100, or type an amount up to what you have). You get a
   4-letter room code. Send it to your friend.
-- **Join room**: type your friend's code. The phone shows the host, the mode and the bet; you need that many coins to join.
+- **Join room**: type your friend's code. The phone shows the host and the bet; you need that many coins to join.
   The match starts with a 3-2-1 countdown as soon as you join.
 - **Bets**: both players bet the same amount, and both bets are held when the match starts. The winner gets the loser's bet,
   a draw gives both back, and quitting (or closing the game) mid-match loses your bet to the other player.
 
-| Mode | How it works |
-| --- | --- |
-| **1 Two lines** | Two counters, two lines. You both get the same orders in the same sequence. Most students served in 60 seconds wins. |
-| **2 One line** | Two counters share one line. Whoever finishes the lunch box first gets that student; the other box is cleared ("TOO SLOW!"). |
+Two counters share one line. Whoever finishes the lunch box first gets that student; the other box is cleared ("TOO SLOW!").
+Most students served in 60 seconds wins.
 
 The server sends the orders, checks every lunch box, keeps score and picks the winner. After a match both players can press
 **REMATCH**. If someone leaves mid-match, the other player wins. Rooms nobody joins expire after 10 minutes.
@@ -223,8 +245,8 @@ open at (on your own computer that is `http://localhost:3000/`; once the game is
 Once in a while (rarely: about once every 8 minutes you spend outside, never in your first 90 seconds and never
 twice within 5 minutes) a **snake** appears on the campus and chases you.
 
-**Near the lake** snakes are much more common: about every 40 seconds, with only 90 seconds between snakes, and
-they come out of the lakeside. "Near" means in The Lake area or up to 3 tiles from it.
+**By the lake** a snake always comes: stay there for **7 seconds** and one comes out of the lakeside (every time,
+no waiting between snakes). "By the lake" means in The Lake area or up to 3 tiles from it. Good for showing the game.
 
 - A green **SNAKE!** alert, a hiss and a green arrow at the edge of the screen show where it is.
 - It is faster than walking but slower than running (and much slower than a YouBike), and it can't go through doors.
@@ -236,7 +258,7 @@ they come out of the lakeside. "Near" means in The Lake area or up to 3 tiles fr
 - Other players see your snake chasing you.
 - Mission **Snake Escape**: get away from one by running into a building.
 
-The chance (also near the lake), speed, bites and fine are at the top of `public/js/snake.js`.
+The chance, the lake wait, speed, bites and fine are at the top of `public/js/snake.js`.
 On a test copy you can call up a snake from the browser console with `BAO.snake()`.
 
 ## YouBikes and benches
@@ -291,7 +313,7 @@ right arrow buttons** at the sides (or the arrow keys) turn the page; how many n
 - **SAVE TO PHONE** keeps it in the phone's **Announcements** app (press it again to remove it).
 - Esc or the X closes the board.
 
-The notes come from **`public/announcements.json`**. It has five notices: the 115 academic year teaching calendar,
+The notes come from **`public/js/announcements.js`**. It has five notices: the 115 academic year teaching calendar,
 NTNU Moodle 3.7 (the online learning platform for courses), the NUPS student leave system, the dorm electricity bill lookup and the 2027 overseas admission quota lookup. Titles
 with Chinese characters are shown in a Chinese font. Each notice looks like this:
 
@@ -355,8 +377,11 @@ Progress is saved **in the browser** (localStorage), not on the server.
 ## Files
 
 ```
-server.js          HTTP + WebSocket server, game state, NPC wandering, rooms, the Night Patrol smokers
+server.js          HTTP + WebSocket server; runs the rules in public/js/core.js for everyone online
+public/js/core.js  the game rules: who is where, NPC wandering, rooms, the Night Patrol smokers, Class Rush
+                   (used by server.js, and by the browser itself when there is no server: offline single player)
 public/index.html  page layout and UI
+tools/build-single.js  packs the game into one html file (dist/ntnu-linkou-days.html)
 public/style.css   retro UI styling
 public/js/world.js maps, objects, doors, NPCs (shared by the browser and the server)
 public/js/art.js   every tile, building, sprite and icon, drawn pixel by pixel
@@ -372,8 +397,8 @@ public/js/idcard.js  the student ID card and its JPEG download
 public/js/snake.js the snake that sometimes chases you outside
 public/js/account.js  accounts saved in the browser: create, continue, delete, coins
 public/js/missions.js the missions: what each one asks for, progress, claiming coins
-public/js/notices.js  the notice board scene, page by page (reads public/announcements.json)
-public/announcements.json  the school announcements pinned on the notice board
+public/js/notices.js  the notice board scene, page by page (reads public/js/announcements.js)
+public/js/announcements.js  the school announcements pinned on the notice board
 public/js/i18n.js  languages: T('English text') looks up the translation; place names and the page's own text too
 public/js/lang/    one file per language ("English text": "translation"); zh.js is loaded, the others are hidden
 ```
@@ -408,7 +433,7 @@ public/js/lang/    one file per language ("English text": "translation"); zh.js 
   `lady: true` lists an item under LADIES, `skirt: '#colour'` turns a top into a dress and `long: true` makes it a long one.
 - **Change the food and drinks**: names, prices and which shop sells them are `FOODS` and `SHOPS` in `public/js/world.js`;
   the pictures are `FOOD_ART` in `public/js/art.js` (one entry per food id). Add the Chinese name to `public/js/lang/zh.js`.
-- **Change the announcements**: edit `public/announcements.json` (see The notice board).
+- **Change the announcements**: edit `public/js/announcements.js` (see The notice board).
 - **Change a translation**: find the English text in `public/js/lang/zh.js` and change the Chinese next to it. A text
   with no line there is shown in English. Words in `{braces}` (like `{name}` or `{n}`) are filled in by the game
   and must stay in the translation.

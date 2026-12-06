@@ -67,11 +67,8 @@
     st = { mode: 'solo', phase: 'offer', readyAt: now0() + 150, card: null };
     if (hooks.onOpen) hooks.onOpen();
     setCard('NIGHT PATROL', [
-      { html: 'Night falls on campus, and some students sneak off to <b>SMOKE</b> in quiet corners.' },
-      { html: 'Look for the glowing cigarettes and walk right up to a smoker to <b>CATCH</b> them.' },
-      { html: 'Sneak up from <b>BEHIND</b>. From the front they see you coming, and <b>RUNNING</b> (Shift) is loud.' },
-      { html: 'The <b>ORANGE AREA</b> around a smoker shows where they will notice you. Stay out of it, or come from behind.' },
-      { html: 'A spooked smoker runs off. Only running is fast enough to catch up.' },
+      { html: 'Catch students smoking at night: walk right up to them.' },
+      { html: 'Sneak up from <b>BEHIND</b> and stay out of the <b>ORANGE AREA</b>. Running is loud.' },
       { html: T('Catch <b>8</b> in <b>3 MINUTES</b>: <b>{n} COINS</b> each, <b>+{bonus}</b> for catching them all.', { n: REWARD, bonus: BONUS }) },
       { html: T('YOUR BEST: <b>{n}</b>', { n: (best | 0) + '/8' }) }
     ], { text: 'START', fn: requestSolo }, { text: 'NOT NOW', fn: () => close() });

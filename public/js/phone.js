@@ -10,15 +10,11 @@
   const { R, P, box } = A.px;
   const $ = id => document.getElementById(id);
   const T = (s, v) => (window.I18N ? I18N.t(s, v) : s), place = s => (window.I18N ? I18N.place(s) : s);
-  const MODES = {
-    lines: { n: 1, name: 'TWO LINES', text: 'Two counters, two lines. You both get the same orders. Serve more students to win.' },
-    shared: { n: 2, name: 'ONE LINE', text: 'Two counters share one line. Finish the box first to get each student.' }
-  };
   let hooks = {}, el, screen, openFlag = false, view = 'home', room = null, joinError = '', notice = '';
-  let pickedMode = 'lines', betError = '', peek = null, game = 'lunch';
+  let pickedMode = 'shared', betError = '', peek = null, game = 'lunch';
   const GAME_NAME = { lunch: 'LUNCH RUSH', patrol: 'NIGHT PATROL', class: 'CLASS RUSH' };
   const gameName = g => T(GAME_NAME[g] || 'LUNCH RUSH');
-  const modeText = (g, mode) => g === 'patrol' || g === 'class' ? gameName(g) : (MODES[mode] ? MODES[mode].n + '  ' + T(MODES[mode].name) : gameName('lunch'));
+  const modeText = g => gameName(g);
   const BETS = [10, 25, 50, 100];
   const coins = () => (hooks.coins ? hooks.coins() : 0);
   // a server message: translate it (with its numbers) when the server says which sentence it is
@@ -50,7 +46,7 @@
     if (view === 'waiting') { cancelRoom(); return; }
     if (view === 'home') { toggle(false); return; }
     if (view === 'mp') { show(game); return; }                   // back to that game's menu
-    if (view === 'bet') { show(game === 'lunch' ? 'create' : 'mp'); return; }
+    if (view === 'bet') { show('mp'); return; }
     show(BACK[view] || 'home');
   }
   function node(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -252,30 +248,24 @@
         node('p', 'ph-note', T('More tasks are coming soon.')));
     } else if (v === 'patrol') {
       add(header(gameName('patrol')),
-        node('p', 'ph-note', T('Night falls. Catch the students smoking on campus: walk right up to them. Sneak up from behind, running is loud! 3 minutes, 5 coins per catch.')),
+        node('p', 'ph-note', T('Catch smokers at night. Sneak up from behind! 5 coins per catch.')),
         button(T('SINGLE PLAYER'), '', () => { toggle(false); if (hooks.playPatrol) hooks.playPatrol(); }, T('Catch all 8 for a bonus')),
         button(T('MULTIPLAYER'), 'alt', () => show('mp'), T('Who catches more? Bet coins')));
     } else if (v === 'class') {
       add(header(gameName('class')),
-        node('p', 'ph-note', T('You overslept! Get to 5 classes all over campus before each bell. Follow the arrows and run! 4 coins per class on time.')),
+        node('p', 'ph-note', T('You overslept! Reach 5 classes before each bell. 4 coins per class.')),
         button(T('SINGLE PLAYER'), '', () => { toggle(false); if (hooks.playClass) hooks.playClass(); }, T('Make every class for a bonus')),
         button(T('MULTIPLAYER'), 'alt', () => show('mp'), T('Race a friend to class. Bet coins')));
     } else if (v === 'lunch') {
       add(header(gameName('lunch')),
-        node('p', 'ph-note', T('Serve lunch boxes as fast as you can. 1 main dish + 3 side dishes, 60 seconds. Earn 2 coins per student.')),
+        node('p', 'ph-note', T('Serve lunch boxes fast. 60 seconds, 2 coins per student.')),
         button(T('SINGLE PLAYER'), '', () => { toggle(false); if (hooks.playSingle) hooks.playSingle(); }, T('Beat your best score')),
         button(T('MULTIPLAYER'), 'alt', () => show('mp'), T('Bet coins against a friend')));
     } else if (v === 'mp') {
       add(header(gameName(game)));
       if (notice) { add(node('p', 'ph-error', notice)); notice = ''; }
-      add(button(T('CREATE ROOM'), '', () => { if (game !== 'lunch') { pickedMode = game === 'patrol' ? 'hunt' : 'race'; betError = ''; show('bet'); } else show('create'); }, T('Get a code for your friend')),
+      add(button(T('CREATE ROOM'), '', () => { pickedMode = game === 'patrol' ? 'hunt' : game === 'class' ? 'race' : 'shared'; betError = ''; show('bet'); }, T('Get a code for your friend')),
         button(T('JOIN ROOM'), 'alt', () => { joinError = ''; show('join'); }, T("Type your friend's code")));
-    } else if (v === 'create') {
-      add(header(T('PICK A MODE')));
-      for (const id of ['lines', 'shared']) {
-        const m = MODES[id];
-        add(button(m.n + '  ' + T(m.name), id === 'lines' ? '' : 'alt', () => { pickedMode = id; betError = ''; show('bet'); }, T(m.text)));
-      }
     } else if (v === 'bet') {
       const have = coins();
       add(header(T('SET YOUR BET')),
@@ -322,7 +312,7 @@
       const have = coins();
       add(header(T('JOIN ROOM')),
         node('div', 'ph-code', peek.code),
-        node('p', 'ph-mode', peek.game === 'lunch' || !GAME_NAME[peek.game] ? gameName('lunch') + ': ' + modeText('lunch', peek.mode) : gameName(peek.game)),
+        node('p', 'ph-mode', peek.game === 'lunch' || !GAME_NAME[peek.game] ? gameName('lunch') : gameName(peek.game)),
         node('p', 'ph-note', T('Host: {name}', { name: peek.host })),
         node('p', 'ph-mode', T('BET: {n} COINS', { n: peek.bet })),
         node('p', 'ph-note', T('You have {n} coins. Win and you get their bet; lose and they get yours.', { n: have })));
@@ -372,7 +362,7 @@
   function onNet(msg) {
     if (msg.t === 'lr_room') {
       room = { code: msg.code, game: msg.game || 'lunch', mode: msg.mode, bet: msg.bet };
-      if (openFlag && (view === 'waiting' || view === 'create')) show('waiting');
+      if (openFlag && view === 'waiting') show('waiting');
     } else if (msg.t === 'lr_info') {
       peek = { code: msg.code, game: msg.game || 'lunch', mode: msg.mode, bet: msg.bet | 0, host: String(msg.host || '') };
       if (openFlag && view === 'join') show('confirm');

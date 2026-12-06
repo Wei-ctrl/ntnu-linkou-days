@@ -5,7 +5,6 @@
 
    Modes
      single  - on your own; your personal best is saved.
-     lines   - multiplayer: two counters, two lines. Same orders for both players. Most served wins.
      shared  - multiplayer: two counters, one line. Whoever finishes the box first gets the student.
    In multiplayer the server sends the orders, checks every box, keeps score and ends the match. */
 (function () {
@@ -46,7 +45,6 @@
     { key: '9', name: 'Tempura', zh: '甜不辣' },
     { key: '10', name: 'Mapo Tofu', zh: '麻婆豆腐' }
   ];
-  const MODE_NAMES = { lines: 'TWO LINES', shared: 'ONE LINE' };
   const ROUND_MS = 60000, COUNT_MS = 3000, LOCK_MS = 450, QUEUE = 6;
   const REWARD = 2;                              // coins per student served in single player
   const SW = 264, SH = 120, KX = 104;            // scene size; the kitchen starts at x = KX
@@ -135,10 +133,8 @@
   function showCard() {                    // single player start / results
     if (st.phase === 'offer') {
       setCard(T('LUNCH RUSH'), [
-        { html: T('Students are lining up for lunch boxes!') },
-        { html: T('Each one asks for <b>1 MAIN DISH</b> and <b>3 SIDE DISHES</b>, like <b>B + 2, 4, 4</b>.') },
-        { html: T('Serve as many as you can in <b>60 SECONDS</b>. A wrong dish slows you down.') },
-        { html: T('You earn <b>{n} COINS</b> for every student you serve.', { n: REWARD }) },
+        { html: T('Serve lunch boxes: <b>1 MAIN DISH</b> + <b>3 SIDE DISHES</b> each.') },
+        { html: T('<b>60 SECONDS</b>, <b>{n} COINS</b> per student.', { n: REWARD }) },
         { html: T('Keys: <b>A-E</b> main dish, <b>1-9</b> and <b>0</b> side dishes. Or tap the dishes.'), cls: 'dim' },
         { html: T('YOUR BEST: <b>{n}</b>', { n: best | 0 }) }
       ], { text: T('START'), fn: startRound }, { text: T('NOT NOW'), fn: close });
@@ -215,21 +211,13 @@
     const now = performance.now(), me = msg.you | 0, op = 1 - me;
     const wasOpen = !!st;
     st = fresh(now, {
-      mode: msg.mode === 'shared' ? 'shared' : 'lines', code: msg.code, you: me,
+      mode: 'shared', code: msg.code, you: me,
       playAt: now + msg.startIn, endAt: now + msg.startIn + msg.duration,
       orders: msg.orders, n: 0, order: msg.orders[0], oppScore: 0, pending: false,
       names: [String(msg.names[me] || 'YOU'), String(msg.names[op] || 'FRIEND')], oppLook: msg.looks && msg.looks[op], bet: msg.bet | 0
     });
-    if (st.mode === 'lines') {
-      st.lineMe = []; st.lineOpp = [];
-      for (let i = 0; i < MP_LINE; i++) {
-        st.lineMe.push(student(now, COL.me, vslot(COL.me, i).y, vslot(COL.me, i), 1));
-        st.lineOpp.push(student(now, COL.opp, vslot(COL.opp, i).y, vslot(COL.opp, i), 1));
-      }
-    } else {
-      st.queue = [];
-      for (let i = 0; i < MP_LINE; i++) st.queue.push(student(now, COL.mid, vslot(COL.mid, i).y, vslot(COL.mid, i), 1));
-    }
+    st.queue = [];
+    for (let i = 0; i < MP_LINE; i++) st.queue.push(student(now, COL.mid, vslot(COL.mid, i).y, vslot(COL.mid, i), 1));
     if (!wasOpen) open();
     hideCard();
     updateHud(now);
@@ -238,17 +226,7 @@
     if (!isMP()) return;
     const now = performance.now();
     switch (msg.t) {
-      case 'lr_score': {                                   // two lines: the opponent's progress
-        const opp = msg.scores[1 - st.you] | 0;
-        while (st.oppScore < opp) {
-          st.oppScore++;
-          advanceLine(st.lineOpp, now, i => vslot(COL.opp, i), { x: 196, y: SH + 24, dir: 'down' }, { x: COL.opp, y: SH + 20 });
-          st.floaters.push({ x: COL.opp + 6, y: 54, t0: now });
-        }
-        st.score = Math.max(st.score, msg.scores[st.you] | 0);
-        break;
-      }
-      case 'lr_next': {                                    // one line: someone served the front student
+      case 'lr_next': {                                    // someone served the front student
         st.score = msg.scores[st.you] | 0; st.oppScore = msg.scores[1 - st.you] | 0;
         const mine = msg.by === st.you;
         advanceLine(st.queue, now, i => vslot(COL.mid, i), { x: mine ? COL.me : COL.opp, y: SH + 24, dir: 'down' }, { x: COL.mid, y: SH + 20 });
@@ -270,7 +248,7 @@
         setCard(result, [
           { html: esc(st.names[0]) + ' <b>' + st.score + '</b> &nbsp;-&nbsp; <b>' + st.oppScore + '</b> ' + esc(st.names[1]) },
           { html: msg.winner === -1 ? T('Both bets returned.') : (msg.winner === st.you ? T('<b>+{n} COINS</b>', { n: st.bet }) : T('-{n} COINS', { n: st.bet })) },
-          { html: T('{mode} - BET {n}', { mode: T(MODE_NAMES[st.mode]), n: st.bet }), cls: 'dim' }
+          { html: T('{mode} - BET {n}', { mode: T('LUNCH RUSH'), n: st.bet }), cls: 'dim' }
         ], { text: T('REMATCH'), fn: askRematch }, { text: T('LEAVE'), fn: close });
         updateHud(now);
         break;
@@ -333,21 +311,14 @@
       send({ t: 'lr_serve', n: st.n, box: st.box });
       return;
     }
-    if (st.mode === 'lines') {
-      send({ t: 'lr_serve', n: st.n, box: st.box });
-      st.n++; st.order = st.orders[st.n];
-      advanceLine(st.lineMe, now, i => vslot(COL.me, i), { x: 156, y: SH + 24, dir: 'down' }, { x: COL.me, y: SH + 20 });
-      st.floaters.push({ x: COL.me + 6, y: 54, t0: now });
-    } else {
-      const front = st.queue.shift();
-      walkTo(front, { x: front.tx, y: SH + 24, dir: 'down' }, now, 700);
-      front.happyUntil = now + 900;
-      st.leaving.push(front);
-      st.floaters.push({ x: 146, y: 54, t0: now });
-      st.queue.forEach((c, i) => walkTo(c, slot(i), now, 260));
-      st.queue.push(student(now, SW + 8, slot(QUEUE - 1).y, slot(QUEUE - 1), 300));
-      st.order = newOrder();
-    }
+    const front = st.queue.shift();
+    walkTo(front, { x: front.tx, y: SH + 24, dir: 'down' }, now, 700);
+    front.happyUntil = now + 900;
+    st.leaving.push(front);
+    st.floaters.push({ x: 146, y: 54, t0: now });
+    st.queue.forEach((c, i) => walkTo(c, slot(i), now, 260));
+    st.queue.push(student(now, SW + 8, slot(QUEUE - 1).y, slot(QUEUE - 1), 300));
+    st.order = newOrder();
     st.score++; st.okUntil = now + 260;
     SFX.play('serve');
     st.box = { main: null, sides: [] };
@@ -426,8 +397,7 @@
     for (let y = 0; y < 44; y += 8) for (let x = KX; x < SW; x += 8) R(g, x, y, 8, 8, ((x + y) >> 3) & 1 ? '#e6e2da' : '#d6d0c4');
     if (isMP()) drawMPKitchen(g, now); else drawSoloKitchen(g, now);
     for (let y = 58; y < SH; y += 8) for (let x = KX; x < SW; x += 8) R(g, x, y, 8, 8, ((x + y) >> 3) & 1 ? '#58b0a8' : '#f4efe4');
-    if (isMP()) { R(g, COL.mid + 7, 58, 2, SH - 58, st.mode === 'lines' ? '#c8b070' : 'rgba(0,0,0,0)'); }
-    const all = (st.queue || []).concat(st.lineMe || [], st.lineOpp || [], st.leaving);
+        const all = (st.queue || []).concat(st.leaving);
     all.sort((a, b) => pos(a, now)[1] - pos(b, now)[1]);
     for (const c of all) {
       const [x, y, p] = pos(c, now);

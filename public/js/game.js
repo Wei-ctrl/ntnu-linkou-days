@@ -194,6 +194,10 @@
     if (aboutOpen) SFX.play('cursor');
   }
   $('set-about').addEventListener('click', () => toggleAbout(true));
+  $('login-about').addEventListener('click', () => { SFX.init(); toggleAbout(true); });
+  document.addEventListener('keydown', e => {
+    if (mode !== 'play' && aboutOpen && e.key === 'Escape') { e.preventDefault(); toggleAbout(false); }
+  });
   $('about-x').addEventListener('click', () => toggleAbout(false));
   $('about').addEventListener('click', e => { if (e.target === $('about')) toggleAbout(false); });
   $('set-sound').addEventListener('click', toggleMute);
@@ -397,23 +401,92 @@
     el.textContent = T(t);
     el.classList.toggle('ok', !!ok);
   }
+  // No server (index.html opened as a file, or uploaded to a plain web host): the game rules in core.js run
+  // right here in the browser instead, for single player. It looks like a WebSocket to the rest of the game.
+  function localSocket() {
+    if (typeof GameCore !== 'function') { setStatus('A game file is missing: js/core.js. Upload the whole folder.'); return null; }
+    const core = net.core || (net.core = GameCore(WORLD, {}));
+    const ws = { readyState: 0, onopen: null, onmessage: null, onclose: null, close() {} };
+    const conn = { open: true, onmessage: null, onclose: null,
+      sendText(text) { setTimeout(() => { if (ws.onmessage) ws.onmessage({ data: text }); }, 0); },
+      send(obj) { this.sendText(JSON.stringify(obj)); },
+      close() {} };
+    ws.send = text => setTimeout(() => { if (conn.onmessage) conn.onmessage(text); }, 0);
+    core.onConnection(conn);
+    setTimeout(() => { ws.readyState = 1; if (ws.onopen) ws.onopen(); }, 0);
+    return ws;
+  }
+  // the multiplayer server (index.html's <meta name="online-url">): offline copies link to it
+  const ONLINE_URL = (() => {
+    const m = document.querySelector('meta[name="online-url"]'), u = m ? String(m.content || '').trim() : '';
+    return /^https?:\/\//i.test(u) ? u : '';
+  })();
+  function showOnlineLink(show) {
+    for (const id of ['online-link', 'set-online']) {
+      const a = $(id);
+      if (ONLINE_URL) a.href = ONLINE_URL;
+      a.classList.toggle('hidden', !(show && ONLINE_URL));
+    }
+  }
+  function openOnline(e) {
+    if (!ONLINE_URL) return;
+    e.preventDefault();
+    let w = null;
+    try { w = window.open(ONLINE_URL, '_blank'); } catch (err) { w = null; }
+    if (w) { try { w.opener = null; } catch (err) { /* fine */ } return; }
+    $('online-addr').value = ONLINE_URL;
+    $('online-copy').textContent = T('COPY ADDRESS');
+    $('online-box').classList.remove('hidden');
+    $('online-addr').focus(); $('online-addr').select();
+  }
+  $('online-link').addEventListener('click', openOnline);
+  $('set-online').addEventListener('click', openOnline);
+  $('online-x').addEventListener('click', () => $('online-box').classList.add('hidden'));
+  $('online-box').addEventListener('click', e => { if (e.target === $('online-box')) $('online-box').classList.add('hidden'); });
+  $('online-copy').addEventListener('click', () => {
+    const input = $('online-addr'), done = () => { $('online-copy').textContent = T('COPIED!'); };
+    input.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    if (ok) done();
+    else if (navigator.clipboard) navigator.clipboard.writeText(ONLINE_URL).then(done, () => { $('online-copy').textContent = T('Select the address and copy it'); });
+  });
   const net = {
-    ws: null, connected: false, wantJoin: false, retry: 0,
+    ws: null, connected: false, wantJoin: false, retry: 0, offline: false, everOnline: false,
     connect() {
-      if (location.protocol === 'file:') { setStatus('Start the server: node server.js, then open http://localhost:3000'); return; }
+      // a file has no server; a web page tries its server first and plays offline if there is none
+      if (location.protocol === 'file:' || !window.WebSocket) this.offline = true;
       let ws;
-      try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); }
-      catch (e) { setStatus('Cannot reach the server.'); return; }
+      if (this.offline) ws = localSocket();
+      else {
+        try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); }
+        catch (e) { this.offline = true; ws = localSocket(); }
+        // some web hosts never answer at all: give a server 3 seconds, then play offline
+        if (ws && !this.offline) {
+          const real = ws;
+          setTimeout(() => {
+            if (this.ws !== real || real.readyState === 1 || this.everOnline) return;
+            real.onopen = real.onmessage = real.onclose = real.onerror = null;
+            try { real.close(); } catch (e) { /* already gone */ }
+            this.offline = true; this.ws = null; this.connect();
+          }, 3000);
+        }
+      }
+      if (!ws) return;
       this.ws = ws;
       ws.onopen = () => {
         this.connected = true; this.retry = 0;
-        setStatus('Server online - ready to play!', true);
+        if (!this.offline) this.everOnline = true;
+        setStatus(this.offline ? 'Single player (offline) - ready to play!' : 'Server online - ready to play!', true);
+        showOnlineLink(this.offline);
         if (this.wantJoin) this.join();
       };
       ws.onmessage = ev => { let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; } onMessage(msg); };
       ws.onclose = () => {
         const was = this.connected;
         this.connected = false; this.ws = null;
+        // never reached a server at all: there is none, so play offline
+        if (!this.everOnline && !this.kicked) { this.offline = true; this.connect(); return; }
         if (this.kicked) { setStatus('Playing in another window.'); return; }
         if (mode === 'play' && was) toast('Connection lost - reconnecting...');
         setStatus('Server offline - retrying...');
@@ -453,7 +526,7 @@
         if (msg.game === 'lunch' && msg.scores) Missions.track('lunch-served', msg.scores[myIndex] | 0);
         Missions.track('mp-match');
         break;
-      case 'lr_score': case 'lr_next': case 'lr_late': LR.onNet(msg); break;
+      case 'lr_next': case 'lr_late': LR.onNet(msg); break;
       case 'lr_rematch': case 'lr_poor': LR.onNet(msg); Patrol.onNet(msg); Class.onNet(msg); break;
       case 'lr_left':
         if (msg.during && staked) { changeCoins(staked * 2); }          // they quit mid-match: you win both bets
@@ -936,7 +1009,9 @@
     logSys(returning ? T('Welcome back, {name}!', { name: me.name }) : T('Welcome to NTNU Linkou Days, {name}!', { name: me.name }));
     logSys('Explore the campus with your friends. Press H for help.');
   }
-  $('login-form').addEventListener('submit', submit);
+  $('login-form').addEventListener('submit', submit);              // (still caught, so the page never reloads)
+  $('enter-btn').addEventListener('click', submit);
+  $('name-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
   buildCreator();
   // the language buttons (on the creator and in Settings)
   function langButtons(boxId) {

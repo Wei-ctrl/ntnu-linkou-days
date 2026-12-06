@@ -2,7 +2,7 @@
    Walk into the board to open it: a cork board with the school's announcements pinned to it, a page at
    a time (the arrow buttons or the left and right keys turn the page).
    Pick one to read it; READ FULL ANNOUNCEMENT opens the official page in a new tab, and SAVE TO PHONE
-   keeps it in the phone's Announcements app. The notices come from public/announcements.json. */
+   keeps it in the phone's Announcements app. The notices come from public/js/announcements.js. */
 (function () {
   'use strict';
   const SFX = window.SFX;
@@ -28,8 +28,7 @@
   function fetchList() {
     if (list) return Promise.resolve(list);
     if (!loading) {
-      loading = fetch('announcements.json', { cache: 'no-cache' })
-        .then(r => r.json())
+      loading = Promise.resolve(window.ANNOUNCEMENTS || [])
         .then(a => {
           list = (Array.isArray(a) ? a : []).filter(n => n && n.id && n.title).map(n => ({
             id: String(n.id), title: String(n.title), date: String(n.date || ''), tag: String(n.tag || ''),
@@ -77,10 +76,14 @@
     });
   }
   // how many notes fit on the board without scrolling: columns x rows from its size
+  // (measured with the board empty, so the notes already on it don't hold it at its old size)
   function layout() {
+    board.textContent = ''; board.style.gridTemplateRows = '';
+    const small = window.innerHeight <= 520;              // a phone held sideways: smaller notes (see style.css)
+    const pad = small ? 16 : 28, gap = small ? 10 : 16, noteW = small ? 140 : 170, noteH = small ? 78 : 112;
     const w = board.clientWidth || 600, h = board.clientHeight || 320;
-    const cols = Math.max(1, Math.min(3, Math.floor((w - 28 + 16) / (170 + 16))));
-    const rows = Math.max(1, Math.min(3, Math.floor((h - 28 + 16) / (112 + 16))));
+    const cols = Math.max(1, Math.min(3, Math.floor((w - pad + gap) / (noteW + gap))));
+    const rows = Math.max(1, Math.min(3, Math.floor((h - pad + gap) / (noteH + gap))));
     return { cols, rows };
   }
   // show the page that holds the note at index 'first'
